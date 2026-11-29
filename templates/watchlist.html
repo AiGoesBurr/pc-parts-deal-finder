@@ -35,7 +35,7 @@ async function render(){
   tbody.innerHTML = rows.map(({w,item})=>{
     const price = item ? item.price : null;
     const change = item ? item.price_change_pct : null;
-    const alert = (w.threshold && price !== null && price !== undefined && price <= w.threshold) ? "table-warning" : "";
+    const alert = (w.threshold && price !== null && price !== undefined && price <= w.threshold) ? "watch-hit" : "";
     const changeStr = change===null||change===undefined ? "-" : (change>0?"+":"")+Number(change).toLocaleString(undefined,{maximumFractionDigits:2})+"%";
     return `<tr class="${alert}">
       <td class="small"><a href="/part/${w.cat}/${(item && item.slug) || slugify(w.name)}" class="text-decoration-none">${esc(w.name)}</a></td>

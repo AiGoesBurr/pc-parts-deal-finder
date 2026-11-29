@@ -1,5 +1,6 @@
 from ranking import (
-    is_eligible, cpu_socket, board_ram_type, board_form_ok, case_fits_board, psu_required_watts,
+    is_eligible, is_current_storage, is_current_psu,
+    cpu_socket, board_ram_type, board_form_ok, case_fits_board, psu_required_watts,
 )
 
 SHARES = {"gpu": 0.32, "cpu": 0.20, "motherboard": 0.11, "memory": 0.08,
@@ -28,7 +29,7 @@ def _context(cache, budget):
             cpus.append((c, plat))
     cpus.sort(key=lambda t: t[0].get("mark") or 0, reverse=True)
     cpu_cap = budget * SHARES["cpu"] * MULTIPLIERS[-1]
-    psus = [p for p in cache.get("psu", []) if is_eligible("psu", p)]
+    psus = [p for p in cache.get("psu", []) if is_eligible("psu", p) and is_current_psu(p)]
     return {
         "cpus": cpus,
         "attempt_cpus": [t for t in cpus if t[0]["price"] <= cpu_cap][:60],
@@ -36,7 +37,8 @@ def _context(cache, budget):
         "rams": rams,
         "gpus": [g for g in cache.get("gpus", []) if is_eligible("gpu", g)],
         "storages": [s for s in cache.get("storage", [])
-                     if is_eligible("storage", s) and (s.get("capacity_gb") or 0) >= 500 and s.get("price_per_gb")],
+                     if is_eligible("storage", s) and is_current_storage(s)
+                     and (s.get("capacity_gb") or 0) >= 500 and s.get("price_per_gb")],
         "psus": psus,
         "psus_sorted": sorted(psus, key=lambda p: p["price"]),
         "cases": [c for c in cache.get("case", []) if is_eligible("case", c)],

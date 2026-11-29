@@ -12,6 +12,24 @@ def test_pages():
         assert c.get(p).status_code == 200, p
     assert c.get("/health").status_code in (200, 503)
 
+
+def test_export_csv_all_categories():
+    c = app.test_client()
+    for cat in app_module.CATS:
+        response = c.get(f"/export/{cat}.csv")
+        assert response.status_code == 200, cat
+        assert response.mimetype == "text/csv"
+        assert b"name" in response.data[:800], cat
+
+
+def test_autobuild_uses_quality_storage_and_psu():
+    import autobuild
+    cache_data = app_module.get_data(region="us")
+    result = autobuild.build_within_budget(cache_data, 1000)
+    assert result["ok"]
+    assert "NVME" in result["picks"]["storage"]["name"].upper()
+    assert "GOLD" in result["picks"]["psu"]["name"].upper()
+
 def test_api_data():
     c = app.test_client()
     r = c.get("/api/data/cpu?eligible=1&limit=5")
@@ -455,6 +473,17 @@ def test_alert_store_double_opt_in(monkeypatch, tmp_path):
     assert record and record["confirmed"]
     assert alerts.unsubscribe(record["token"])
     assert alerts._load_all() == []
+
+
+def test_part_alert_form_appears_when_configured(monkeypatch):
+    import alerts
+    monkeypatch.setenv("ALERTS_ENABLED", "1")
+    monkeypatch.setattr(alerts, "RESEND_KEY", "test-key")
+    monkeypatch.setattr(alerts, "FROM_EMAIL", "alerts@example.test")
+    c = app.test_client()
+    html = c.get("/part/gpu/intel-arc-b580").get_data(as_text=True)
+    assert 'id="alertForm"' in html
+    assert "Send confirmation email" in html
 
 
 def test_history_loads_newest_gzip(monkeypatch, tmp_path):

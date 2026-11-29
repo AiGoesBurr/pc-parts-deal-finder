@@ -548,11 +548,13 @@ def api_data(cat):
     except ValueError:
         offset, limit = 0, 200
     page = []
+    region = _region()
     for row in rows_sorted[offset:offset+limit]:
         if isinstance(row, dict):
+            exact = _exact_retailer_url(row, region)
             page.append(dict(row,
-                             buy_url=_exact_retailer_url(row),
-                             buy_label=_retailer_label(row),
+                             buy_url=exact,
+                             buy_label=_retailer_label(row) if exact else "",
                              slug=part_slug(row.get("name") or "")))
         else:
             page.append(row)
@@ -620,8 +622,17 @@ def export_csv(cat):
     rows = _rows(cat)
     if not rows:
         return "no data", 404
+    fieldnames = []
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for key in row:
+            if key not in seen:
+                seen.add(key)
+                fieldnames.append(key)
     buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction="ignore")
     writer.writeheader()
     for r in rows:
         writer.writerow(r)
@@ -988,8 +999,14 @@ def _is_direct_deal(deal):
                for domain in DIRECT_RETAILER_HOSTS)
 
 
-def _exact_retailer_url(row):
-    """Return a product-specific retailer URL when the imported row has one."""
+def _exact_retailer_url(row, region="us"):
+    """Return a product-specific retailer URL when the imported row has one.
+
+    Imported Newegg links are US listings; do not show them on a UK/CA/AU/DE
+    page where they would be mistaken for local inventory.
+    """
+    if region != "us":
+        return None
     for key in ("link", "price_link"):
         link = (row.get(key) or "").strip()
         if not link.startswith(("http://", "https://")):
@@ -2016,19 +2033,20 @@ def part_page(cat, slug):
         abort(404)
     variant_rows = _part_variants(cat, matches)
     variant_total = len(variant_rows)
+    region = _region()
     retailers = []
     variants = []
     for variant in variant_rows[:25]:
         name = variant.get("name") or ""
+        exact = _exact_retailer_url(variant, region)
         variants.append(dict(
             variant,
             _spec=_part_spec(cat, variant),
-            buy_url=_exact_retailer_url(variant),
-            buy_label=_retailer_label(variant) if _exact_retailer_url(variant) else "",
+            buy_url=exact,
+            buy_label=_retailer_label(variant) if exact else "",
         ))
     main = variants[0] if variants else dict(matches[0])
     name = main.get("name") or ""
-    region = _region()
     cache = get_data(region=region) or {}
     symbol = cache.get("_currency_symbol", "$")
     q = quote(name + BUY_SUFFIX.get(cat, ""), safe="")
@@ -2038,7 +2056,7 @@ def part_page(cat, slug):
             "url": retailer["url"].replace("{q}", q),
             "cls": retailer["cls"],
         })
-    exact_url = _exact_retailer_url(main)
+    exact_url = _exact_retailer_url(main, region)
     exact_label = _retailer_label(main) if exact_url else None
     image_params = {"q": name, "cat": cat}
     if exact_url:
