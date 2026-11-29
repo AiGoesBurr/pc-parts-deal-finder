@@ -11,7 +11,7 @@
     <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Specs</th><th scope="col" class="text-end">Price</th><th scope="col" class="text-end">Value</th></tr></thead>
     <tbody>
       {% for r in rows %}
-      <tr><td>{{ loop.index }}</td><td><a href="/category/{{ cat }}?q={{ r.name|urlencode }}" class="text-decoration-none">{{ r.name }}</a></td><td class="muted small">{{ r._spec }}</td><td class="text-end">{{ r.price|money }}</td><td class="text-end">{{ r.value|num(1) }}</td></tr>
+      <tr><td>{{ loop.index }}</td><td><a href="/part/{{ cat }}/{{ r.name|part_slug }}" class="text-decoration-none">{{ r.name }}</a></td><td class="muted small">{{ r._spec }}</td><td class="text-end">{{ r.price|money }}</td><td class="text-end">{{ r.value|num(1) }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -6,18 +6,44 @@
 <ul>
   <li><strong>PassMark CPU Benchmarks</strong> (cpubenchmark.net) — CPU Mark scores, prices, CPU Value. Intel, AMD, Apple/ARM lists.</li>
   <li><strong>PassMark Video Card Benchmarks</strong> (videocardbenchmark.net) — G3D Mark scores, prices, GPU value across tier pages.</li>
-  <li><strong>PCPartPicker</strong> (via community mirror) — Memory, storage, PSU, motherboard, case, cooler, monitor, keyboard, mouse, headphone prices &amp; specs.</li>
+  <li><strong>PCPartPicker</strong> (via community mirror) — Memory, storage, PSU, motherboard, case, cooler, monitor, keyboard, mouse, headphone prices &amp; specs. The mirror snapshot is dated December 2020; newer memory, motherboard, storage and PSU rows are manual imports, and CPU/GPU table exports provide current price overrides. Treat mirror-only rows in the older categories as historical rather than current.</li>
+  <li><strong>Newegg</strong> (newegg.com) — Current US prices for CPUs, GPUs, memory, motherboards, cases, PSUs, internal drives and external drives from product CSV exports.</li>
   <li><strong>TechPowerUp CPU Specs</strong> (techpowerup.com) — CPU core/thread counts and sockets.</li>
-  <li><strong>Slickdeals</strong> (slickdeals.net) — Live PC hardware deals.</li>
+  <li><strong>Deal feeds</strong> — Slickdeals, TechBargains, DealNews and Ben's Bargains RSS, plus r/buildapcsales, filtered to PC hardware.</li>
+  <li><strong>Retailer deal pages</strong> — Newegg Shell Shocker and Micro Center Top Deals/Specials, with current prices and sale badges where available. Micro Center is best-effort and is skipped if its bot check blocks the host.</li>
   <li><strong>ECB daily rates</strong> (ecb.europa.eu) — Currency conversion for non-USD regions.</li>
 </ul>
 <h2 class="h5">Cache status</h2>
-<p>Last updated: {% if info.saved_at %}{{ info.saved_at|ago }}{% else %}never{% endif %}</p>
+<p>Last cache refresh: {% if info.saved_at %}{{ info.saved_at|ago }}{% else %}never{% endif %}. This is when the app last read the sources, not the age of each source snapshot.</p>
 <ul>
   {% for k,v in info.counts.items() %}
   <li>{{ k }}: {{ v|num(0) }}</li>
   {% endfor %}
 </ul>
-<p class="muted small">Refreshes run on a schedule. The public site does not expose a manual refresh button.</p>
+
+<h2 class="h5 mt-4">Deal source health</h2>
+{% if deal_sources %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col" class="text-end">Items</th><th scope="col">Last success</th><th scope="col">Last attempt</th><th scope="col">Error</th></tr></thead>
+    <tbody>
+      {% for name, s in deal_sources.items() %}
+      <tr>
+        <td>{{ name }}</td>
+        <td>{% if s.error %}<span class="badge text-bg-warning">Degraded</span>{% else %}<span class="badge text-bg-success">OK</span>{% endif %}</td>
+        <td class="text-end">{{ s.count|num(0) }}</td>
+        <td class="small">{% if s.last_success %}{{ s.last_success|ago }}{% else %}never{% endif %}</td>
+        <td class="small">{% if s.last_attempt %}{{ s.last_attempt|ago }}{% else %}-{% endif %}</td>
+        <td class="small muted">{{ s.error or "" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if deals_updated %}<p class="muted small">Last deal snapshot: {{ deals_updated|ago }}.</p>{% endif %}
+{% else %}
+<p class="muted small">No deal refresh has run yet.</p>
+{% endif %}
+<p class="muted small">Refreshes run in the background or on a schedule. The public site does not expose a manual refresh button.</p>
 <p><a href="/methodology">How we rank parts</a> &middot; <a href="/">Back to the dashboard</a></p>
 {% endblock %}

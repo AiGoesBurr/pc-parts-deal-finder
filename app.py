@@ -1,14 +1,21 @@
 import csv, gzip, io, os, logging, threading as _threading, time as _time, re as _re
 logger = logging.getLogger("pcparts.app")
+import hashlib
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlsplit
-from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context
+from functools import lru_cache
+from urllib.parse import urlsplit, quote, urlencode
+from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
 
 from cache import get_data, cache_info, get_price_history, is_scraping, REGION_CURRENCY
 from images import find_photo
-from ranking import is_eligible, is_quality_psu, is_nvme_storage, board_ram_type, cpu_socket
+import deal_store
+from ranking import (
+    is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
+    board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
+)
 from autobuild import build_within_budget
 
 app = Flask(__name__)
@@ -73,6 +80,49 @@ def ago_filter(value):
     if days < 30:
         return f"{days} day{'s' if days != 1 else ''} ago"
     return dt.strftime("%b %d, %Y")
+
+
+@lru_cache(maxsize=50000)
+def part_slug(name):
+    """Stable, readable URL slug for a part name.
+
+    Long names get a short hash suffix so two products that share the first
+    80 characters do not collapse onto the same page.
+    """
+    text = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode("ascii")
+    slug = _re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    if len(slug) > 80:
+        slug = slug[:72].rstrip("-") + "-" + hashlib.sha1(str(name).encode("utf-8")).hexdigest()[:6]
+    return slug or "part"
+
+
+app.jinja_env.filters["part_slug"] = part_slug
+
+BUY_SUFFIX = {
+    "storage": " SSD hard drive",
+    "memory": " RAM memory",
+    "psu": " power supply",
+    "case": " PC case",
+    "cooler": " CPU cooler",
+    "motherboard": " motherboard",
+    "monitor": " monitor",
+    "keyboard": " keyboard",
+    "mouse": " mouse",
+    "headphones": " headphones",
+    "network": " wifi adapter",
+    "ups": " UPS battery backup",
+    "sound": " sound card",
+    "webcam": " webcam",
+    "speakers": " computer speakers",
+    "external_storage": " external hard drive",
+    "router": " router",
+    "thermal_paste": " thermal paste",
+    "surge_protector": " surge protector",
+    "cpu": " CPU processor",
+    "gpu": " graphics card",
+}
+PART_BUILD_CATS = {"cpu", "gpu", "memory", "storage", "psu", "motherboard", "case", "cooler"}
+
 
 
 # Retailer search links per region. Only well-known, stable search URLs are
@@ -243,6 +293,41 @@ CATS = {
     "surge_protector": {"key": "surge_protector", "title": "Surge Protectors", "value_col": "value", "value_label": "Value (1/$)"},
 }
 
+# Leaderboards are recommendations, so they use the same current-part floors as
+# the front page. Category tables still show the complete dataset.
+LEADERBOARD_EXTRAS = {
+    "storage": is_current_storage,
+    "psu": is_current_psu,
+    "memory": is_consumer_memory,
+}
+
+
+def _model_key(cat, row):
+    if cat == "cpu":
+        return cpu_model_key(row.get("name"))
+    if cat == "gpu":
+        vram = row.get("vram_gb")
+        if vram is None:
+            m = _re.search(r"(\d+)\s*GB", row.get("name") or "", _re.I)
+            vram = int(m.group(1)) if m else None
+        return (gpu_model_key(row.get("name")), vram)
+    return None
+
+
+def _dedupe_models(cat, rows):
+    """Keep the best benchmark row per physical model/VRAM variant."""
+    if cat not in ("cpu", "gpu"):
+        return rows
+    metric = "mark" if cat == "cpu" else "score"
+    best = {}
+    for row in rows:
+        key = _model_key(cat, row)
+        if not key:
+            continue
+        if key not in best or (row.get(metric) or 0) > (best[key].get(metric) or 0):
+            best[key] = row
+    return list(best.values())
+
 def _region():
     region = (request.args.get("region")
               or request.cookies.get("region")
@@ -272,13 +357,18 @@ def index():
         rows = [r for r in rows if is_eligible(cat, r) and r.get("value")]
         if extra:
             rows = [r for r in rows if extra(r)]
+        # When Newegg price overrides are present, rank only parts with a
+        # current retail price instead of a stale benchmark price.
+        if cat in ("cpu", "gpu") and any(r.get("price_source") for r in rows):
+            rows = [r for r in rows if r.get("price_source")]
+        rows = _dedupe_models(cat, rows)
         rows.sort(key=lambda r: r.get("value") or 0, reverse=True)
         return rows[:n]
 
     top_cpu = top("cpus", "cpu") if prices_are_recent else []
     top_gpu = top("gpus", "gpu") if prices_are_recent else []
-    top_stor = top("storage", "storage", extra=is_nvme_storage) if prices_are_recent else []
-    top_psu = top("psu", "psu", extra=is_quality_psu) if prices_are_recent else []
+    top_stor = top("storage", "storage", extra=is_current_storage) if prices_are_recent else []
+    top_psu = top("psu", "psu", extra=is_current_psu) if prices_are_recent else []
 
     # Newest deal
     try:
@@ -287,7 +377,8 @@ def index():
         newest_deal = None
 
     # RAM/storage/PSU best by unit price, among current priced parts only.
-    mem = [r for r in (cache.get("memory", []) if cache else []) if is_eligible("memory", r) and r.get("price_per_gb")]
+    mem = [r for r in (cache.get("memory", []) if cache else [])
+           if is_eligible("memory", r) and is_consumer_memory(r) and r.get("price_per_gb")]
     mem.sort(key=lambda r: r["price_per_gb"])
     if not prices_are_recent:
         top_cpu = top_gpu = top_stor = top_psu = []
@@ -416,7 +507,15 @@ def api_data(cat):
         limit = max(1, min(100000, int(request.args.get("limit", 200))))
     except ValueError:
         offset, limit = 0, 200
-    page = rows_sorted[offset:offset+limit]
+    page = []
+    for row in rows_sorted[offset:offset+limit]:
+        if isinstance(row, dict):
+            page.append(dict(row,
+                             buy_url=_exact_retailer_url(row),
+                             buy_label=_retailer_label(row),
+                             slug=part_slug(row.get("name") or "")))
+        else:
+            page.append(row)
     return jsonify({"total": len(rows_sorted), "rows": page, "cat": cat})
 
 @app.route("/api/meta/<cat>")
@@ -469,7 +568,10 @@ def install():
 @app.route("/sources")
 def sources():
     info = cache_info(get_data(region=_region()))
-    return render_template("sources.html", info=info, cats=CATS)
+    _ensure_deals_loaded()
+    return render_template("sources.html", info=info, cats=CATS,
+                           deal_sources=_deals_cache.get("sources") or {},
+                           deals_updated=_deals_cache.get("at"))
 
 @app.route("/export/<cat>.csv")
 def export_csv(cat):
@@ -488,7 +590,7 @@ def export_csv(cat):
 
 PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core ultra", "processor", "cpu", "graphics card", "gpu", "geforce", "radeon", "rtx", "gtx", "rx 6", "rx 7", "rx 9", "motherboard", "ddr4", "ddr5", "ssd", "nvme", "hard drive", "hdd", "power supply", "psu", "cpu cooler", "aio cooler", "liquid cooler", "thermal paste", "pc case", "monitor", "keyboard", "mouse", "headphones", "headset", "speaker", "webcam", "network adapter", "wifi", "bluetooth", "ups", "battery backup", "sound card", "external storage", "external drive", "ram", "memory", "router", "mesh wifi", "surge protector"]
 
-_deals_cache = {"at": 0.0, "data": [], "loading": False}
+_deals_cache = {"at": 0.0, "data": [], "loading": False, "sources": {}, "loaded": False}
 _deals_lock = _threading.Lock()
 SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "nitro", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "tablet", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
 
@@ -505,16 +607,59 @@ def _has_negative_keyword(low):
     return False
 
 
+REDDIT_DEAL_TAGS = {
+    "GPU": "gpu", "CPU": "cpu", "RAM": "memory", "MEMORY": "memory",
+    "SSD": "storage", "HDD": "storage", "NVME": "storage", "PSU": "psu",
+    "MOBO": "motherboard", "MOTHERBOARD": "motherboard", "CASE": "case",
+    "COOLER": "cooler", "MONITOR": "monitor", "KEYBOARD": "keyboard",
+    "MOUSE": "mouse", "HEADSET": "headphones", "HEADPHONES": "headphones",
+    "WEBCAM": "webcam", "ROUTER": "router",
+}
+
+
+def _reddit_tag(title):
+    match = _re.match(r"^\s*\[([A-Za-z0-9+ /-]+)\]", title or "")
+    return REDDIT_DEAL_TAGS.get(match.group(1).strip().upper()) if match else None
+
+
+VR_DEAL_RE = _re.compile(r"\b(?:vr headset|virtual reality|meta quest|oculus|steam deck)\b", _re.I)
+NON_PC_PRODUCT_RE = _re.compile(
+    r"\b(?:smart tv|led tv|oled tv|qled tv|television|projector|soundbar|home theater)\b",
+    _re.I,
+)
+
+
+def _keyword_in_text(keyword, text):
+    """Match product keywords on word edges, not inside brand words.
+
+    Substring matching treated "The Frame" as RAM and "GTX" motor oil as a
+    graphics card. Digits are allowed after a keyword so "WiFi6" still counts.
+    """
+    escaped = _re.escape(keyword)
+    if keyword.endswith("y"):
+        escaped = escaped[:-1] + r"(?:y|ies)"
+    else:
+        escaped += r"s?"
+    return bool(_re.search(
+        r"(?<![a-z0-9])" + escaped + r"(?![a-z])",
+        text or "",
+        _re.I,
+    ))
+
+
 def _is_pc_part(title):
     low = title.lower()
-    if _has_negative_keyword(low):
+    if (_has_negative_keyword(low) or VR_DEAL_RE.search(low)
+            or NON_PC_PRODUCT_RE.search(low)):
         return False
-    has_pc = any(k in low for k in PC_PART_KEYWORDS)
+    if _reddit_tag(title):
+        return True
+    has_pc = any(_keyword_in_text(k, low) for k in PC_PART_KEYWORDS)
     # PC cases are often titled just "Case"; require a case-like qualifier so
     # things like "case of 8" don't slip through.
     case_qualifiers = ("tower", "atx", "itx", "matx", "eatx", "pc case", "computer case",
                        "chassis", "tempered glass", "airflow", "mid-tower", "full-tower")
-    if "case" in low and any(q in low for q in case_qualifiers):
+    if _keyword_in_text("case", low) and any(q in low for q in case_qualifiers):
         has_pc = True
     if not has_pc:
         return False
@@ -523,8 +668,8 @@ def _is_pc_part(title):
     # when the title actually looks like a power supply, unless another PC
     # keyword is also present.
     psu_terms = ("power supply", "psu")
-    if any(t in low for t in psu_terms):
-        other_pc = any(k in low for k in PC_PART_KEYWORDS if k not in psu_terms)
+    if any(_keyword_in_text(t, low) for t in psu_terms):
+        other_pc = any(_keyword_in_text(k, low) for k in PC_PART_KEYWORDS if k not in psu_terms)
         if not other_pc:
             if not (_re.search(r"\d+\s*w\b", low)
                     or any(tok in low for tok in ("atx", "sfx", "modular", "80+", "80 plus",
@@ -573,15 +718,79 @@ DEAL_CAT_RULES = [
 
 
 def _deal_category(title):
+    tag_cat = _reddit_tag(title)
+    if tag_cat:
+        return tag_cat
     low = (title or "").lower()
     for cat, kws in DEAL_CAT_RULES:
-        if any(k in low for k in kws):
+        if any(_keyword_in_text(k, low) for k in kws):
             return cat
     return "other"
 
 
+# Retailer category names are more reliable than title keywords for curated
+# deal pages, especially for power supplies filed under "Case".
+PC_CATEGORY_RULES = [
+    ("external_storage", ("external hard drive", "external storage", "network - storage", "nas")),
+    ("psu", ("power suppl",)),
+    ("cooler", ("water cooling", "cpu cooler", "liquid cooling", "cooling kit",
+                "case fan", "fans & cooling")),
+    ("thermal_paste", ("thermal paste", "thermal compound")),
+    ("motherboard", ("motherboard",)),
+    ("cpu", ("processor", "cpu")),
+    ("gpu", ("video card", "vga", "graphics card")),
+    ("memory", ("memory", "ram")),
+    ("storage", ("solid state", "ssd", "hard drive", "hdd")),
+    ("monitor", ("monitor",)),
+    ("keyboard", ("keyboard",)),
+    ("mouse", ("mouse", "mice")),
+    ("headphones", ("headset", "headphone", "earbud")),
+    ("speakers", ("speaker",)),
+    ("webcam", ("webcam",)),
+    ("router", ("router", "mesh")),
+    ("network", ("network adapter", "network switch", "network -", "wifi", "wi-fi")),
+    ("ups", ("ups", "battery backup")),
+    ("sound", ("sound card",)),
+    ("surge_protector", ("surge",)),
+    ("case", ("computer case", "case")),
+]
+
+# Curated pages also carry laptops, prebuilts and accessories. Skip those
+# categories before falling back to title keywords.
+NON_PC_LABEL_RE = _re.compile(
+    r"laptop|notebook|desktop pc|desktop computer|all-in-one|printer|"
+    r"vr headset|virtual reality|tablet|usb flash|gaming chair|wearable|"
+    r"television|home video|led tv|smart tv|\btvs?\b|projector|soundbar|"
+    r"gift card|warranty|service plan",
+    _re.I,
+)
+
+USED_DEAL_RE = _re.compile(
+    r"\b(?:used|refurbished|recertified|open[ -]?box|pre[ -]?owned|returned)\b",
+    _re.I,
+)
+
+
+def _is_non_pc_label(label):
+    return bool(NON_PC_LABEL_RE.search(label or ""))
+
+
+def _category_from_label(label):
+    key = " ".join((label or "").lower().split())
+    if not key or _is_non_pc_label(key):
+        return None
+    for cat, needles in PC_CATEGORY_RULES:
+        if any(needle in key for needle in needles):
+            return cat
+    return None
+
+
+def _is_used_deal(*texts):
+    return any(USED_DEAL_RE.search(text or "") for text in texts)
+
+
 DEAL_MERCHANTS = [
-    "Amazon", "Newegg", "Best Buy", "B&H", "Walmart", "Target", "Micro Center", "Microcenter",
+    "Amazon", "Newegg", "Best Buy", "B&H", "Walmart", "Woot", "Target", "Micro Center", "Microcenter",
     "Adorama", "Dell", "Lenovo", "HP", "eBay", "Costco", "Samsung", "Monoprice",
     "Corsair", "Logitech", "Razer", "Newegg Business",
 ]
@@ -598,12 +807,39 @@ def _canonical_deal_key(link):
     return host + path
 
 
-def _deal_merchant(title, desc=""):
+STRONG_PC_RE = _re.compile(
+    r"\b(?:ryzen|core i[3579]|core ultra|geforce|rtx|gtx|radeon|rx\s*\d{3,4}|"
+    r"arc [ab]\d{3}|graphics card|ddr[45]|ram|memory|ssd|nvme|hard drive|hdd|"
+    r"motherboard|psu|power supply|monitor|keyboard|mouse|headset|headphones|"
+    r"earbuds|webcam|router|mesh wifi|orbi|eero|deco|access point|network adapter|"
+    r"pc case|computer case|chassis|mid tower|mid-tower|full tower|cpu cooler|"
+    r"aio cooler|liquid cooler|thermal paste)\b",
+    _re.I,
+)
+STRONG_PC_EXCLUDE_RE = _re.compile(
+    r"motor oil|synthetic|engine oil|camera|microscope|tracker|mini desktop|"
+    r"party speaker|soundbar|portable speaker|turntable|projector",
+    _re.I,
+)
+
+
+def _is_strong_pc_deal(title):
+    """A tighter filter for general-purpose deal feeds.
+
+    Slickdeals queries are already PC-specific; broad feeds need a real
+    component keyword and a guard against lookalikes such as GTX motor oil.
+    """
+    if STRONG_PC_EXCLUDE_RE.search(title or ""):
+        return False
+    return bool(_reddit_tag(title) or STRONG_PC_RE.search(title or ""))
+
+
+def _deal_merchant(title, desc="", default="Slickdeals"):
     text = f"{title} {desc}"
     for name in DEAL_MERCHANTS:
         if _re.search(r"\b" + _re.escape(name) + r"\b", text, _re.I):
             return name
-    return "Slickdeals"
+    return default
 
 
 def _deal_image(desc):
@@ -647,68 +883,545 @@ def _deal_title_key(title, price):
     return f"title|{text}|{round(float(price), 2) if price is not None else 'na'}"
 
 
+def _deal_discount(deal):
+    """Percentage off when a retailer supplied a real original price."""
+    try:
+        price = float(deal.get("price"))
+        was_price = float(deal.get("was_price"))
+    except (TypeError, ValueError, AttributeError):
+        return None
+    if was_price <= 0 or price >= was_price:
+        return None
+    return round((was_price - price) / was_price * 100, 1)
+
+
+DIRECT_DEAL_SOURCES = {"Newegg", "Micro Center"}
+DIRECT_RETAILER_HOSTS = {
+    "amazon.com", "newegg.com", "microcenter.com", "bhphotovideo.com",
+    "bestbuy.com", "walmart.com", "woot.com", "target.com", "adorama.com",
+    "ebay.com", "costco.com", "samsung.com", "dell.com", "lenovo.com",
+    "hp.com", "monoprice.com", "corsair.com", "logitech.com", "razer.com",
+    "neweggbusiness.com",
+}
+
+
+def _is_direct_deal(deal):
+    if deal.get("source") in DIRECT_DEAL_SOURCES:
+        return True
+    host = (urlsplit(deal.get("link") or "").hostname or "").lower()
+    return any(host == domain or host.endswith("." + domain)
+               for domain in DIRECT_RETAILER_HOSTS)
+
+
+def _exact_retailer_url(row):
+    """Return a product-specific retailer URL when the imported row has one."""
+    for key in ("link", "price_link"):
+        link = (row.get(key) or "").strip()
+        if not link.startswith(("http://", "https://")):
+            continue
+        host = (urlsplit(link).hostname or "").lower()
+        if host == "pcpartpicker.com" or host.endswith(".pcpartpicker.com"):
+            continue
+        return link
+    return None
+
+
+def _retailer_label(row):
+    if row.get("price_link"):
+        return row.get("price_source") or "Retailer"
+    source = (row.get("source") or "").strip()
+    for label in ("Newegg", "Micro Center", "Amazon", "B&H", "Best Buy"):
+        if label.lower() in source.lower():
+            return label
+    return source or "Retailer"
+
+
+EXTRA_DEAL_FEEDS = [
+    ("TechBargains", "https://www.techbargains.com/rss.xml"),
+    ("DealNews", "https://www.dealnews.com/?rss=1"),
+    ("Ben's Bargains", "https://www.bensbargains.com/rss.xml"),
+]
+
+NEWEGG_DEAL_API = "https://www.newegg.com/api/Common/TomorrowShellShocker"
+NEWEGG_IMAGE_BASE = "https://c1.neweggimages.com/NeweggImage/ProductImageCompressAll200/"
+MICROCENTER_DEAL_URLS = [
+    "https://www.microcenter.com/search/search_results.aspx?fq=Micro+Center+Deals:Top+Deals",
+    "https://www.microcenter.com/search/search_results.aspx?fq=Micro+Center+Deals:Specials",
+]
+
+
+def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
+              require_strong=False, price=None, image=None, cat=None,
+              was_price=None, badge=None, require_pc=True):
+    title = (title or "").strip()
+    link = (link or "").strip()
+    desc = (desc or "").strip()
+    pub = (pub or "").strip()
+    if not title or not link:
+        return
+    if not (link.startswith("http://") or link.startswith("https://")):
+        return
+    if _is_used_deal(title, desc):
+        return
+    if require_pc and not _is_pc_part(title):
+        return
+    if require_strong and not _is_strong_pc_deal(title):
+        return
+
+    if price is None:
+        price = _parse_price(title) or _parse_price(desc)
+    else:
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            price = None
+        if price is not None and price <= 0:
+            price = None
+    try:
+        was_price = float(was_price) if was_price is not None else None
+    except (TypeError, ValueError):
+        was_price = None
+    if was_price is not None and (price is None or was_price <= price):
+        was_price = None
+    discount_pct = _deal_discount({"price": price, "was_price": was_price})
+    badge = (badge or "").strip() or None
+    image = (image or "").strip() or None
+    final_cat = cat or _deal_category(title)
+
+    link_key = _canonical_deal_key(link)
+    title_key = _deal_title_key(title, price)
+    model_key = _deal_model_key(title, price)
+    if link_key in seen:
+        existing = deals[seen[link_key]]
+        if price and not existing.get("price"):
+            existing.update({"price": price, "desc": desc or existing.get("desc"),
+                             "image": image or existing.get("image") or _deal_image(desc),
+                             "pubDate": pub or existing.get("pubDate")})
+        if was_price and not existing.get("was_price"):
+            existing["was_price"] = was_price
+            existing["discount_pct"] = discount_pct
+        if badge and not existing.get("badge"):
+            existing["badge"] = badge
+        if image and not existing.get("image"):
+            existing["image"] = image
+        if cat and existing.get("cat") in (None, "other"):
+            existing["cat"] = cat
+        return
+    if (title_key and title_key in seen) or (model_key and model_key in seen):
+        return
+
+    seen[link_key] = len(deals)
+    if title_key:
+        seen[title_key] = len(deals)
+    if model_key:
+        seen[model_key] = len(deals)
+    deals.append({
+        "title": title,
+        "link": link,
+        "desc": desc,
+        "pubDate": pub,
+        "price": price,
+        "cat": final_cat,
+        "merchant": _deal_merchant(title, desc, default_merchant),
+        "source": source,
+        "image": image or _deal_image(desc),
+        "was_price": was_price,
+        "discount_pct": discount_pct,
+        "badge": badge,
+    })
+
+
+def _fetch_rss_deals(source, url, deals, seen):
+    try:
+        import requests
+        response = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) pcparts-deal-finder/1.0"},
+            timeout=8,
+        )
+        response.raise_for_status()
+        root = ET.fromstring(response.content)
+    except Exception as exc:
+        return 0, str(exc)
+    before = len(deals)
+    for item in root.findall(".//item"):
+        _add_deal(
+            deals, seen,
+            item.findtext("title"), item.findtext("link"), item.findtext("description"),
+            item.findtext("pubDate"), source, source, require_strong=True,
+        )
+    return len(deals) - before, None
+
+
+def _parse_newegg_deals(payload, deals, seen, now=None):
+    """Parse Newegg's Shell Shocker JSON into the deal feed."""
+    if not isinstance(payload, dict):
+        return
+    stamp = now or datetime.now(timezone.utc).isoformat()
+    for entry in (payload or {}).get("TodayItems") or []:
+        base = (entry or {}).get("ItemBase") or {}
+        item = (base.get("Item") or "").strip()
+        description = base.get("Description") or {}
+        title = (description.get("Title") or description.get("ProductName")
+                 or description.get("ShortTitle") or "").strip()
+        title = " ".join(title.split())
+        if not item or not title:
+            continue
+        if base.get("Instock") in (False, 0, "0", "false", "False"):
+            continue
+        if base.get("CanPreorder") or base.get("CanPreLaunch"):
+            continue
+        try:
+            price = float(base.get("FinalPrice"))
+        except (TypeError, ValueError):
+            continue
+        if price <= 0:
+            continue
+
+        label = (
+            f"{(base.get('Category') or {}).get('RealCategoryName') or ''} "
+            f"{(base.get('Subcategory') or {}).get('RealSubCategoryDescription') or ''}"
+        )
+        if _is_non_pc_label(label):
+            continue
+        cat = _category_from_label(label)
+        if not cat:
+            if not _is_pc_part(title):
+                continue
+            cat = _deal_category(title)
+            if cat == "other":
+                continue
+
+        was_price = None
+        for key in ("OriginalUnitPrice", "UnitCost"):
+            try:
+                candidate = float(base.get(key))
+            except (TypeError, ValueError):
+                continue
+            if candidate > price:
+                was_price = candidate
+                break
+
+        image_name = (((base.get("Image") or {}).get("Normal") or {}).get("ImageName")
+                      or base.get("ItemCellImageName") or "")
+        image = (NEWEGG_IMAGE_BASE + image_name) if image_name else None
+        badge = "Lowest price in 30 days" if base.get("IsLowestPrice") else "Shell Shocker"
+        if entry.get("IsShellShockerBackUpItem"):
+            badge = "Shell Shocker backup"
+        bullet = (description.get("BulletDescription") or "").splitlines()[0].strip()
+        bullet = _re.sub(r"<[^>]+>", " ", bullet)
+        bullet = " ".join(bullet.split())
+
+        _add_deal(
+            deals, seen, title, f"https://www.newegg.com/p/{item}", bullet, stamp,
+            "Newegg", "Newegg", price=price, image=image, cat=cat,
+            was_price=was_price, badge=badge, require_pc=False,
+        )
+
+
+def _fetch_newegg_deals(deals, seen):
+    try:
+        import requests
+        response = requests.get(
+            NEWEGG_DEAL_API,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                   "pcparts-deal-finder/1.0",
+                     "Accept": "application/json"},
+            timeout=10,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except Exception as exc:
+        return 0, str(exc)
+    before = len(deals)
+    _parse_newegg_deals(payload, deals, seen)
+    return len(deals) - before, None
+
+
+def _parse_microcenter_deals(html, deals, seen, now=None):
+    """Parse Micro Center's rendered deal grid into the deal feed."""
+    try:
+        from bs4 import BeautifulSoup
+    except Exception:
+        return
+    stamp = now or datetime.now(timezone.utc).isoformat()
+    try:
+        soup = BeautifulSoup(html or "", "html.parser")
+    except Exception:
+        return
+
+    for card in soup.select(".product_wrapper"):
+        link_el = (card.select_one(".pDescription .h2 a")
+                   or card.select_one("a.productClickItemV2"))
+        if not link_el:
+            continue
+        title = " ".join(link_el.get_text(" ", strip=True).split())
+        href = (link_el.get("href") or "").strip()
+        if not title or not href:
+            continue
+        label = link_el.get("data-category") or ""
+        if _is_non_pc_label(label):
+            continue
+
+        cat = _category_from_label(label)
+        if not cat:
+            if not _is_pc_part(title):
+                continue
+            cat = _deal_category(title)
+            if cat == "other":
+                continue
+
+        price = None
+        price_el = card.select_one("[itemprop='price']")
+        if price_el:
+            price = _parse_price(price_el.get_text(" ", strip=True))
+        if price is None:
+            price = _parse_price(link_el.get("data-price") or "")
+        if price is None or price <= 0:
+            continue
+
+        was_el = card.select_one(".standardDiscount strike")
+        was_price = _parse_price(was_el.get_text(" ", strip=True)) if was_el else None
+
+        img = card.select_one("img.SearchResultProductImage") or card.select_one("img")
+        image = (img.get("src") or img.get("data-src") or "").strip() if img else ""
+        if image.startswith("//"):
+            image = "https:" + image
+        elif image.startswith("/"):
+            image = "https://www.microcenter.com" + image
+
+        stock_el = card.select_one(".availabilityTrunc")
+        stock = stock_el.get_text(" ", strip=True) if stock_el else ""
+        if _re.search(r"out of stock|sold out|no longer available", stock, _re.I):
+            continue
+
+        badge_el = card.select_one(".highlight")
+        badge = badge_el.get_text(" ", strip=True) if badge_el else ""
+        features = [li.get_text(" ", strip=True) for li in card.select(".features li")]
+        desc = " · ".join(feature for feature in features[:2] if feature)
+
+        link = href if href.startswith("http") else "https://www.microcenter.com" + (
+            href if href.startswith("/") else "/" + href
+        )
+        _add_deal(
+            deals, seen, title, link, desc, stamp, "Micro Center", "Micro Center",
+            price=price, image=image or None, cat=cat, was_price=was_price,
+            badge=badge or None, require_pc=False,
+        )
+
+
+def _fetch_microcenter_deals(deals, seen):
+    try:
+        import cloudscraper
+        scraper = cloudscraper.create_scraper(
+            browser={"browser": "chrome", "platform": "windows", "mobile": False}
+        )
+    except Exception as exc:
+        return 0, f"cloudscraper unavailable: {exc}"
+    before = len(deals)
+    errors = []
+    for url in MICROCENTER_DEAL_URLS:
+        try:
+            response = scraper.get(url, timeout=20)
+            response.raise_for_status()
+            html = response.text
+        except Exception as exc:
+            errors.append(str(exc))
+            continue
+        _parse_microcenter_deals(html, deals, seen)
+    count = len(deals) - before
+    if errors:
+        if count:
+            return count, f"{len(errors)}/{len(MICROCENTER_DEAL_URLS)} pages failed"
+        return 0, " | ".join(errors[:2])
+    return count, None
+
+
+def _fetch_reddit_deals(deals, seen):
+    """Best-effort r/buildapcsales feed.
+
+    Reddit blocks many datacenter IPs, so failures are ignored; the other
+    feeds still populate the page.
+    """
+    try:
+        import requests
+        response = requests.get(
+            "https://www.reddit.com/r/buildapcsales/new.json?limit=100",
+            headers={"User-Agent": "pcparts-deal-finder/1.0 (deal aggregator)"},
+            timeout=8,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except Exception as exc:
+        return 0, str(exc)
+
+    before = len(deals)
+    for child in (payload.get("data", {}).get("children") or []):
+        post = child.get("data") or {}
+        title = post.get("title") or ""
+        if not _is_strong_pc_deal(title):
+            continue
+        link = post.get("url") or ""
+        permalink = post.get("permalink") or ""
+        if not (link.startswith("http://") or link.startswith("https://")) and permalink:
+            link = "https://www.reddit.com" + permalink
+        created = post.get("created_utc")
+        pub = (datetime.fromtimestamp(float(created), tz=timezone.utc).isoformat()
+               if created else "")
+        _add_deal(
+            deals, seen, title, link, post.get("selftext") or "", pub,
+            "r/buildapcsales", "Reddit", require_strong=True,
+        )
+    return len(deals) - before, None
+
+
+def _ensure_deals_loaded():
+    """Load the last persisted deal snapshot once per process."""
+    global _deals_cache
+    if _deals_cache.get("loaded") or _deals_cache.get("data"):
+        return
+    with _deals_lock:
+        if _deals_cache.get("loaded") or _deals_cache.get("data"):
+            return
+        snapshot = deal_store.load()
+        stored = snapshot.get("deals") if isinstance(snapshot.get("deals"), list) else []
+        deals = []
+        for deal in stored:
+            if not isinstance(deal, dict) or not deal.get("title") or not deal.get("link"):
+                continue
+            deal.setdefault("discount_pct", _deal_discount(deal))
+            deals.append(deal)
+        try:
+            saved_at = float(snapshot.get("_saved_at") or 0)
+        except (TypeError, ValueError):
+            saved_at = 0.0
+        _deals_cache = {
+            "at": saved_at,
+            "data": deals,
+            "loading": False,
+            "sources": snapshot.get("sources") if isinstance(snapshot.get("sources"), dict) else {},
+            "loaded": True,
+        }
+
+
+def _source_record(started, count, error=None):
+    return {
+        "last_attempt": datetime.now(timezone.utc).isoformat(),
+        "last_success": None,
+        "count": int(count or 0),
+        "error": error,
+        "duration": round(_time.time() - started, 2),
+    }
+
+
+def _merge_source_state(state, previous):
+    for name, record in state.items():
+        old = previous.get(name) or {}
+        if record.get("error") is None:
+            record["last_success"] = record["last_attempt"]
+        else:
+            record["last_success"] = old.get("last_success")
+            if not record.get("count"):
+                record["count"] = old.get("count", 0)
+    return state
+
+
 def _refresh_deals():
     global _deals_cache
+    _ensure_deals_loaded()
+    previous = list(_deals_cache.get("data") or [])
+    previous_sources = dict(_deals_cache.get("sources") or {})
     deals = []
     seen = {}
+    state = {}
+
+    # Direct retailer pages come first so a duplicate Slickdeals repost does
+    # not replace the primary listing.
+    started = _time.time()
+    count, error = _fetch_newegg_deals(deals, seen)
+    state["Newegg"] = _source_record(started, count, error)
+
+    started = _time.time()
+    count, error = _fetch_microcenter_deals(deals, seen)
+    state["Micro Center"] = _source_record(started, count, error)
+
+    started = _time.time()
+    before = len(deals)
+    failed_queries = []
     queries = ["cpu", "gpu", "ssd", "motherboard", "power supply", "cooler", "ram",
                "monitor", "keyboard", "mouse", "headphones", "case", "network adapter",
                "wifi", "router", "ups", "sound card", "webcam", "speakers", "external storage",
                "external drive", "thermal paste", "surge protector"]
-    for q in queries:
-        url = "https://slickdeals.net/newsearch.php?src=SearchBarV2&q=" + q.replace(" ", "+") + "&searcharea=deals&searchin=first&rss=1"
+    for query in queries:
+        url = ("https://slickdeals.net/newsearch.php?src=SearchBarV2&q="
+               + query.replace(" ", "+") + "&searcharea=deals&searchin=first&rss=1")
         try:
             import requests
-            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=5)
-            r.raise_for_status()
-            root = ET.fromstring(r.content)
+            response = requests.get(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) pcparts-deal-finder/1.0"},
+                timeout=5,
+            )
+            response.raise_for_status()
+            root = ET.fromstring(response.content)
         except Exception:
+            failed_queries.append(query)
             continue
-        for it in root.findall(".//item"):
-            title = (it.findtext("title") or "").strip()
-            link = (it.findtext("link") or "").strip()
-            desc = (it.findtext("description") or "").strip()
-            pub = (it.findtext("pubDate") or "").strip()
-            if not title or not link:
-                continue
-            if not (link.startswith("http://") or link.startswith("https://")):
-                continue
-            if not _is_pc_part(title):
-                continue
-            price = _parse_price(title) or _parse_price(desc)
-            link_key = _canonical_deal_key(link)
-            title_key = _deal_title_key(title, price)
-            model_key = _deal_model_key(title, price)
-            if link_key in seen:
-                existing = deals[seen[link_key]]
-                if price and not existing.get("price"):
-                    existing.update({"price": price, "desc": desc or existing.get("desc"),
-                                     "image": existing.get("image") or _deal_image(desc),
-                                     "pubDate": pub or existing.get("pubDate")})
-                continue
-            if (title_key and title_key in seen) or (model_key and model_key in seen):
-                continue
-            seen[link_key] = len(deals)
-            if title_key:
-                seen[title_key] = len(deals)
-            if model_key:
-                seen[model_key] = len(deals)
-            deals.append({
-                "title": title,
-                "link": link,
-                "desc": desc,
-                "pubDate": pub,
-                "price": price,
-                "cat": _deal_category(title),
-                "merchant": _deal_merchant(title, desc),
-                "image": _deal_image(desc),
-            })
-    _deals_cache = {"at": _time.time(), "data": deals, "loading": False}
+        for item in root.findall(".//item"):
+            _add_deal(
+                deals, seen,
+                item.findtext("title"), item.findtext("link"), item.findtext("description"),
+                item.findtext("pubDate"), "Slickdeals", "Slickdeals",
+            )
+    slick_count = len(deals) - before
+    slick_error = None
+    if failed_queries:
+        if slick_count:
+            slick_error = f"{len(failed_queries)}/{len(queries)} queries failed"
+        else:
+            slick_error = f"all {len(queries)} queries failed"
+    state["Slickdeals"] = _source_record(started, slick_count, slick_error)
+
+    for source, url in EXTRA_DEAL_FEEDS:
+        started = _time.time()
+        count, error = _fetch_rss_deals(source, url, deals, seen)
+        state[source] = _source_record(started, count, error)
+
+    started = _time.time()
+    count, error = _fetch_reddit_deals(deals, seen)
+    state["r/buildapcsales"] = _source_record(started, count, error)
+
+    now = _time.time()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    previous_by_link = {}
+    for old in previous:
+        if isinstance(old, dict) and old.get("link"):
+            previous_by_link[_canonical_deal_key(old["link"])] = old
+    for deal in deals:
+        old = previous_by_link.get(_canonical_deal_key(deal.get("link", ""))) or {}
+        deal["first_seen"] = old.get("first_seen") or now_iso
+        deal["last_seen"] = now_iso
+        deal["discount_pct"] = _deal_discount(deal)
+
+    state = _merge_source_state(state, previous_sources)
+    # If every source failed, keep the last good feed rather than publishing
+    # an empty page. Source health still records the failures.
+    if not deals and previous:
+        deals = previous
+
+    _deals_cache = {"at": now, "data": deals, "loading": False,
+                    "sources": state, "loaded": True}
+    try:
+        deal_store.save({"_saved_at": now, "_saved_at_iso": now_iso,
+                         "deals": deals, "sources": state})
+    except Exception as exc:
+        logger.warning("could not save deal snapshot: %s", exc)
 
 
-def fetch_deals(sort="newest", cat=None):
-    # Serve cached deals immediately; refresh in the background so a cold
-    # start can never block the page on Slickdeals requests.
+def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
+    # Serve the persisted snapshot immediately; refresh in the background so a
+    # cold start can never block the page on retailer requests.
+    _ensure_deals_loaded()
     if not _deals_cache["data"] or (_time.time() - _deals_cache["at"]) > 600:
         with _deals_lock:
             if not _deals_cache.get("loading"):
@@ -721,12 +1434,32 @@ def fetch_deals(sort="newest", cat=None):
 
     if cat and cat not in ("", "all", None):
         deals = [d for d in deals if d.get("cat") == cat]
+    query = (q or "").strip().lower()
+    if query:
+        terms = query.split()
+        deals = [d for d in deals if all(
+            term in " ".join(str(d.get(key) or "") for key in
+                             ("title", "merchant", "source", "desc")).lower()
+            for term in terms
+        )]
+    if direct:
+        deals = [d for d in deals if _is_direct_deal(d)]
+    try:
+        min_off = float(min_off) if min_off not in (None, "") else None
+    except (TypeError, ValueError):
+        min_off = None
+    if min_off:
+        deals = [d for d in deals if (d.get("discount_pct") or 0) >= min_off]
+
     if sort == "oldest":
         deals.sort(key=when)
     elif sort == "price_asc":
         deals.sort(key=lambda d: (d.get("price") is None, d.get("price") or 0))
     elif sort == "price_desc":
         deals.sort(key=lambda d: (d.get("price") is None, -(d.get("price") or 0)))
+    elif sort == "discount":
+        deals.sort(key=lambda d: (d.get("discount_pct") is None,
+                                  -(d.get("discount_pct") or 0)))
     else:  # newest
         deals.sort(key=when, reverse=True)
     return deals[:240]
@@ -736,19 +1469,28 @@ def fetch_deals(sort="newest", cat=None):
 def deals():
     sort = request.args.get("sort", "newest")
     cat = request.args.get("cat", "all")
+    q = (request.args.get("q") or "").strip()
+    direct = request.args.get("direct") == "1"
+    try:
+        min_off = float(request.args.get("min_off") or 0)
+    except ValueError:
+        min_off = 0
     try:
         page = max(1, int(request.args.get("page", 1)))
     except ValueError:
         page = 1
     per_page = 24
-    all_deals = fetch_deals(sort, cat)
+    all_deals = fetch_deals(sort, cat, q=q, direct=direct, min_off=min_off or None)
     total = len(all_deals)
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
+    deals_age = _time.time() - float(_deals_cache.get("at") or 0)
     return render_template("deals.html", deals=all_deals[(page - 1) * per_page:page * per_page],
                            sort=sort, cat=cat, cats=CATS, page=page, pages=pages, total=total,
                            per_page=per_page, deals_updated=_deals_cache.get("at"),
-                           deals_loading=bool(_deals_cache.get("loading")))
+                           deals_loading=bool(_deals_cache.get("loading")),
+                           deals_stale=bool(_deals_cache.get("at")) and deals_age > 6 * 3600,
+                           q=q, direct=direct, min_off=min_off)
 
 @app.route("/privacy")
 def privacy():
@@ -805,6 +1547,9 @@ def _part_spec(cat, r):
         m = _re.search(r"RX\s*(\d)\d{3}", name, _re.I)
         if m:
             add("RX " + m.group(1) + "000 series")
+        m = _re.search(r"Arc\s*([AB])\d{3}", name, _re.I)
+        if m:
+            add("Arc " + m.group(1).upper() + " series")
         if r.get("vram_gb"):
             add(str(r["vram_gb"]) + "GB VRAM")
         if r.get("length"):
@@ -902,6 +1647,368 @@ def _part_spec(cat, r):
     return " · ".join(bits) if bits else "—"
 
 
+PART_SPEC_FIELDS = {
+    "cpu": [("mark", "CPU Mark"), ("rank", "PassMark rank"), ("cores", "Cores"),
+            ("threads", "Threads"), ("socket", "Socket"), ("tdp", "TDP (W)"),
+            ("value", "Value (mark/$)")],
+    "gpu": [("score", "G3D Mark"), ("vram_gb", "VRAM (GB)"), ("length", "Length (mm)"),
+            ("value", "Value (score/$)")],
+    "memory": [("module_type", "Type"), ("speed_ghz", "Speed (GHz)"),
+               ("capacity_gb", "Capacity (GB)"), ("modules", "Modules"),
+               ("module_size_gb", "Module size (GB)"), ("cas_timing", "CAS latency"),
+               ("error_correction", "Error correction"), ("color", "Colour"),
+               ("price_per_gb", "$/GB")],
+    "storage": [("storage_type", "Type"), ("capacity_gb", "Capacity (GB)"),
+                ("form_factor", "Form factor"), ("interface", "Interface"),
+                ("price_per_gb", "$/GB")],
+    "psu": [("wattage", "Wattage"), ("efficiency", "80+ rating"), ("modular", "Modular"),
+            ("form_factor", "Form factor"), ("price_per_watt", "$/W")],
+    "motherboard": [("socket", "Socket"), ("form_factor", "Form factor"),
+                    ("max_ram_gb", "Max RAM (GB)"), ("ram_slots", "RAM slots"),
+                    ("value", "Value (1/$)")],
+    "case": [("form_factor", "Form factor"), ("color", "Colour"),
+             ("psu_wattage", "PSU max (W)"), ("side_panel", "Side panel"),
+             ("internal_bays", "Internal bays"), ("external_bays", "External bays")],
+    "cooler": [("radiator_size", "Radiator (mm)"), ("decibels", "Noise (dB)"),
+               ("fan_rpm", "Fan RPM"), ("color", "Colour")],
+    "monitor": [("size", "Size (in)"), ("resolution", "Resolution"),
+                ("refresh_rate", "Refresh (Hz)"), ("response_time", "Response (ms)"),
+                ("panel_type", "Panel"), ("aspect_ratio", "Aspect ratio")],
+    "keyboard": [("style", "Style"), ("switches", "Switches"), ("backlight", "Backlight"),
+                 ("tenkeyless", "Tenkeyless"), ("connection", "Connection"), ("color", "Colour")],
+    "mouse": [("tracking", "Tracking"), ("connection", "Connection"), ("max_dpi", "Max DPI"),
+              ("hand_orientation", "Hand orientation"), ("color", "Colour")],
+    "headphones": [("form_factor", "Form factor"), ("type", "Type"),
+                   ("is_wireless", "Wireless"), ("has_microphone", "Microphone"),
+                   ("frequency_response", "Frequency response"), ("color", "Colour")],
+    "network": [("protocol", "Protocol"), ("interface", "Interface")],
+    "ups": [("capacity_w", "Capacity (W)"), ("capacity_va", "Capacity (VA)")],
+    "sound": [("channels", "Channels"), ("snr", "SNR (dB)"), ("sample_rate", "Sample rate"),
+              ("chipset", "Chipset"), ("interface", "Interface"), ("digital_audio", "Digital audio")],
+    "webcam": [("resolution", "Resolution"), ("connection", "Connection"),
+               ("focus_type", "Focus"), ("fov", "Field of view")],
+    "speakers": [("configuration", "Configuration"), ("total_wattage", "Total watts"),
+                 ("frequency_response", "Frequency response"), ("color", "Colour")],
+    "external_storage": [("type", "Type"), ("interface", "Interface"),
+                         ("capacity_gb", "Capacity (GB)"), ("price_per_gb", "$/GB"),
+                         ("color", "Colour")],
+    "router": [("wireless_standard", "Wi-Fi standard"), ("bands", "Bands"),
+               ("speed", "Speed"), ("ports", "Ports")],
+    "surge_protector": [("outlets", "Outlets"), ("joule_rating", "Joules")],
+}
+
+PART_VARIANT_FIELDS = {
+    "cpu": ("cores", "threads", "socket", "tdp"),
+    "gpu": ("vram_gb", "length", "price_source"),
+    "memory": ("module_type", "speed_ghz", "capacity_gb", "modules", "cas_timing", "color"),
+    "storage": ("storage_type", "capacity_gb", "interface", "form_factor"),
+    "psu": ("wattage", "efficiency", "modular", "form_factor"),
+    "case": ("form_factor", "color", "side_panel", "psu_wattage"),
+    "cooler": ("radiator_size", "decibels", "fan_rpm", "color"),
+    "monitor": ("size", "resolution", "refresh_rate", "panel_type", "response_time"),
+    "keyboard": ("style", "switches", "connection", "color", "tenkeyless"),
+    "mouse": ("tracking", "connection", "max_dpi", "color"),
+    "headphones": ("form_factor", "is_wireless", "type", "color"),
+    "network": ("protocol", "interface"),
+    "ups": ("capacity_w", "capacity_va"),
+    "sound": ("channels", "snr", "sample_rate", "interface"),
+    "webcam": ("resolution", "connection", "focus_type", "fov"),
+    "speakers": ("configuration", "total_wattage", "frequency_response", "color"),
+    "external_storage": ("type", "interface", "capacity_gb", "color"),
+    "router": ("wireless_standard", "bands", "speed", "ports"),
+    "surge_protector": ("outlets", "joule_rating"),
+    "thermal_paste": ("model",),
+    "prebuilt": ("model",),
+}
+
+
+def _hashable(value):
+    if isinstance(value, dict):
+        return tuple(sorted((k, _hashable(v)) for k, v in value.items()))
+    if isinstance(value, (list, tuple)):
+        return tuple(_hashable(v) for v in value)
+    return value
+
+
+def _part_variants(cat, rows):
+    """Collapse duplicate listing rows into distinct product variants."""
+    fields = PART_VARIANT_FIELDS.get(cat, ("model",))
+    groups = {}
+    for row in rows:
+        key = tuple(_hashable(row.get(f)) for f in fields)
+        current = groups.get(key)
+        if current is None:
+            groups[key] = row
+            continue
+        price, old_price = row.get("price"), current.get("price")
+        if price is not None and (old_price is None or price < old_price):
+            groups[key] = row
+    return sorted(groups.values(), key=lambda r: (r.get("price") is None, r.get("price") or 0, r.get("name") or ""))
+
+
+def _fmt_spec(value):
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if isinstance(value, (int, float)):
+        if abs(value - round(value)) < 1e-9:
+            return f"{int(round(value)):,}"
+        return f"{value:,.2f}".rstrip("0").rstrip(".")
+    if isinstance(value, dict):
+        for key in ("default", "max", "min"):
+            if key in value:
+                return _fmt_spec(value[key])
+        return ", ".join(f"{key}: {_fmt_spec(item)}" for key, item in value.items())
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_fmt_spec(v) for v in value)
+    return str(value)
+
+
+def _part_specs(cat, row):
+    out = []
+    for field, label in PART_SPEC_FIELDS.get(cat, []):
+        value = row.get(field)
+        if value in (None, "", [], {}):
+            continue
+        out.append((label, _fmt_spec(value)))
+    return out
+
+
+def _part_alternatives(cat, row, rows, limit=6):
+    price = row.get("price")
+    candidates = [
+        r for r in rows
+        if r.get("name") and r.get("name") != row.get("name")
+        and is_eligible(cat, r) and r.get("price") and r.get("value")
+    ]
+    if not candidates:
+        candidates = [
+            r for r in rows
+            if r.get("name") and r.get("name") != row.get("name")
+            and r.get("price") and r.get("value")
+        ]
+    if price:
+        low, high = price * 0.55, price * 1.85
+        within = [r for r in candidates if low <= (r.get("price") or 0) <= high]
+        if len(within) >= 3:
+            candidates = within
+    if cat in ("cpu", "motherboard") and row.get("socket"):
+        same = [r for r in candidates if r.get("socket") == row.get("socket")]
+        if len(same) >= 3:
+            candidates = same
+    elif cat == "memory" and row.get("module_type"):
+        same = [r for r in candidates if r.get("module_type") == row.get("module_type")]
+        if len(same) >= 3:
+            candidates = same
+    elif cat == "storage" and row.get("storage_type"):
+        same = [r for r in candidates if r.get("storage_type") == row.get("storage_type")]
+        if same:
+            candidates = same
+    elif cat == "psu" and row.get("wattage"):
+        low, high = row["wattage"] * 0.65, row["wattage"] * 1.55
+        same = [r for r in candidates if r.get("wattage") and low <= r["wattage"] <= high]
+        if len(same) >= 3:
+            candidates = same
+    elif cat == "case" and row.get("form_factor"):
+        same = [r for r in candidates if r.get("form_factor") == row.get("form_factor")]
+        if len(same) >= 3:
+            candidates = same
+    candidates.sort(key=lambda r: r.get("value") or 0, reverse=True)
+    return [
+        {
+            "name": r.get("name"),
+            "slug": part_slug(r.get("name") or ""),
+            "price": r.get("price"),
+            "value": r.get("value"),
+            "spec": _part_spec(cat, r),
+        }
+        for r in candidates[:limit]
+    ]
+
+
+def _part_history_stats(history):
+    points = []
+    for item in history or []:
+        price = item.get("price")
+        if price is not None:
+            points.append({"ts": item.get("ts"), "price": price})
+    points.sort(key=lambda item: item.get("ts") or 0)
+    prices = [p["price"] for p in points]
+    cutoff = _time.time() - 30 * 86400
+    recent = [p["price"] for p in points if (p.get("ts") or 0) >= cutoff]
+    return {
+        "points": points,
+        "count": len(points),
+        "lowest": min(prices) if prices else None,
+        "highest": max(prices) if prices else None,
+        "low30": min(recent) if recent else None,
+        "latest": points[-1]["price"] if points else None,
+    }
+
+
+def _part_json_ld(cat, meta, row, variants, alternatives, specs, region, url):
+    name = row.get("name") or "PC part"
+    prices = [v.get("price") for v in variants if v.get("price") is not None]
+    description = (
+        f"{name} specs, benchmark score, value ranking and price history. "
+        f"Estimated prices from public benchmark and retailer data."
+    )
+    product = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": name,
+        "category": meta["title"],
+        "url": url,
+        "description": description,
+        "additionalProperty": [
+            {"@type": "PropertyValue", "name": label, "value": value}
+            for label, value in specs
+        ],
+    }
+    if row.get("brand"):
+        product["brand"] = {"@type": "Brand", "name": row["brand"]}
+    if prices:
+        product["offers"] = {
+            "@type": "AggregateOffer",
+            "priceCurrency": REGION_CURRENCY.get(region, "USD"),
+            "lowPrice": min(prices),
+            "highPrice": max(prices),
+            "offerCount": len(prices),
+            "url": url,
+        }
+    breadcrumbs = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home",
+             "item": url.split("/part/")[0] + "/"},
+            {"@type": "ListItem", "position": 2, "name": meta["title"],
+             "item": url.split("/part/")[0] + "/category/" + cat},
+            {"@type": "ListItem", "position": 3, "name": name, "item": url},
+        ],
+    }
+    data = [product, breadcrumbs]
+    if alternatives:
+        data.append({
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"Alternatives to {name}",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": alt["name"],
+                 "url": url.split("/part/")[0] + f"/part/{cat}/{alt['slug']}"}
+                for i, alt in enumerate(alternatives)
+            ],
+        })
+    return data
+
+
+def _find_part_matches(cache, cat, slug):
+    meta = CATS.get(cat)
+    if not meta or not cache:
+        return []
+    rows = cache.get(meta["key"], [])
+    return [r for r in rows if isinstance(r, dict) and r.get("name") and part_slug(r["name"]) == slug]
+
+
+@app.route("/part/<cat>/<slug>")
+def part_page(cat, slug):
+    if cat not in CATS:
+        abort(404)
+    matches = _find_part_matches(get_data(region=_region()), cat, slug)
+    if not matches:
+        abort(404)
+    variant_rows = _part_variants(cat, matches)
+    variant_total = len(variant_rows)
+    retailers = []
+    variants = []
+    for variant in variant_rows[:25]:
+        name = variant.get("name") or ""
+        variants.append(dict(
+            variant,
+            _spec=_part_spec(cat, variant),
+            buy_url=_exact_retailer_url(variant),
+            buy_label=_retailer_label(variant) if _exact_retailer_url(variant) else "",
+        ))
+    main = variants[0] if variants else dict(matches[0])
+    name = main.get("name") or ""
+    region = _region()
+    cache = get_data(region=region) or {}
+    symbol = cache.get("_currency_symbol", "$")
+    q = quote(name + BUY_SUFFIX.get(cat, ""), safe="")
+    for retailer in RETAILERS.get(region, RETAILERS["us"]):
+        retailers.append({
+            "name": retailer["name"],
+            "url": retailer["url"].replace("{q}", q),
+            "cls": retailer["cls"],
+        })
+    exact_url = _exact_retailer_url(main)
+    exact_label = _retailer_label(main) if exact_url else None
+    history = get_price_history(cat, name, region)
+    stats = _part_history_stats(history)
+    specs = _part_specs(cat, main)
+    alternatives = _part_alternatives(cat, main, cache.get(CATS[cat]["key"], []))
+    price_change = main.get("price_change_pct")
+    if price_change is not None and abs(price_change) > 50:
+        price_change = None
+    build_url = None
+    if cat in PART_BUILD_CATS:
+        build_url = "/build?" + urlencode({cat: name})
+    url = request.url_root.rstrip("/") + url_for("part_page", cat=cat, slug=slug)
+    meta_description = (
+        f"{name} specs, benchmark score, estimated price and value ranking. "
+        f"Compare alternatives and retailer links."
+    )
+    return render_template(
+        "part.html",
+        cats=CATS,
+        cat=cat,
+        meta=CATS[cat],
+        slug=slug,
+        row=main,
+        variants=variants,
+        variant_total=variant_total,
+        history=history,
+        history_stats=stats,
+        specs=specs,
+        alternatives=alternatives,
+        retailers=retailers,
+        exact_url=exact_url,
+        exact_label=exact_label,
+        build_url=build_url,
+        price_change_pct=price_change,
+        eligible=is_eligible(cat, main),
+        data_saved_ts=cache.get("_saved_at"),
+        meta_description=meta_description,
+        og_title=f"{name} - Price, Specs & Value",
+        og_description=meta_description,
+        canonical_url=url,
+        json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url),
+        currency_code=REGION_CURRENCY.get(region, "USD"),
+        symbol=symbol,
+    )
+
+
+@app.route("/part/<slug>")
+def part_short(slug):
+    cache = get_data(region=_region())
+    matches = []
+    for cat, meta in CATS.items():
+        rows = _find_part_matches(cache, cat, slug)
+        if rows:
+            matches.append({"cat": cat, "title": meta["title"], "name": rows[0].get("name")})
+    if not matches:
+        abort(404)
+    if len(matches) == 1:
+        return redirect(url_for("part_page", cat=matches[0]["cat"], slug=slug), code=301)
+    return render_template("part_choose.html", slug=slug, matches=matches, cats=CATS)
+
+
+@app.errorhandler(404)
+def not_found(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "not found"}), 404
+    return render_template("404.html", cats=CATS), 404
+
+
 @app.route("/leaderboard")
 def leaderboard():
     cache = get_data(region=_region())
@@ -909,6 +2016,12 @@ def leaderboard():
     if cache:
         for cat, meta in CATS.items():
             rows = [r for r in (cache.get(meta["key"], []) or []) if is_eligible(cat, r) and r.get("value")]
+            extra = LEADERBOARD_EXTRAS.get(cat)
+            if extra:
+                rows = [r for r in rows if extra(r)]
+            if cat in ("cpu", "gpu") and any(r.get("price_source") for r in rows):
+                rows = [r for r in rows if r.get("price_source")]
+            rows = _dedupe_models(cat, rows)
             rows.sort(key=lambda r: r.get("value") or 0, reverse=True)
             boards[cat] = (meta, [dict(r, _spec=_part_spec(cat, r)) for r in rows[:15]])
     return render_template("leaderboard.html", boards=boards, cats=CATS)
@@ -939,7 +2052,10 @@ def service_worker():
 
 @app.route("/api/status")
 def api_status():
-    return jsonify({"scraping": is_scraping()})
+    _ensure_deals_loaded()
+    return jsonify({"scraping": is_scraping(),
+                    "deals": {"updated": _deals_cache.get("at"),
+                              "sources": _deals_cache.get("sources") or {}}})
 
 @app.route("/api/history")
 def api_history():
@@ -1007,6 +2123,18 @@ def sitemap():
     urls = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard", "/guide/best-budget-gaming-pc", "/install", "/methodology", "/sources"]
     for k in CATS:
         urls.append("/category/" + k)
+    # Individual part pages are the long-tail SEO surface. Use the US snapshot
+    # so the sitemap is stable regardless of the crawler's region cookie.
+    cache = get_data(region="us") or {}
+    for cat, meta in CATS.items():
+        seen = set()
+        for row in cache.get(meta["key"], []) or []:
+            if not isinstance(row, dict) or not is_eligible(cat, row):
+                continue
+            slug = part_slug(row.get("name") or "")
+            if slug and slug not in seen:
+                seen.add(slug)
+                urls.append(f"/part/{cat}/{slug}")
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
         body.append("  <url><loc>%s%s</loc></url>" % (base, u))

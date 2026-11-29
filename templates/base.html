@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-<meta name="description" content="Compare PC parts by value: CPUs, GPUs, RAM, storage, PSUs and more, ranked by benchmark score per dollar. Track prices and find the best deals.">
-<meta property="og:title" content="PC Parts Deal Finder">
-<meta property="og:description" content="Compare PC parts by value and find the best deals, with honest price estimates and region-aware retailer links.">
+<meta name="description" content="{{ meta_description|default('Compare PC parts by value: CPUs, GPUs, RAM, storage, PSUs and more, ranked by benchmark score per dollar. Track prices and find the best deals.') }}">
+<meta property="og:title" content="{{ og_title|default('PC Parts Deal Finder') }}">
+<meta property="og:description" content="{{ og_description|default('Compare PC parts by value and find the best deals, with honest price estimates and region-aware retailer links.') }}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="{{ canonical_url|default(request.base_url) }}">
 <meta property="og:image" content="{{ request.url_root.rstrip('/') }}/static/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
-<link rel="canonical" href="{{ request.base_url }}">
+<link rel="canonical" href="{{ canonical_url|default(request.base_url) }}">
 <link rel="icon" type="image/png" href="/static/icons/icon-192.png">
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#1c1c1e">
@@ -46,12 +47,15 @@
   .price-down { color: #22c55e; font-weight: 600; }
   .price-up { color: #f87171; font-weight: 600; }
   .price-flat { color: var(--muted); font-weight: 600; }
+  .breadcrumb-item.active { color: var(--muted) !important; }
+  .breadcrumb-item + .breadcrumb-item::before { color: var(--muted); }
   body.light .table thead th { --bs-table-color: #475569; color: #475569; }
   body.light .price-down { color: #15803d; }
   body.light .price-up { color: #b91c1c; }
   .table td, .table th { border-color: var(--border); vertical-align: middle; }
   .badge-src { font-size: .7rem; }
   .muted { color: var(--muted); }
+  .name-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   a { color: var(--accent); }
   .hero { background: linear-gradient(135deg, var(--bg-soft), var(--bg)); padding: 2.25rem 0; }
   body.light .navbar .nav-link, body.light .navbar .navbar-nav .nav-link, body.light .navbar-brand, body.light .navbar-toggler { color: var(--text) !important; }

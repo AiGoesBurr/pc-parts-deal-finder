@@ -27,6 +27,10 @@ def test_trust_fixes():
     assert "EPYC" not in home
     assert "Best value CPUs" in home
     assert "Email alerts are not available yet" not in home
+    # Discontinued/legacy parts and server memory must not be front-page picks.
+    assert "Intel 665p" not in home
+    assert "S12III" not in home
+    assert "M386A4G40DM0" not in home
 
     deep = c.get("/category/cpu?q=Ryzen").get_data(as_text=True)
     assert 'value="Ryzen"' in deep
@@ -45,8 +49,22 @@ def test_deal_classifier_and_dedupe():
     assert not app_module._is_pc_part("DJI Mic Mini Charging Case")
     assert not app_module._is_pc_part("ECO-WORTHY 24V 100Ah LiFePO4 Metal-Case Batteries")
     assert app_module._is_pc_part("AMD Ryzen 7 9800X3D Desktop Processor")
+    assert app_module._is_strong_pc_deal("MSI GeForce RTX 5070 Ti Graphics Card $749")
+    assert app_module._is_strong_pc_deal("Samsung 27\" Odyssey 1440p 180Hz Gaming Monitor $139")
+    assert app_module._is_pc_part("[MOBO] ASUS B650E-F Gaming WiFi $199")
+    assert app_module._deal_category("[MOBO] ASUS B650E-F Gaming WiFi $199") == "motherboard"
+    assert app_module._deal_category("[CASE] Lian Li O11 Dynamic EVO $99") == "case"
+    assert app_module._is_strong_pc_deal("[COOLER] Thermalright Peerless Assassin $35")
+    assert not app_module._is_strong_pc_deal("Castrol 5qt GTX Full Synthetic Motor Oil $24")
+    assert not app_module._is_strong_pc_deal("ZYTHRIN 8K WiFi Digital Camera $39")
+    assert not app_module._is_strong_pc_deal("AMD Ryzen 9 Mini Desktop 32GB/1TB $989")
     assert app_module._is_pc_part("be quiet! Shadow Base 800 FX Mid-Tower ATX Gaming Case")
     assert app_module._deal_category("be quiet! Shadow Base 800 FX Mid-Tower ATX Gaming Case") == "case"
+    assert not app_module._is_pc_part('Samsung 32" Class The Frame QLED Smart TV')
+    assert app_module._deal_category('Samsung 32" Class The Frame QLED Smart TV') == "other"
+    assert app_module._category_from_label("Case Power Supplies") == "psu"
+    assert app_module._category_from_label("Laptops/Notebooks") is None
+    assert app_module._category_from_label("VR Headsets") is None
     assert (app_module._canonical_deal_key("https://slickdeals.net/f/123-deal?utm_source=rss")
             == app_module._canonical_deal_key("https://slickdeals.net/f/123-deal/"))
     dell_a = app_module._deal_model_key('Dell S3426DW 34" 3440x1440 Monitor', 179.99)
@@ -56,9 +74,328 @@ def test_deal_classifier_and_dedupe():
     assert app_module._deal_model_key("Radeon RX 9070", 599.99) is None
 
 
+def test_deals_render_source_label(monkeypatch):
+    import time
+    deal = {
+        "title": "Test RTX 5070 Deal", "link": "https://example.com/deal", "desc": "",
+        "pubDate": "2026-11-28T12:00:00+00:00", "price": 499.99, "cat": "gpu",
+        "merchant": "Amazon", "source": "TechBargains", "image": None,
+        "was_price": 599.99, "badge": "Lowest price in 30 days",
+    }
+    monkeypatch.setattr(app_module, "_deals_cache",
+                        {"at": time.time(), "data": [deal], "loading": False})
+    html = app.test_client().get("/deals").get_data(as_text=True)
+    assert "via TechBargains" in html
+    assert "$499.99" in html
+    assert "$599.99" in html
+    assert "Lowest price in 30 days" in html
+    assert "Test RTX 5070 Deal" in html
+
+
+def test_newegg_deal_parser():
+    payload = {"TodayItems": [
+        {"ItemBase": {
+            "Item": "17-139-336",
+            "Description": {"Title": "CORSAIR RMe Series RM850e 850 W Power Supply",
+                            "BulletDescription": "Fully Modular PSU"},
+            "FinalPrice": 94.99,
+            "OriginalUnitPrice": 144.99,
+            "Instock": True,
+            "IsLowestPrice": True,
+            "Image": {"Normal": {"ImageName": "17-139-336-06.png"}},
+            "Category": {"RealCategoryName": "Case"},
+            "Subcategory": {"RealSubCategoryDescription": "Power Supplies"},
+        }},
+        {"ItemBase": {
+            "Item": "34-360-455",
+            "Description": {"Title": "Acer Aspire 16 Laptop RTX 5070"},
+            "FinalPrice": 599.99,
+            "Instock": True,
+            "Category": {"RealCategoryName": "Notebooks"},
+            "Subcategory": {"RealSubCategoryDescription": "Notebooks"},
+        }},
+        {"ItemBase": {
+            "Item": "17-000-001",
+            "Description": {"Title": "Sold Out 850 W Power Supply"},
+            "FinalPrice": 79.99,
+            "Instock": False,
+            "Category": {"RealCategoryName": "Case"},
+            "Subcategory": {"RealSubCategoryDescription": "Power Supplies"},
+        }},
+    ]}
+    deals, seen = [], {}
+    app_module._parse_newegg_deals(payload, deals, seen, now="2026-11-28T12:00:00+00:00")
+    assert len(deals) == 1
+    deal = deals[0]
+    assert deal["source"] == "Newegg"
+    assert deal["cat"] == "psu"
+    assert deal["price"] == 94.99
+    assert deal["was_price"] == 144.99
+    assert deal["badge"] == "Lowest price in 30 days"
+    assert deal["link"] == "https://www.newegg.com/p/17-139-336"
+    assert deal["image"].endswith("17-139-336-06.png")
+    assert deal["desc"] == "Fully Modular PSU"
+    assert abs(deal["discount_pct"] - 34.5) < 0.1
+
+
+def test_microcenter_deal_parser():
+    html = """
+    <ul>
+      <li class="product_wrapper">
+        <a class="image2 productClickItemV2" data-category="Power Supplies"
+           href="/product/704890/montech" data-price="99.99">
+          <img class="SearchResultProductImage"
+               src="https://productimages.microcenter.com/0704890_987511.jpg">
+        </a>
+        <div class="pDescription"><div class="h2">
+          <a class="productClickItemV2" data-category="Power Supplies"
+             href="/product/704890/montech" data-price="99.99">Montech CENTURY II 850 Watt 80 Plus Gold ATX Fully Modular Power Supply</a>
+        </div></div>
+        <div class="price_wrapper">
+          <div class="stock"><span class="availabilityTrunc">Usually ships in 5-7 business days.</span></div>
+          <div class="price">
+            <div class="standardDiscount"><strike>$129.99</strike></div>
+            <span itemprop="price">$99.99</span>
+          </div>
+          <div class="highlight">Black Friday Deal</div>
+        </div>
+      </li>
+      <li class="product_wrapper">
+        <a class="image2 productClickItemV2" data-category="Laptops/Notebooks"
+           href="/product/1/laptop"><img class="SearchResultProductImage" src="/laptop.jpg"></a>
+        <div class="pDescription"><div class="h2">
+          <a class="productClickItemV2" data-category="Laptops/Notebooks"
+             href="/product/1/laptop">Dell 15 Laptop Computer - Intel Core Ultra 7</a>
+        </div></div>
+        <div class="price_wrapper"><div class="price"><span itemprop="price">$849.99</span></div></div>
+      </li>
+      <li class="product_wrapper">
+        <a class="image2 productClickItemV2" data-category="VR Headsets"
+           href="/product/2/quest"><img class="SearchResultProductImage" src="/quest.jpg"></a>
+        <div class="pDescription"><div class="h2">
+          <a class="productClickItemV2" data-category="VR Headsets"
+             href="/product/2/quest">Meta Quest 3S All-In-One Headset</a>
+        </div></div>
+        <div class="price_wrapper"><div class="price"><span itemprop="price">$297.99</span></div></div>
+      </li>
+    </ul>
+    """
+    deals, seen = [], {}
+    app_module._parse_microcenter_deals(html, deals, seen, now="2026-11-28T12:00:00+00:00")
+    assert len(deals) == 1
+    deal = deals[0]
+    assert deal["source"] == "Micro Center"
+    assert deal["cat"] == "psu"
+    assert deal["price"] == 99.99
+    assert deal["was_price"] == 129.99
+    assert deal["badge"] == "Black Friday Deal"
+    assert deal["link"].startswith("https://www.microcenter.com/product/704890/")
+    assert deal["image"].startswith("https://productimages.microcenter.com/")
+    assert deal["discount_pct"] == 23.1
+
+
+def test_reddit_deal_parser(monkeypatch):
+    import requests
+    import time
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": {"children": [{"data": {
+                "title": "[MOBO] ASUS B650E-F Gaming WiFi $199.99",
+                "url": "https://example.com/mobo",
+                "permalink": "/r/buildapcsales/comments/x",
+                "created_utc": time.time(),
+                "selftext": "",
+            }}]}}
+
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: FakeResponse())
+    deals, seen = [], {}
+    app_module._fetch_reddit_deals(deals, seen)
+    assert deals
+    assert deals[0]["source"] == "r/buildapcsales"
+    assert deals[0]["cat"] == "motherboard"
+    assert deals[0]["price"] == 199.99
+
+
+def _sample_deal(title, link, source, cat, price, was_price=None, merchant=None):
+    from app import _deal_discount
+    deal = {
+        "title": title, "link": link, "desc": "", "pubDate": "2026-11-28T12:00:00+00:00",
+        "price": price, "cat": cat, "merchant": merchant or source, "source": source,
+        "image": None, "was_price": was_price, "badge": None,
+    }
+    deal["discount_pct"] = _deal_discount(deal)
+    return deal
+
+
+def _install_deals(monkeypatch, deals, sources=None):
+    import time
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": time.time(), "data": deals, "loading": False,
+        "sources": sources or {}, "loaded": True,
+    })
+
+
+def test_deal_filters_and_discount_sort(monkeypatch):
+    deals = [
+        _sample_deal("RTX 5070 Newegg", "https://www.newegg.com/p/a", "Newegg", "gpu", 499.99, 649.99),
+        _sample_deal("RTX 5070 Slickdeals", "https://slickdeals.net/f/1", "Slickdeals", "gpu", 489.99),
+        _sample_deal("27 inch monitor", "https://www.microcenter.com/product/1", "Micro Center", "monitor", 199.99, 249.99),
+        _sample_deal("1TB SSD", "https://www.newegg.com/p/b", "Newegg", "storage", 99.99, 109.99),
+    ]
+    _install_deals(monkeypatch, deals)
+
+    direct = app_module.fetch_deals(q="rtx", direct=True, min_off=10)
+    assert [d["title"] for d in direct] == ["RTX 5070 Newegg"]
+
+    discounted = app_module.fetch_deals(min_off=20)
+    assert {d["title"] for d in discounted} == {"RTX 5070 Newegg", "27 inch monitor"}
+
+    by_discount = app_module.fetch_deals(sort="discount")
+    assert by_discount[0]["title"] == "RTX 5070 Newegg"
+
+
+def test_direct_deal_detection():
+    assert app_module._is_direct_deal(
+        {"source": "TechBargains", "link": "https://www.amazon.com/dp/B0TEST"}
+    )
+    assert app_module._is_direct_deal(
+        {"source": "Newegg", "link": "https://www.newegg.com/p/1"}
+    )
+    assert not app_module._is_direct_deal(
+        {"source": "Slickdeals", "link": "https://slickdeals.net/f/1"}
+    )
+    assert not app_module._is_direct_deal(
+        {"source": "DealNews", "link": "https://www.dealnews.com/x"}
+    )
+
+
+def test_deals_route_filters(monkeypatch):
+    deals = [
+        _sample_deal("RTX 5070 Newegg", "https://www.newegg.com/p/a", "Newegg", "gpu", 499.99, 649.99),
+        _sample_deal("RTX 5070 Slickdeals", "https://slickdeals.net/f/1", "Slickdeals", "gpu", 489.99),
+    ]
+    _install_deals(monkeypatch, deals)
+    html = app.test_client().get("/deals?q=rtx&direct=1&min_off=10").get_data(as_text=True)
+    assert "RTX 5070 Newegg" in html
+    assert "RTX 5070 Slickdeals" not in html
+    assert "Direct retailers only" in html
+    assert "-23%" in html
+
+
+def test_source_health_render(monkeypatch):
+    _install_deals(monkeypatch, [_sample_deal("Test GPU", "https://example.com/gpu", "Newegg", "gpu", 499.99)], {
+        "Newegg": {
+            "last_attempt": "2026-11-28T12:00:00+00:00",
+            "last_success": "2026-11-28T12:00:00+00:00",
+            "count": 22, "error": None,
+        },
+        "Micro Center": {
+            "last_attempt": "2026-11-28T12:00:00+00:00",
+            "last_success": None,
+            "count": 0, "error": "403 Forbidden",
+        },
+    })
+    html = app.test_client().get("/sources").get_data(as_text=True)
+    assert "Deal source health" in html
+    assert "Newegg" in html
+    assert "Micro Center" in html
+    assert "403 Forbidden" in html
+    assert "Degraded" in html
+
+
+def test_exact_retailer_url():
+    assert app_module._exact_retailer_url(
+        {"link": "https://www.newegg.com/p/N82E16817139336"}
+    ) == "https://www.newegg.com/p/N82E16817139336"
+    assert app_module._exact_retailer_url(
+        {"price_link": "https://www.newegg.com/p/N82E16819118224", "price_source": "Newegg"}
+    ) == "https://www.newegg.com/p/N82E16819118224"
+    assert app_module._exact_retailer_url({"link": "https://pcpartpicker.com/product/x"}) is None
+    assert app_module._retailer_label({"price_link": "x", "price_source": "Newegg"}) == "Newegg"
+
+
+def test_api_data_exposes_exact_buy_url(monkeypatch):
+    row = {
+        "name": "Test SSD", "brand": "Test", "price": 99.99, "value": 1.0,
+        "link": "https://www.newegg.com/p/N82E16820156416", "source": "Newegg",
+    }
+    monkeypatch.setattr(app_module, "_rows", lambda cat: [row])
+    payload = app.test_client().get("/api/data/storage?limit=1").get_json()
+    assert payload["rows"][0]["buy_url"] == "https://www.newegg.com/p/N82E16820156416"
+    assert payload["rows"][0]["buy_label"] == "Newegg"
+
+
+def test_ensure_deals_loaded_from_snapshot(monkeypatch):
+    snapshot = {
+        "_saved_at": 123.0,
+        "deals": [{"title": "Persisted GPU", "link": "https://example.com/gpu",
+                   "price": 499.99, "was_price": 599.99}],
+        "sources": {"Newegg": {"count": 1, "error": None}},
+    }
+    monkeypatch.setattr(app_module.deal_store, "load", lambda: snapshot)
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": 0, "data": [], "loading": False, "sources": {}, "loaded": False,
+    })
+    app_module._ensure_deals_loaded()
+    assert app_module._deals_cache["data"][0]["title"] == "Persisted GPU"
+    assert app_module._deals_cache["data"][0]["discount_pct"] == 16.7
+    assert app_module._deals_cache["sources"]["Newegg"]["count"] == 1
+
+
+def test_source_state_keeps_last_success_on_error():
+    state = app_module._merge_source_state(
+        {"Newegg": {"last_attempt": "2026-11-28T13:00:00+00:00", "last_success": None,
+                    "count": 0, "error": "timeout", "duration": 1.0}},
+        {"Newegg": {"last_attempt": "2026-11-28T12:00:00+00:00",
+                    "last_success": "2026-11-28T12:00:00+00:00", "count": 22}},
+    )
+    assert state["Newegg"]["last_success"] == "2026-11-28T12:00:00+00:00"
+    assert state["Newegg"]["count"] == 22
+
+
 def test_refresh_auth_fails_closed(monkeypatch):
     monkeypatch.delenv("SCRAPE_TOKEN", raising=False)
     monkeypatch.delenv("ENABLE_REFRESH", raising=False)
     c = app.test_client()
     assert c.post("/refresh").status_code == 403
     assert c.post("/api/scrape").status_code == 403
+
+
+def test_part_page_rendering_and_redirect():
+    c = app.test_client()
+    page = c.get("/part/gpu/intel-arc-b580")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert "Intel Arc B580" in html
+    assert "application/ld+json" in html
+    assert "AggregateOffer" in html
+    assert "Add to build" in html
+
+    short = c.get("/part/intel-arc-b580")
+    assert short.status_code == 301
+    assert short.headers["Location"].endswith("/part/gpu/intel-arc-b580")
+    assert c.get("/part/gpu/not-a-real-part").status_code == 404
+
+    api = c.get("/api/data/gpu?q=Arc+B580&limit=1").get_json()
+    assert api["rows"][0]["slug"] == "intel-arc-b580"
+    sitemap = c.get("/sitemap.xml").get_data(as_text=True)
+    assert "/part/gpu/intel-arc-b580" in sitemap
+
+
+def test_price_history_uses_category_key(monkeypatch):
+    monkeypatch.setattr(cache, "_load_history", lambda region: [
+        {"ts": 1, "prices": {"gpus": {"Test GPU": 100}}},
+        {"ts": 2, "prices": {"gpus": {"Test GPU": 90}}},
+    ])
+    assert cache.get_price_history("gpu", "Test GPU") == [
+        {"ts": 1, "price": 100}, {"ts": 2, "price": 90}
+    ]
+
+
+def test_part_slug_is_stable():
+    assert app_module.part_slug("AMD Ryzen 7 9800X3D") == "amd-ryzen-7-9800x3d"
+    assert app_module.part_slug("Intel Arc B580") == "intel-arc-b580"

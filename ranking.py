@@ -23,7 +23,7 @@ GPU_RE = re.compile(
 )
 GPU_EXCLUDE_RE = re.compile(
     r"Laptop|Mobile|Max-Q|Notebook|Mobility|Quadro|FirePro|FireGL|Radeon Pro|RTX PRO|Tesla|GRID|Embedded|Vega|Iris|UHD|"
-    r"\b\d{4}M\b",
+    r"\b\d{4}[MS]\b",
     re.I,
 )
 PSU_GOOD_RE = re.compile(
@@ -41,10 +41,111 @@ PSU_BAD_RE = re.compile(
     r"Combat|PowerMan",
     re.I,
 )
+# Front-page storage and PSU picks are limited to families that are still
+# relevant. Storage and PSU rows come from a December 2020 mirror snapshot, so
+# this is a conservative floor, not a complete current catalogue. The full
+# tables still show every part.
+CURRENT_NVME_RE = re.compile(
+    r"Samsung.*\b990(?: Pro)?\b|Samsung.*9100 Pro|"
+    r"(?:WD_BLACK|WD Blue|WD Black|Western Digital).*SN(?:850X|770|7100|580|5000|5100)|"
+    r"Crucial (?:P3(?: Plus)?|T500|T700|T705|P310|E100)|"
+    r"Seagate FireCuda (?:530|540)|"
+    r"Sabrent Rocket (?:4 Plus|5)|"
+    r"Corsair (?:MP600 (?:Pro|XT)|MP700)|"
+    r"Kingston (?:KC3000|Fury Renegade|NV[23])|"
+    r"(?:SK hynix )?Platinum P41|Solidigm P44 Pro|P41 Plus|"
+    r"ADATA (?:Legend (?:800|900|960)|XPG Gammix S70)|"
+    r"Team(?: Group)? (?:T-Force |T-FORCE )?(?:G50|NV5000|MP44)|"
+    r"Silicon Power (?:UD90|US75|XS70)|"
+    r"Lexar (?:NM790|NM620|NQ790)|"
+    r"MSI Spatium M(?:480|470|450)|"
+    r"Gigabyte Aorus Gen[45]|"
+    r"SanDisk Extreme|"
+    r"Mushkin (?:Vortex|Delta)|HP FX900 Pro",
+    re.I,
+)
+CURRENT_PSU_RE = re.compile(
+    r"Corsair (?:RMx \(202[4-9]\)|RM\d{3}x|RMx Shift|RMe|RM\d{3}e|HX\d|AX\d|SF\d)|"
+    r"SeaSonic (?:Focus (?:GX|PX)|Vertex|PRIME (?:GX|PX|TX))|"
+    r"be quiet! (?:Pure Power 1[23]|Straight Power 12|Dark Power 1[34])|"
+    r"MSI (?:MAG|MPG) A\d{3}(?:GL|BN|GF|G)|"
+    r"NZXT C\b|"
+    r"Thermaltake Toughpower (?:GF3|GF A3)|"
+    r"Super Flower Leadex (?:V|VI|VII)|"
+    r"FSP(?: Group)? (?:Hydro G Pro|Hydro GE|Hydro GT Pro)|"
+    r"ADATA XPG (?:Core Reactor II|Cybercore)|"
+    r"Lian Li Edge|Montech (?:Titan|Century)|"
+    r"Deepcool (?:PX-G|PQ-M|PN-M)|Phanteks AMP GH|"
+    r"Asus ROG (?:Strix|Thor)|"
+    r"Gigabyte (?:UD-GM|Aorus Elite)|"
+    r"Cooler Master MWE Gold V2|"
+    r"SilverStone (?:DA-G|HELA)|"
+    r"Antec NE\d+G M|"
+    r"EVGA SuperNOVA (?:G6|GT|P6|T2)",
+    re.I,
+)
+MEMORY_GOOD_RE = re.compile(
+    r"Corsair|G\.?\s*Skill|Kingston|Crucial|Team\s*Group|Teamgroup|\bTeam\b|"
+    r"Patriot|Silicon Power|PNY|ADATA|Lexar|Samsung|SK hynix|Klevv|V-?Color|"
+    r"GeIL|Mushkin|XPG|OLOy|Biwin|Predator|FURY|Vengeance|Ripjaws|Trident|"
+    r"Flare|Ballistix|Dominator",
+    re.I,
+)
+SODIMM_RE = re.compile(
+    r"SO-?DIMM|SODIMM|Notebook|Laptop|"
+    r"FURY Impact|Vengeance SODIMM|Ripjaws SO-DIMM|"
+    r"\bSP\d+GBSVU|"
+    r"\bAD5S\d|"
+    r"\b(?:M425R|M471A)",
+    re.I,
+)
+# Crucial DDR5 SO-DIMM part numbers end in S5 (CT32G48C40S5); desktop UDIMMs
+# use U5. The mirror does not store a DIMM form factor, so match the SKU.
+CRUCIAL_SODIMM_RE = re.compile(r"\bCT\d+K?\d+G\d+C\d+S\d\b", re.I)
 
 
 def _intel_gen(digits):
     return int(digits[:2]) if len(digits) == 5 else int(digits[0])
+
+
+def cpu_model_key(name):
+    """Normalize a CPU name to a key shared by PassMark and Newegg listings."""
+    n = (name or "").lower()
+    m = re.search(r"ryzen\s+(?:ai\s+)?(?:pro\s+)?(\d)\s+(\d{4}[a-z0-9]*)", n)
+    if m:
+        return f"ryzen{m.group(1)}{m.group(2)}"
+    m = re.search(r"core\s+ultra\s+([579])\s+(\d{3}[a-z]*)", n)
+    if m:
+        return f"ultra{m.group(1)}{m.group(2)}"
+    m = re.search(r"core\s+i([3579])-(\d{4,5}[a-z]*)", n)
+    if m:
+        return f"i{m.group(1)}-{m.group(2)}"
+    m = re.search(r"threadripper\s+(?:pro\s+)?(\d{4}[a-z]*)", n)
+    if m:
+        return f"threadripper{m.group(1)}"
+    m = re.search(r"epyc\s+(\d{4}[a-z]*)", n)
+    if m:
+        return f"epyc{m.group(1)}"
+    return None
+
+
+def gpu_model_key(name):
+    """Normalize a GPU name to a chipset key shared by benchmark and retail rows."""
+    n = (name or "").lower()
+    if re.search(r"laptop|notebook|mobile|max-q|water block|backplate|adapter|cable", n):
+        return None
+    if re.search(r"\b(?:rx|rtx)\s*\d{4}\s*[sm]\b", n):
+        return None
+    m = re.search(r"\b(rtx|gtx)\s*(\d{4})\s*(ti|super)?", n)
+    if m:
+        return f"{m.group(1)}{m.group(2)}{m.group(3) or ''}"
+    m = re.search(r"\brx\s*(\d{4})\s*(xtx|xt|gre)?", n)
+    if m:
+        return f"rx{m.group(1)}{m.group(2) or ''}"
+    m = re.search(r"\barc\s*([ab]\d{3})\b", n)
+    if m:
+        return f"arc{m.group(1)}"
+    return None
 
 
 def cpu_socket(name):
@@ -109,8 +210,56 @@ def is_quality_psu(r):
 
 
 def is_nvme_storage(r):
-    text = ((r.get("interface") or "") + " " + (r.get("form_factor") or "")).lower()
-    return "nvme" in text or "m.2" in text or "m2" in text
+    interface = (r.get("interface") or "").lower()
+    if "sata" in interface or "b+m" in interface:
+        return False
+    return interface == "m.2 (m)" or "pcie" in interface
+
+
+def is_current_storage(r):
+    """A current/reputable NVMe family, not a discontinued QLC or budget drive."""
+    if r.get("storage_type") not in (None, "SSD"):
+        return False
+    if not is_nvme_storage(r):
+        return False
+    name = r.get("name") or ""
+    if re.search(r"\brefurbished\b|\brenewed\b|\bused\b", name, re.I):
+        return False
+    return bool(CURRENT_NVME_RE.search(name))
+
+
+def is_current_psu(r):
+    """A Gold-or-better ATX 3.x unit from a current line."""
+    if not is_quality_psu(r):
+        return False
+    if r.get("efficiency") not in ("80+ Gold", "80+ Platinum", "80+ Titanium"):
+        return False
+    atx = r.get("atx_version")
+    if atx is not None:
+        try:
+            return float(atx) >= 3.0
+        except (TypeError, ValueError):
+            pass
+    return bool(CURRENT_PSU_RE.search(r.get("name") or ""))
+
+
+def is_consumer_memory(r):
+    """Desktop DDR5 only for the front-page RAM picks.
+
+    DDR5 rows from the mirror have no ECC field, so a missing value is treated
+    as consumer memory; known ECC/registered and SO-DIMM part numbers are
+    rejected by name.
+    """
+    if r.get("module_type") != "DDR5":
+        return False
+    if r.get("error_correction") not in (None, "Non-ECC / Unbuffered"):
+        return False
+    name = r.get("name") or ""
+    if SODIMM_RE.search(name) or CRUCIAL_SODIMM_RE.search(name):
+        return False
+    if not MEMORY_GOOD_RE.search(name):
+        return False
+    return (r.get("capacity_gb") or 0) >= 16
 
 
 def gpu_price_floor(score):
@@ -169,8 +318,16 @@ def case_fits_board(board, case):
     return False
 
 
+USED_RE = re.compile(
+    r"^\s*(?:refurbished|used(?:\s*-\s*[a-z ]+)?|renewed|open\s*box|pre-?owned|returned|2nd\s*hand|scratch)\b",
+    re.I,
+)
+
+
 def is_eligible(cat, r):
     """Current, priced parts only. Used for dashboards, leaderboards and auto-build."""
+    if USED_RE.search(r.get("name") or ""):
+        return False
     price = r.get("price")
     if price is None or price <= 0:
         return False

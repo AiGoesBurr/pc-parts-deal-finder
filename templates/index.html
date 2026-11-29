@@ -52,7 +52,7 @@
         <tbody>
         {% for r in top_cpu %}
         <tr>
-          <td><a href="/category/cpu?q={{ r.name|urlencode }}" class="text-decoration-none">{{ r.name }}</a></td>
+          <td><a href="/part/cpu/{{ r.name|part_slug }}" class="text-decoration-none">{{ r.name }}</a></td>
           <td class="text-end">{{ r.value|num(0) }}</td>
           <td class="text-end">{{ r.price|money }}</td>
         </tr>
@@ -77,7 +77,7 @@
         <tbody>
         {% for r in top_gpu %}
         <tr>
-          <td><a href="/category/gpu?q={{ r.name|urlencode }}" class="text-decoration-none">{{ r.name }}</a></td>
+          <td><a href="/part/gpu/{{ r.name|part_slug }}" class="text-decoration-none">{{ r.name }}</a></td>
           <td class="text-end">{{ r.value|num(0) }}</td>
           <td class="text-end">{{ r.price|money }}</td>
         </tr>
@@ -117,7 +117,7 @@
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
         <div>
           <h2 class="h5 mb-0">Cheapest RAM</h2>
-          <div class="muted small">16 GB+ DDR4/DDR5, per GB</div>
+          <div class="muted small">16 GB+ desktop DDR5, per GB</div>
         </div>
         <a href="/category/memory" class="small text-nowrap">All RAM &rarr;</a>
       </div>
@@ -126,7 +126,7 @@
         <tbody>
         {% for r in top_mem %}
         <tr>
-          <td class="small"><a href="/category/memory?q={{ r.name|urlencode }}" class="text-decoration-none">{{ r.name }}</a></td>
+          <td class="small"><a href="/part/memory/{{ r.name|part_slug }}" class="text-decoration-none name-clamp" title="{{ r.name }}">{{ r.name }}</a></td>
           <td class="text-end">{{ r.price_per_gb|num(2) }}</td>
           <td class="small">{{ r.module_type }}{% if r.speed_ghz %} {{ r.speed_ghz|num(1) }} GHz{% endif %}</td>
         </tr>
@@ -142,7 +142,7 @@
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
         <div>
           <h2 class="h5 mb-0">Cheapest NVMe SSDs</h2>
-          <div class="muted small">M.2 NVMe only &middot; price-only ranking</div>
+          <div class="muted small">Current NVMe families &middot; price-only ranking</div>
         </div>
         <a href="/category/storage" class="small text-nowrap">All storage &rarr;</a>
       </div>
@@ -151,7 +151,7 @@
         <tbody>
         {% for r in top_stor %}
         <tr>
-          <td class="small"><a href="/category/storage?q={{ r.name|urlencode }}" class="text-decoration-none">{{ r.name }}</a></td>
+          <td class="small"><a href="/part/storage/{{ r.name|part_slug }}" class="text-decoration-none name-clamp" title="{{ r.name }}">{{ r.name }}</a></td>
           <td class="text-end">{{ r.price_per_gb|num(3) }}</td>
           <td class="text-end">{{ r.capacity_gb|num(0) }} GB</td>
         </tr>
@@ -167,7 +167,7 @@
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
         <div>
           <h2 class="h5 mb-0">Best value PSUs</h2>
-          <div class="muted small">80+ Bronze or better, watts per dollar</div>
+          <div class="muted small">Current Gold+ lines, watts per dollar</div>
         </div>
         <a href="/category/psu" class="small text-nowrap">All PSUs &rarr;</a>
       </div>
@@ -176,7 +176,7 @@
         <tbody>
         {% for r in top_psu %}
         <tr>
-          <td class="small"><a href="/category/psu?q={{ r.name|urlencode }}" class="text-decoration-none">{{ r.name }}</a></td>
+          <td class="small"><a href="/part/psu/{{ r.name|part_slug }}" class="text-decoration-none name-clamp" title="{{ r.name }}">{{ r.name }}</a></td>
           <td class="text-end">{{ r.value|num(1) }}</td>
           <td class="text-end">{{ r.wattage|num(0) }}</td>
         </tr>
@@ -217,7 +217,7 @@
   <div class="col-md-6">
     <div class="card p-3 h-100">
       <h2 class="h5">How we rank parts</h2>
-      <p class="small mb-2">Higher value means more benchmark performance per dollar. The top lists exclude server/workstation CPUs, old GPU generations, SATA-only storage and known low-end PSU lines.</p>
+      <p class="small mb-2">Higher value means more benchmark performance per dollar. The top lists exclude server/workstation CPUs, old GPU generations, SATA-only and discontinued storage, legacy PSU lines, and server or SO-DIMM memory.</p>
       <a class="small" href="/methodology">Read the full methodology &rarr;</a>
     </div>
   </div>

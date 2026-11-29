@@ -7,9 +7,21 @@ value, and lists filtered PC hardware deals.
 
 - **PassMark CPU Benchmarks** (cpubenchmark.net) - CPU Mark and CPU prices.
 - **PassMark Video Card Benchmarks** (videocardbenchmark.net) - G3D Mark and prices.
-- **PCPartPicker** (via a community mirror) - part prices and specs.
+- **PCPartPicker** (via a community mirror) - part prices and specs. The mirror
+  snapshot is dated December 2020; newer memory, motherboard, storage and PSU
+  rows are manual imports, and CPU/GPU table exports provide current price
+  overrides. Treat mirror-only rows in the older categories as historical
+  prices.
+- **Newegg** (newegg.com) - current US prices for CPUs, GPUs, memory,
+  motherboards, cases, PSUs, internal drives and external drives from product
+  CSV exports.
 - **TechPowerUp CPU Specs** - core/thread counts and sockets.
-- **Slickdeals** - US PC hardware deals.
+- **Slickdeals / TechBargains / DealNews / Ben's Bargains / r/buildapcsales** -
+  public US deal feeds, filtered to PC hardware.
+- **Newegg Shell Shocker / Micro Center Top Deals** - direct retailer deal pages
+  with current prices, original prices and sale badges. Micro Center uses
+  `cloudscraper` for its bot check; if the host is blocked, that source is
+  skipped without breaking the rest of the feed.
 - **ECB daily rates** - currency conversion for non-USD regions.
 
 ## Run
@@ -31,6 +43,109 @@ The manual refresh button is disabled by default. To show it on a private
 instance, set `ENABLE_REFRESH=1`. `/refresh` and `/api/scrape` also require
 `SCRAPE_TOKEN` in production.
 
+## Adding current parts
+
+The PCPartPicker mirror is a 2020 snapshot. Add current storage and PSU rows by
+editing the template or importing a PCPartPicker CSV export:
+
+```bash
+python scripts/import_modern_parts.py modern_storage.template.csv
+python scripts/import_modern_parts.py modern_psu.template.csv --refresh-prices
+```
+
+The example rows in the templates are skipped. `--refresh-prices` updates
+existing storage rows by name plus capacity, and PSU rows by name plus wattage;
+without it, new rows are appended. Imported rows are written to
+`datasets/modern_parts.json` and merged into the cache on the next scrape. The
+PSU template has an `atx_version` column: `3.0` or `3.1` satisfies the front-page
+ATX 3.x floor even when the model family is not in the allowlist. The same
+command still accepts the memory and motherboard templates and PCPartPicker
+exports.
+
+Newegg product exports (`Name, Price, Rating, Promo, Link`) can be imported
+directly. The importer recognizes CPU, memory, storage, motherboard, GPU, case,
+PSU and external-drive files, skips used/refurbished listings, applies CPU/GPU
+prices to the benchmark rows, and only updates the US cache:
+
+```bash
+python scripts/import_newegg.py "path/to/newegg_*.csv"
+```
+
+Keep the descriptive filenames produced by the userscript (for example
+`newegg_desktop-memory_...csv`); the category is taken from the filename.
+CPU/GPU overrides are stored as `cpu_prices`/`gpu_prices` in
+`datasets/modern_parts.json` and re-applied on every scrape.
+
+For browser collection, install `scripts/newegg_exporter.user.js` in
+Tampermonkey. It collects pages into one batch, supports "Collect all pages"
+pagination, and downloads a single uniquely named CSV, so there is nothing to
+rename before importing.
+
+### PCPartPicker table exports
+
+Update `scripts/pcpp_scraper.user.js` in Tampermonkey. It works the same way:
+collect the current table, use "Collect all pages" for pagination, dedupe rows,
+and download one uniquely named file such as
+`pcpartpicker_memory_20261128123000_250rows.csv`.
+
+PCPartPicker paginates with `#page=2`, `#page=3`, etc. and has no "Next" link.
+The exporter advances the hash, waits for the table to update, and repeats. It
+also removes the empty checkbox column and hidden spec labels, so cells come out
+as `8`, `4.7 GHz`, `Zen 5`, `$369.99` instead of `Core Count8`, etc. Batches
+created by the previous version are cleaned automatically when the script
+loads. Import supported tables with:
+
+```bash
+python scripts/import_modern_parts.py "path/to/pcpartpicker_*.csv"
+```
+
+CPU and GPU tables are imported with:
+
+```bash
+python scripts/import_pcpp.py "path/to/pcpartpicker_cpu_*.csv"
+python scripts/import_pcpp.py "path/to/pcpartpicker_video-card_*.csv"
+```
+
+CPU prices are matched to PassMark rows by model, and GPU prices by chipset and
+VRAM. Both merge with the Newegg overrides; the lower current price wins.
+Memory, storage, PSU, motherboard and case tables use:
+
+```bash
+python scripts/import_modern_parts.py "path/to/pcpartpicker_memory_*.csv" --refresh-prices
+```
+
+Use `--refresh-prices` when re-importing so existing rows are updated instead of
+skipped.
+
+Old exports captured the empty checkbox column, hidden spec labels and “Add”
+button text. Repair them with:
+
+```bash
+python scripts/clean_pcpp_csv.py "path/to/pcpartpicker_*.csv"
+```
+
+### Automatic CSV import
+
+Leave the watcher running and new exports import themselves:
+
+```bash
+python scripts/watch_newegg_downloads.py
+```
+
+It watches `~/Downloads` for `newegg_*.csv` and `pcpartpicker_*.csv`. Newegg
+files go through `import_newegg.py`; PCPartPicker CPU and GPU tables through
+`import_pcpp.py`; PCPartPicker memory, storage, PSU, motherboard and case tables
+through `import_modern_parts.py --refresh-prices`. Unsupported PCPartPicker
+categories (such as monitors and peripherals) are moved to
+`Downloads/pcpartpicker-failed` rather than being imported as the wrong type.
+Successful files move to `Downloads/newegg-imported` or
+`Downloads/pcpartpicker-imported`, and `data/cache_us.json.gz` is refreshed.
+Files modified in the last 10 minutes are picked up at startup. Use
+`--process-existing` for older files, `--dry-run` to preview, or `--once` for a
+scheduled task. On Windows, `scripts/watch_newegg_downloads.bat` starts it in a
+console window; use `pythonw scripts\watch_newegg_downloads.py` for a silent
+start. Logs are written to `%LOCALAPPDATA%\pcparts-newegg-watcher\watcher.log`.
+
 ## How value is calculated
 
 Higher value means more performance per dollar. Rows are sorted by value
@@ -46,8 +161,12 @@ Front-page picks use quality floors:
 
 - Consumer CPUs only: Ryzen 5000/7000/8000/9000, Intel 12th gen or newer.
 - Current GPUs only: RTX 40/50, RX 7000/9000, Intel Arc A/B.
-- NVMe storage only on the front page; the full table still includes SATA.
-- 80+ Bronze or better PSUs, excluding known low-end lines from the top picks.
+- Current/reputable NVMe families only on the front page; the full table still
+  includes SATA and older drives.
+- Gold-or-better PSUs from current lines only; legacy budget lines such as
+  S12III, Essential and Strider are excluded from the top picks.
+- Desktop DDR5 only for the front-page RAM picks; ECC/registered, server and
+  SO-DIMM kits are excluded. The full table still includes DDR4.
 - Prices older than 14 days pause the value rankings instead of showing stale
   numbers as current.
 - Price changes over 50% are hidden as likely source changes.
@@ -57,10 +176,19 @@ Front-page picks use quality floors:
 - Dashboard with current best-value CPU/GPU/NVMe/PSU picks and region-aware
   retailer links.
 - Category tables with search, brand, price, category-specific filters, sorting,
-  pagination and CSV export.
+  pagination and CSV export. Imported Newegg rows link to the exact product page;
+  rows without a stored product URL fall back to retailer search links.
 - Price history charts where at least two snapshots exist.
-- Slickdeals feed filtered to PC parts, deduplicated, with merchant names,
-  relative timestamps, pagination and USD labels.
+- Deal feed (Slickdeals, TechBargains, DealNews, Ben's Bargains,
+  r/buildapcsales, Newegg Shell Shocker and Micro Center Top Deals) filtered to
+  PC parts, deduplicated, with merchant names, sale/original prices, discount
+  percentages, search, minimum-discount and direct-retailer filters, discount
+  sorting, relative timestamps, pagination and USD labels. The last good feed is
+  saved to `data/deals_us.json.gz`, so a restart serves it immediately instead
+  of waiting for every source.
+- Per-source deal health on `/sources`, including item counts, last successful
+  fetch and the last error, so a blocked or broken source is visible instead of
+  silently disappearing.
 - Build calculator with auto-suggest, budget auto-build, compatibility checks and
   shareable URLs.
 - Saved builds, local watchlist, compare selections and theme choice stored in

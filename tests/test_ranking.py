@@ -15,6 +15,20 @@ def test_is_current_cpu():
     assert not ranking.is_current_cpu("AMD Ryzen 7 2700X @ 3.70GHz")
     assert not ranking.is_current_cpu("Intel Core i7-8700K @ 3.70GHz")
 
+def test_model_keys():
+    assert ranking.cpu_model_key("AMD Ryzen 7 9800X3D - Ryzen 7 9000 Series") == "ryzen79800x3d"
+    assert ranking.cpu_model_key("Intel Core Ultra 9 285K Desktop Processor") == "ultra9285k"
+    assert ranking.cpu_model_key("Intel Core i5-12400F @ 2.50GHz") == "i5-12400f"
+    assert ranking.cpu_model_key("AMD Ryzen Threadripper PRO 7995WX") == "threadripper7995wx"
+    assert ranking.gpu_model_key("ASUS TUF Gaming GeForce RTX 5070 Ti OC") == "rtx5070ti"
+    assert ranking.gpu_model_key("Sapphire PULSE Radeon RX 9070 XT 16GB") == "rx9070xt"
+    assert ranking.gpu_model_key("ASRock Challenger Arc B570 10GB") == "arcb570"
+    assert ranking.gpu_model_key("Radeon RX 7650 GRE") == "rx7650gre"
+    assert ranking.gpu_model_key("GeForce RTX 3060 Laptop GPU") is None
+    assert ranking.gpu_model_key("Radeon RX 7600S") is None
+    assert not ranking.is_current_gpu("Radeon RX 7600S")
+
+
 def test_is_current_gpu():
     assert ranking.is_current_gpu("GeForce RTX 5070 Ti")
     assert ranking.is_current_gpu("Radeon RX 9070 XT")
@@ -31,6 +45,56 @@ def test_quality_floors():
     assert not ranking.is_quality_psu({"name": "Rosewill ARC 750", "efficiency": "80+ Bronze"})
     assert ranking.is_nvme_storage({"interface": "M.2 (M)", "form_factor": "M.2-2280"})
     assert not ranking.is_nvme_storage({"interface": "SATA 6 Gb/s", "form_factor": "2.5\""})
+    assert not ranking.is_nvme_storage({"interface": "M.2 (B+M)", "form_factor": "M.2-2280"})
+
+
+def test_current_storage():
+    base = {"storage_type": "SSD", "interface": "M.2 (M)", "form_factor": "M.2-2280", "capacity_gb": 1000}
+    assert ranking.is_current_storage({**base, "name": "Samsung 990 Pro"})
+    assert ranking.is_current_storage({**base, "name": "Crucial T500"})
+    assert ranking.is_current_storage({**base, "name": "Team Group T-Force G50 EVO 4TB"})
+    assert ranking.is_current_storage({**base, "name": "WD_BLACK 2TB SN850X NVMe"})
+    assert not ranking.is_current_storage({**base, "name": "Crucial P5"})
+    assert not ranking.is_current_storage({**base, "name": "Refurbished Crucial P310 1TB"})
+    assert not ranking.is_current_storage({**base, "name": "Intel 665p"})
+    assert not ranking.is_current_storage({**base, "name": "Crucial P1"})
+    assert not ranking.is_current_storage({**base, "name": "ADATA Swordfish"})
+    assert not ranking.is_current_storage({**base, "name": "Mushkin Enhanced Helix-L"})
+    assert not ranking.is_current_storage(
+        {"storage_type": "SSD", "interface": "M.2 (B+M)", "form_factor": "M.2-2280", "name": "Western Digital Blue"})
+
+
+def test_current_psu():
+    assert ranking.is_current_psu({"name": "NZXT C", "efficiency": "80+ Gold"})
+    assert ranking.is_current_psu({"name": "SeaSonic FOCUS GX-750", "efficiency": "80+ Gold"})
+    assert ranking.is_current_psu({"name": "Corsair RM850x (2024)", "efficiency": "80+ Gold"})
+    assert ranking.is_current_psu({"name": "New Brand 850W", "efficiency": "80+ Gold", "atx_version": "3.1"})
+    assert not ranking.is_current_psu({"name": "NZXT C", "efficiency": "80+ Gold", "atx_version": "2.0"})
+    assert not ranking.is_current_psu({"name": "SeaSonic S12III 650W", "efficiency": "80+ Bronze"})
+    assert not ranking.is_current_psu({"name": "Silverstone Essential", "efficiency": "80+ Gold"})
+    assert not ranking.is_current_psu({"name": "Silverstone Strider", "efficiency": "80+ Gold"})
+    assert not ranking.is_current_psu({"name": "Corsair RMx (2018)", "efficiency": "80+ Gold"})
+
+
+def test_consumer_memory():
+    assert ranking.is_consumer_memory({"module_type": "DDR5", "capacity_gb": 32, "name": "G.Skill Flare X5 32 GB"})
+    assert not ranking.is_consumer_memory({"module_type": "DDR4", "capacity_gb": 32, "name": "Corsair Vengeance 32 GB"})
+    assert not ranking.is_consumer_memory(
+        {"module_type": "DDR5", "capacity_gb": 32, "error_correction": "ECC / Registered", "name": "Samsung 32 GB"})
+    assert not ranking.is_consumer_memory({"module_type": "DDR5", "capacity_gb": 64, "name": "Crucial CT2K32G56C46S5 64 GB"})
+    assert not ranking.is_consumer_memory({"module_type": "DDR5", "capacity_gb": 32, "name": "Kingston FURY Impact 32 GB"})
+    assert not ranking.is_consumer_memory(
+        {"module_type": "DDR5", "capacity_gb": 16, "name": "Silicon Power SP016GBSVU480F02 16 GB"})
+    assert not ranking.is_consumer_memory({"module_type": "DDR5", "capacity_gb": 32, "name": "KingSpec DDR5 32 GB"})
+    assert ranking.is_consumer_memory({"module_type": "DDR5", "capacity_gb": 32, "name": "Corsair Vengeance 32 GB"})
+
+def test_used_parts_are_not_eligible():
+    row = {"name": "Refurbished Samsung 990 Pro 1TB", "price": 100,
+           "storage_type": "SSD", "capacity_gb": 1000}
+    assert not ranking.is_eligible("storage", row)
+    row["name"] = "Samsung 990 Pro 1TB"
+    assert ranking.is_eligible("storage", row)
+
 
 def test_case_fit():
     assert ranking.case_fits_board({"form_factor": "ATX"}, {"form_factor": "ATX Mid Tower"})

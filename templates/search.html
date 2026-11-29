@@ -16,7 +16,7 @@
     <tbody>
       {% for r in rows %}
       <tr>
-        <td class="small">{{ r.name }}</td>
+        <td class="small"><a href="/part/{{ cat }}/{{ r.name|part_slug }}" class="text-decoration-none">{{ r.name }}</a></td>
         <td>{{ r.brand }}</td>
         <td class="text-end">{% if r.price %}{{ r.price|money }}{% else %}<span class="muted">-</span>{% endif %}</td>
         <td class="text-end">{% if r.value %}{{ r.value|num(1) }}{% else %}<span class="muted">-</span>{% endif %}</td>

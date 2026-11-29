@@ -1,12 +1,89 @@
 import csv, glob, json, os, re, sys, argparse
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "data")
+DATASETS_DIR = os.path.join(ROOT, "datasets")
+
 
 def _num(s):
     if s is None:
         return None
     m = re.search(r"[\d.]+", str(s))
     return float(m.group(0)) if m else None
+
+
+def _norm_key(key):
+    return re.sub(r"[^a-z0-9]+", "_", str(key).strip().lower()).strip("_")
+
+
+def _get(row, *keys):
+    """Column lookup for templates and PCPartPicker exports.
+
+    Keys are matched ignoring case, spaces, slashes and underscores, so
+    "Form Factor", "form_factor" and "Form-Factor" all resolve to the same
+    field.
+    """
+    lower = {_norm_key(k): v for k, v in row.items()}
+    for key in keys:
+        value = lower.get(_norm_key(key))
+        if value not in (None, ""):
+            return value
+    return None
+
+
+def _capacity_gb(value):
+    text = str(value or "").strip()
+    m = re.search(r"([\d,.]+)\s*(tb|gb)", text, re.I)
+    if m:
+        n = float(m.group(1).replace(",", ""))
+        return round(n * 1000 if m.group(2).lower() == "tb" else n, 2)
+    n = _num(text)
+    return round(n, 2) if n is not None else None
+
+
+def _interface(value):
+    text = str(value or "").strip()
+    low = text.lower()
+    if not low:
+        return None
+    if "b+m" in low or "b + m" in low:
+        return "M.2 (B+M)"
+    if "sata" in low or "2.5" in low or "3.5" in low:
+        return "SATA 6 Gb/s"
+    if ("nvme" in low or "pcie" in low or "pci-e" in low
+            or "pci express" in low or "pci-express" in low or "m.2" in low):
+        return "M.2 (M)"
+    return None
+
+
+def _efficiency(value):
+    text = str(value or "").strip()
+    low = text.lower()
+    for grade in ("titanium", "platinum", "gold", "silver", "bronze"):
+        if grade in low:
+            return "80+ " + grade.capitalize()
+    return text or None
+
+
+def _modular(value):
+    text = str(value or "").strip()
+    low = text.lower()
+    if not low:
+        return None
+    if "full" in low:
+        return "Full"
+    if "semi" in low:
+        return "Semi"
+    if low in ("no", "none", "non-modular", "non modular"):
+        return "No"
+    return text
+
+
+def _brand(row, name):
+    brand = _get(row, "brand")
+    if brand:
+        return str(brand).strip()
+    return name.split()[0] if name else None
 
 def parse_mb(row):
     name = re.sub(r"\s*\(\d+\)\s*$", "", row.get("Name", "")).strip()
@@ -15,6 +92,8 @@ def parse_mb(row):
     maxram = _num(row.get("Memory Max", "").replace("Memory Max", ""))
     slots = _num(row.get("Memory Slots", "").replace("Memory Slots", ""))
     price = _num(row.get("Price", "").replace("Add", ""))
+    if not name or not price or price <= 0:
+        return None
     return {
         "category": "motherboard",
         "brand": name.split()[0] if name else None,
@@ -29,6 +108,29 @@ def parse_mb(row):
         "max_ram_gb": int(maxram) if maxram else None,
         "value": round(1.0 / price, 4) if price else None,
     }
+
+def parse_case(row):
+    name = re.sub(r"\s*\(\d+\)\s*$", "", str(_get(row, "name") or "")).strip()
+    price = _num(str(_get(row, "price") or "").replace("Add", "").replace("Out of stock", ""))
+    if not name or not price or price <= 0:
+        return None
+    return {
+        "category": "case",
+        "brand": _brand(row, name),
+        "model": None,
+        "name": name,
+        "price": price,
+        "source": "PCPartPicker (manual export)",
+        "source_url": "https://pcpartpicker.com",
+        "form_factor": str(_get(row, "type") or "").strip() or None,
+        "color": str(_get(row, "color") or "").strip() or None,
+        "psu_wattage": _num(_get(row, "power_supply")),
+        "side_panel": str(_get(row, "side_panel") or "").strip() or None,
+        "internal_bays": str(_get(row, "internal_3_5_bays") or "").strip() or None,
+        "external_bays": str(_get(row, "external_5_25_bays") or "").strip() or None,
+        "value": round(1.0 / price, 4),
+    }
+
 
 def parse_mem(row):
     name = re.sub(r"\s*\(\d+\)\s*$", "", row.get("Name", "")).strip()
@@ -72,6 +174,156 @@ def parse_mem(row):
         "price_per_gb": ppb,
         "value": round(1.0 / ppb, 4) if ppb else None,
     }
+
+def parse_mb_template(row):
+    name = re.sub(r"\s*\(\d{1,2}\)\s*$", "", str(_get(row, "name") or "")).strip()
+    if not name or name.lower().startswith("example"):
+        return None
+    price = _num(str(_get(row, "price") or "").replace("Add", "").replace("Out of stock", ""))
+    if not price or price <= 0:
+        return None
+    slots = _num(_get(row, "ram_slots"))
+    max_ram = _num(_get(row, "max_ram_gb"))
+    return {
+        "category": "motherboard",
+        "brand": _brand(row, name),
+        "model": _get(row, "model") or None,
+        "name": name,
+        "price": price,
+        "source": "PCPartPicker (manual export)",
+        "source_url": "https://pcpartpicker.com",
+        "socket": str(_get(row, "socket") or "").strip() or None,
+        "form_factor": str(_get(row, "form_factor") or "").strip() or None,
+        "ram_slots": int(slots) if slots else None,
+        "max_ram_gb": int(max_ram) if max_ram else None,
+        "value": round(1.0 / price, 4),
+    }
+
+
+def parse_mem_template(row):
+    name = re.sub(r"\s*\(\d{1,2}\)\s*$", "", str(_get(row, "name") or "")).strip()
+    if not name or name.lower().startswith("example"):
+        return None
+    price = _num(str(_get(row, "price") or "").replace("Add", "").replace("Out of stock", ""))
+    if not price or price <= 0:
+        return None
+    modules = _num(_get(row, "modules"))
+    modules = int(modules) if modules else None
+    module_size = _num(_get(row, "module_size_gb"))
+    capacity = _num(_get(row, "capacity_gb"))
+    if capacity is None and modules and module_size:
+        capacity = round(modules * module_size, 2)
+    speed = _num(_get(row, "speed_ghz"))
+    ppb = round(price / capacity, 4) if capacity else None
+    return {
+        "category": "memory",
+        "brand": _brand(row, name),
+        "model": _get(row, "model") or None,
+        "name": name,
+        "price": price,
+        "source": "PCPartPicker (manual export)",
+        "source_url": "https://pcpartpicker.com",
+        "module_type": str(_get(row, "module_type") or "").strip().upper() or None,
+        "modules": modules,
+        "module_size_gb": module_size,
+        "capacity_gb": capacity,
+        "speed_ghz": speed,
+        "cas_timing": _num(_get(row, "cas_timing")),
+        "price_per_gb": ppb,
+        "value": round(1.0 / ppb, 4) if ppb else None,
+    }
+
+
+def parse_storage(row):
+    name = re.sub(r"\s*\(\d{1,2}\)\s*$", "", str(_get(row, "name") or "")).strip()
+    if not name or name.lower().startswith("example"):
+        return None
+    price = _num(str(_get(row, "price") or "").replace("Add", "").replace("Out of stock", ""))
+    if not price or price <= 0:
+        return None
+
+    capacity = _capacity_gb(_get(row, "capacity_gb", "capacity"))
+    if capacity is None:
+        capacity = _capacity_gb(name)
+    interface = _interface(_get(row, "interface") or name)
+    if interface is None and re.search(r"ssd|solid state", name, re.I) and not re.search(r"sata|2\.5|3\.5", name, re.I):
+        interface = "M.2 (M)"
+    storage_type = str(_get(row, "storage_type", "type") or "").strip() or None
+    if storage_type:
+        low = storage_type.lower()
+        if "ssd" in low:
+            storage_type = "SSD"
+        elif "hdd" in low or "hard" in low:
+            storage_type = "HDD"
+    if not storage_type:
+        if re.search(r"\bhdd\b|hard drive", name, re.I):
+            storage_type = "HDD"
+        elif re.search(r"ssd|solid state", name, re.I) or interface:
+            storage_type = "SSD"
+    form_factor = str(_get(row, "form_factor") or "").strip() or None
+    if not form_factor:
+        low_name = name.lower()
+        if "m.2" in low_name:
+            form_factor = "M.2-2280"
+        elif "2.5" in low_name:
+            form_factor = '2.5"'
+    ppb = round(price / capacity, 4) if capacity else None
+
+    return {
+        "category": "storage",
+        "brand": _brand(row, name),
+        "model": _get(row, "model") or None,
+        "name": name,
+        "price": price,
+        "source": "PCPartPicker (manual export)",
+        "source_url": "https://pcpartpicker.com",
+        "capacity_gb": capacity,
+        "storage_type": storage_type,
+        "interface": interface,
+        "form_factor": form_factor,
+        "price_per_gb": ppb,
+        "value": round(1.0 / ppb, 4) if ppb else None,
+    }
+
+
+def parse_psu(row):
+    name = re.sub(r"\s*\(\d{1,2}\)\s*$", "", str(_get(row, "name") or "")).strip()
+    if not name or name.lower().startswith("example"):
+        return None
+    price = _num(str(_get(row, "price") or "").replace("Add", "").replace("Out of stock", ""))
+    if not price or price <= 0:
+        return None
+
+    wattage = _num(_get(row, "wattage", "watts"))
+    wattage = int(wattage) if wattage else None
+    efficiency = _efficiency(_get(row, "efficiency", "efficiency_rating"))
+    modular = _modular(_get(row, "modular"))
+    form_factor = str(_get(row, "form_factor") or _get(row, "type") or "").strip() or "ATX"
+    atx_raw = str(_get(row, "atx_version") or "").strip()
+    atx_match = re.search(r"(\d+(?:\.\d+)?)", atx_raw)
+    atx_version = atx_match.group(1) if atx_match else None
+    if not atx_version:
+        name_match = re.search(r"ATX\s*3\.([01])", name, re.I)
+        atx_version = f"3.{name_match.group(1)}" if name_match else None
+    ppw = round(price / wattage, 4) if wattage else None
+
+    return {
+        "category": "psu",
+        "brand": _brand(row, name),
+        "model": _get(row, "model") or None,
+        "name": name,
+        "price": price,
+        "source": "PCPartPicker (manual export)",
+        "source_url": "https://pcpartpicker.com",
+        "wattage": wattage,
+        "efficiency": efficiency,
+        "modular": modular,
+        "form_factor": form_factor,
+        "atx_version": atx_version,
+        "price_per_watt": ppw,
+        "value": round(wattage / price, 4) if wattage else None,
+    }
+
 
 def parse_ups(row):
     name = re.sub(r"\s*\(\d+\)\s*$", "", row.get("Name", "")).strip()
@@ -246,7 +498,7 @@ def parse_network(row):
         "value": round(1.0 / price, 4) if price else None,
     }
 
-def main(paths, refresh_prices=False):
+def main(paths, refresh_prices=False, region="us"):
     motherboards = []
     memories = []
     networks = []
@@ -256,11 +508,15 @@ def main(paths, refresh_prices=False):
     speakers = []
     externals = []
     routers = []
+    storages = []
+    psus = []
+    cases = []
     for path in paths:
         with open(path, newline="", encoding="utf-8-sig") as f:
             reader = csv.DictReader(f)
             headers = reader.fieldnames or []
             hl = " ".join(h.lower() for h in headers)
+            has_category = "category" in {h.lower() for h in headers}
             is_mem = ("modules" in hl and "speed" in hl) or "memory" in hl or "capacity" in hl or "type" in hl
             is_net = "protocol" in hl and "interface" in hl
             is_ups = "capacity (w)" in hl or "capacity (va)" in hl
@@ -269,9 +525,43 @@ def main(paths, refresh_prices=False):
             is_speakers = "configuration" in hl and "total wattage" in hl
             is_external = "type" in hl and "interface" in hl and "capacity" in hl
             is_router = ("wireless standard" in hl or "lan ports" in hl or "throughput" in hl) and "price" in hl
+            is_psu = "wattage" in hl and ("efficiency" in hl or "modular" in hl)
+            is_storage = ("capacity" in hl and ("form factor" in hl or "price / gb" in hl)
+                          and ("interface" in hl or "type" in hl))
+            is_case = ("type" in hl and ("side panel" in hl or "power supply" in hl
+                                         or "external volume" in hl))
             for row in reader:
                 try:
-                    if is_router:
+                    cat = str(_get(row, "category") or "").strip().lower() if has_category else ""
+                    if cat == "storage":
+                        r = parse_storage(row)
+                        if r:
+                            storages.append(r)
+                    elif cat == "psu":
+                        r = parse_psu(row)
+                        if r:
+                            psus.append(r)
+                    elif cat == "memory" and (_get(row, "module_type") or _get(row, "modules") or _get(row, "speed_ghz")):
+                        r = parse_mem_template(row)
+                        if r:
+                            memories.append(r)
+                    elif cat == "motherboard" and (_get(row, "socket") or _get(row, "ram_slots") or _get(row, "max_ram_gb")):
+                        r = parse_mb_template(row)
+                        if r:
+                            motherboards.append(r)
+                    elif is_psu:
+                        r = parse_psu(row)
+                        if r:
+                            psus.append(r)
+                    elif is_storage and not re.search(r"portable|external", str(_get(row, "type") or ""), re.I):
+                        r = parse_storage(row)
+                        if r:
+                            storages.append(r)
+                    elif is_case:
+                        r = parse_case(row)
+                        if r:
+                            cases.append(r)
+                    elif is_router:
                         r = parse_router(row)
                         if r:
                             routers.append(r)
@@ -304,12 +594,16 @@ def main(paths, refresh_prices=False):
                         if r:
                             memories.append(r)
                     else:
-                        motherboards.append(parse_mb(row))
+                        r = parse_mb(row)
+                        if r:
+                            motherboards.append(r)
                 except Exception as e:
                     print("skip row:", e)
-    print(f"Parsed {len(motherboards)} motherboards, {len(memories)} memories, {len(networks)} network adapters, {len(upses)} UPS units, {len(sounds)} sound cards, {len(webcams)} webcams, {len(speakers)} speakers, {len(externals)} external storage, {len(routers)} routers")
+    print(f"Parsed {len(motherboards)} motherboards, {len(memories)} memories, {len(storages)} storage, {len(psus)} PSUs, {len(cases)} cases, {len(networks)} network adapters, {len(upses)} UPS units, {len(sounds)} sound cards, {len(webcams)} webcams, {len(speakers)} speakers, {len(externals)} external storage, {len(routers)} routers")
+    allowed_caches = ({"cache_us.json", "cache.json"} if region == "us"
+                      else {f"cache_{region}.json"})
     for fn in os.listdir(DATA_DIR):
-        if not (fn.startswith("cache") and fn.endswith(".json")):
+        if fn not in allowed_caches:
             continue
         path = os.path.join(DATA_DIR, fn)
         try:
@@ -320,7 +614,10 @@ def main(paths, refresh_prices=False):
         if not isinstance(data, dict):
             continue
         existing_mb = data.get("motherboard", [])
+        existing_case = data.get("case", [])
         existing_mem = data.get("memory", [])
+        existing_storage = data.get("storage", [])
+        existing_psu = data.get("psu", [])
         existing_net = data.get("network", [])
         existing_ups = data.get("ups", [])
         existing_sound = data.get("sound", [])
@@ -335,6 +632,8 @@ def main(paths, refresh_prices=False):
                     idx = names_mb[m["name"]]
                     old = existing_mb[idx]
                     old["price"] = m["price"]
+                    old["source"] = m["source"]
+                    old["source_url"] = m["source_url"]
                     if m.get("form_factor"):
                         old["form_factor"] = m["form_factor"]
                     if m.get("socket"):
@@ -355,6 +654,10 @@ def main(paths, refresh_prices=False):
                     idx = names_mem[m["name"]]
                     old = existing_mem[idx]
                     old["price"] = m["price"]
+                    old["source"] = m["source"]
+                    old["source_url"] = m["source_url"]
+                    if m.get("cas_timing"):
+                        old["cas_timing"] = m["cas_timing"]
                     if m.get("module_type"):
                         old["module_type"] = m["module_type"]
                     if m.get("modules"):
@@ -497,8 +800,63 @@ def main(paths, refresh_prices=False):
             else:
                 existing_router.append(m)
                 names_router[m["name"]] = len(existing_router) - 1
+        keys_storage = {(m.get("name"), m.get("capacity_gb")): i for i, m in enumerate(existing_storage)}
+        for m in storages:
+            key = (m.get("name"), m.get("capacity_gb"))
+            if key in keys_storage:
+                if refresh_prices:
+                    old = existing_storage[keys_storage[key]]
+                    old["price"] = m["price"]
+                    old["source"] = m["source"]
+                    old["source_url"] = m["source_url"]
+                    for k in ("capacity_gb", "storage_type", "interface", "form_factor"):
+                        if m.get(k):
+                            old[k] = m[k]
+                    if old.get("price") and old.get("capacity_gb"):
+                        old["price_per_gb"] = round(old["price"] / old["capacity_gb"], 4)
+                        old["value"] = round(1.0 / old["price_per_gb"], 4)
+            else:
+                existing_storage.append(m)
+                keys_storage[key] = len(existing_storage) - 1
+        keys_psu = {(m.get("name"), m.get("wattage")): i for i, m in enumerate(existing_psu)}
+        for m in psus:
+            key = (m.get("name"), m.get("wattage"))
+            if key in keys_psu:
+                if refresh_prices:
+                    old = existing_psu[keys_psu[key]]
+                    old["price"] = m["price"]
+                    old["source"] = m["source"]
+                    old["source_url"] = m["source_url"]
+                    for k in ("wattage", "efficiency", "modular", "form_factor", "atx_version"):
+                        if m.get(k):
+                            old[k] = m[k]
+                    if old.get("price") and old.get("wattage"):
+                        old["price_per_watt"] = round(old["price"] / old["wattage"], 4)
+                        old["value"] = round(old["wattage"] / old["price"], 4)
+            else:
+                existing_psu.append(m)
+                keys_psu[key] = len(existing_psu) - 1
+        names_case = {m.get("name"): i for i, m in enumerate(existing_case)}
+        for m in cases:
+            if m["name"] in names_case:
+                if refresh_prices:
+                    old = existing_case[names_case[m["name"]]]
+                    old["price"] = m["price"]
+                    old["source"] = m["source"]
+                    old["source_url"] = m["source_url"]
+                    for k in ("form_factor", "color", "psu_wattage", "side_panel",
+                              "internal_bays", "external_bays"):
+                        if m.get(k) is not None:
+                            old[k] = m[k]
+                    old["value"] = round(1.0 / old["price"], 4)
+            else:
+                existing_case.append(m)
+                names_case[m["name"]] = len(existing_case) - 1
         data["motherboard"] = existing_mb
+        data["case"] = existing_case
         data["memory"] = existing_mem
+        data["storage"] = existing_storage
+        data["psu"] = existing_psu
         data["network"] = existing_net
         data["ups"] = existing_ups
         data["sound"] = existing_sound
@@ -511,40 +869,59 @@ def main(paths, refresh_prices=False):
         print("updated", fn)
     # keep supplemental dataset in sync
     try:
-        mp = {"motherboard": [], "memory": [], "network": [], "ups": [], "sound": [], "webcam": [], "speakers": [], "external_storage": [], "router": []}
-        src = os.path.join(DATA_DIR, "cache_us.json")
-        if not os.path.exists(src):
-            src = os.path.join(DATA_DIR, "cache.json")
+        out = os.path.join(DATASETS_DIR, "modern_parts.json")
+        try:
+            with open(out, encoding="utf-8") as f:
+                mp = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            mp = {}
+        for key in ("motherboard", "memory", "storage", "psu", "case", "network",
+                    "ups", "sound", "webcam", "speakers", "external_storage", "router"):
+            mp[key] = []
+        if region == "us":
+            src = os.path.join(DATA_DIR, "cache_us.json")
+            if not os.path.exists(src):
+                src = os.path.join(DATA_DIR, "cache.json")
+        else:
+            src = os.path.join(DATA_DIR, f"cache_{region}.json")
         with open(src, encoding="utf-8") as f:
             d = json.load(f)
         for m in d.get("motherboard", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["motherboard"].append(m)
         for m in d.get("memory", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["memory"].append(m)
+        for m in d.get("storage", []):
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
+                mp["storage"].append(m)
+        for m in d.get("psu", []):
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
+                mp["psu"].append(m)
+        for m in d.get("case", []):
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
+                mp["case"].append(m)
         for m in d.get("network", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["network"].append(m)
         for m in d.get("ups", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["ups"].append(m)
         for m in d.get("sound", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["sound"].append(m)
         for m in d.get("webcam", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["webcam"].append(m)
         for m in d.get("speakers", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["speakers"].append(m)
         for m in d.get("external_storage", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["external_storage"].append(m)
         for m in d.get("router", []):
-            if m.get("source") == "PCPartPicker (manual export)":
+            if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["router"].append(m)
-        out = os.path.join(os.path.dirname(os.path.dirname(__file__)), "datasets", "modern_parts.json")
         with open(out, "w", encoding="utf-8") as f:
             json.dump(mp, f, ensure_ascii=False, indent=2)
         print("updated datasets/modern_parts.json")
@@ -552,11 +929,18 @@ def main(paths, refresh_prices=False):
         print("dataset sync failed:", e)
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("paths", nargs="+")
-    parser.add_argument("--refresh-prices", action="store_true")
+    parser = argparse.ArgumentParser(
+        description="Import curated current parts into the local cache and datasets/modern_parts.json.",
+        epilog="Templates: modern_storage.template.csv, modern_psu.template.csv, "
+               "modern_memory.template.csv, modern_motherboards.template.csv.",
+    )
+    parser.add_argument("paths", nargs="+", help="CSV templates or PCPartPicker exports")
+    parser.add_argument("--refresh-prices", action="store_true",
+                        help="update prices for existing rows instead of only appending new ones")
+    parser.add_argument("--region", default="us",
+                        help="cache region to update (default: us)")
     args = parser.parse_args()
     paths = []
     for a in args.paths:
         paths.extend(glob.glob(a))
-    main(paths, refresh_prices=args.refresh_prices)
+    main(paths, refresh_prices=args.refresh_prices, region=args.region)

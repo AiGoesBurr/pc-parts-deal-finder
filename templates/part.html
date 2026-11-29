@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ row.name }} - Price, Specs &amp; Value - PC Parts Deal Finder{% endblock %}
+{% block head %}
+{% for block in json_ld %}
+<script type="application/ld+json">{{ block|tojson }}</script>
+{% endfor %}
+{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/category/{{ cat }}">{{ meta.title }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ row.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+  <h1 class="h2 mb-0">{{ row.name }}</h1>
+  {% if eligible %}<span class="badge text-bg-success">Current generation</span>{% endif %}
+  <span class="badge text-bg-secondary">{{ meta.title }}</span>
+</div>
+<p class="muted mb-3">
+  {% if row.brand %}<strong>{{ row.brand }}</strong> &middot; {% endif %}
+  {% if row.price_source %}Price source: {{ row.price_source }}{% elif row.source %}{{ row.source }}{% endif %}
+  {% if row.price_updated %} &middot; last seen {{ row.price_updated|ago }}{% endif %}
+</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">Estimated price</div>
+      <div class="fs-4 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
+      <div class="muted" style="font-size:.8rem">Confirm at the retailer</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">{{ meta.value_label }}</div>
+      <div class="fs-4 fw-bold">{% if row.value %}{{ row.value|num(2) }}{% else %}<span class="muted">-</span>{% endif %}</div>
+      <div class="muted" style="font-size:.8rem">Higher is better</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">{% if cat == 'cpu' %}CPU Mark{% elif cat == 'gpu' %}G3D Mark{% else %}Benchmark{% endif %}</div>
+      <div class="fs-4 fw-bold">
+        {% if cat == 'cpu' and row.mark %}{{ row.mark|num(0) }}
+        {% elif cat == 'gpu' and row.score %}{{ row.score|num(0) }}
+        {% else %}<span class="muted">-</span>{% endif %}
+      </div>
+      <div class="muted" style="font-size:.8rem">PassMark</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">Lowest recorded</div>
+      <div class="fs-4 fw-bold">{% if history_stats.lowest %}{{ history_stats.lowest|money }}{% else %}<span class="muted">No history</span>{% endif %}</div>
+      <div class="muted" style="font-size:.8rem">{{ history_stats.count }} snapshot{% if history_stats.count != 1 %}s{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <h2 class="h5 mb-0">Specifications</h2>
+        {% if row.source_url %}<a class="small" href="{{ row.source_url }}" target="_blank" rel="noopener">Source &rarr;</a>{% endif %}
+      </div>
+      {% if specs %}
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <tbody>
+          {% for label, value in specs %}
+            <tr><th scope="row" class="muted fw-normal" style="width:42%">{{ label }}</th><td>{{ value }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted small mb-0">No structured specs are available for this part yet. Use the source link above and the retailer listing.</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <h2 class="h5 mb-0">Price history</h2>
+          <div class="muted small">Recorded snapshots for this region. History may be incomplete.</div>
+        </div>
+        {% if history_stats.lowest %}<div class="small text-end">Lowest<br><strong>{{ history_stats.lowest|money }}</strong></div>{% endif %}
+      </div>
+      {% if history_stats.count >= 2 %}
+      <canvas id="priceHistory" height="170" role="img" aria-label="Price history chart for {{ row.name }}"></canvas>
+      <div class="row g-2 small mt-2">
+        <div class="col-6 col-md-3"><span class="muted">Lowest:</span> {{ history_stats.lowest|money }}</div>
+        <div class="col-6 col-md-3"><span class="muted">Highest:</span> {{ history_stats.highest|money }}</div>
+        <div class="col-6 col-md-3"><span class="muted">30-day low:</span> {% if history_stats.low30 %}{{ history_stats.low30|money }}{% else %}-{% endif %}</div>
+        <div class="col-6 col-md-3"><span class="muted">Snapshots:</span> {{ history_stats.count }}</div>
+      </div>
+      <details class="mt-3">
+        <summary class="small">Show recorded prices</summary>
+        <div class="table-responsive mt-2">
+          <table class="table table-sm mb-0">
+            <thead><tr><th scope="col">When</th><th scope="col" class="text-end">Price</th></tr></thead>
+            <tbody>
+            {% for point in history_stats.points %}
+              <tr><td class="small">{{ point.ts|ago }}</td><td class="text-end">{{ point.price|money }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      {% else %}
+      <p class="muted small mb-0">Not enough recorded snapshots yet to draw a chart. The current estimate is shown above; check back after the next price refresh.</p>
+      {% endif %}
+    </div>
+
+    {% if variant_total > 1 %}
+    <div class="card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <h2 class="h5 mb-0">Available variants</h2>
+          <div class="muted small">Different capacities or configurations with the same product name.</div>
+        </div>
+        <span class="muted small">{{ variant_total }} found</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th scope="col">Specs</th><th scope="col" class="text-end">Price</th><th scope="col">Updated</th><th scope="col"></th></tr></thead>
+          <tbody>
+          {% for variant in variants %}
+            <tr>
+              <td class="small">{{ variant._spec }}</td>
+              <td class="text-end">{% if variant.price %}{{ variant.price|money }}{% else %}<span class="muted">-</span>{% endif %}</td>
+              <td class="small muted">{% if variant.price_updated %}{{ variant.price_updated|ago }}{% else %}-{% endif %}</td>
+              <td class="text-end">
+                {% if variant.buy_url %}
+                <a class="btn btn-sm btn-outline-success" href="{{ variant.buy_url }}" target="_blank" rel="noopener">{{ variant.buy_label or 'View' }}</a>
+                {% elif retailers %}
+                <a class="btn btn-sm btn-outline-success" href="{{ retailers[0].url }}" target="_blank" rel="noopener">Search</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if variant_total > variants|length %}
+      <p class="muted small mt-2 mb-0">Showing the first {{ variants|length }} of {{ variant_total }} variants.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <h2 class="h5 mb-0">Alternatives</h2>
+          <div class="muted small">Other current options in a similar price range.</div>
+        </div>
+        <a class="small text-nowrap" href="/category/{{ cat }}?sort=value&order=desc">See all {{ meta.title }} &rarr;</a>
+      </div>
+      {% if alternatives %}
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th scope="col">Name</th><th scope="col">Specs</th><th scope="col" class="text-end">Price</th><th scope="col" class="text-end">Value</th></tr></thead>
+          <tbody>
+          {% for alt in alternatives %}
+            <tr>
+              <td><a href="/part/{{ cat }}/{{ alt.slug }}" class="text-decoration-none">{{ alt.name }}</a></td>
+              <td class="muted small">{{ alt.spec }}</td>
+              <td class="text-end">{% if alt.price %}{{ alt.price|money }}{% else %}<span class="muted">-</span>{% endif %}</td>
+              <td class="text-end">{% if alt.value %}{{ alt.value|num(1) }}{% else %}-{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted small mb-0">No close alternatives are available in the current dataset.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-3 sticky-lg-top" style="top:1rem">
+      <div class="muted small">Estimated price</div>
+      <div class="display-6 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
+      {% if price_change_pct is not none %}
+      <div class="small {% if price_change_pct < 0 %}price-down{% elif price_change_pct > 0 %}price-up{% else %}price-flat{% endif %}">
+        {% if price_change_pct < 0 %}&darr;{% elif price_change_pct > 0 %}&uarr;{% endif %}
+        {{ '%+.2f'|format(price_change_pct) }}% vs previous snapshot
+      </div>
+      {% endif %}
+      <p class="muted small mt-2 mb-3">Estimated from public benchmark and retailer data. Confirm the live price before buying.</p>
+
+      <div class="d-grid gap-2">
+        {% if exact_url %}
+        <a class="btn btn-success" href="{{ exact_url }}" target="_blank" rel="noopener">{{ exact_label or 'View exact listing' }} &rarr;</a>
+        {% endif %}
+        {% for retailer in retailers %}
+        <a class="btn {% if loop.first and not exact_url %}btn-primary{% else %}btn-outline-light{% endif %} btn-sm" href="{{ retailer.url }}" target="_blank" rel="noopener">Search {{ retailer.name }}</a>
+        {% endfor %}
+        {% if build_url %}
+        <a class="btn btn-primary mt-2" href="{{ build_url }}">Add to build</a>
+        {% endif %}
+        <button class="btn btn-outline-warning btn-sm" id="watchBtn" type="button" aria-pressed="false">&#9734; Add to watchlist</button>
+        <a class="btn btn-outline-light btn-sm" href="/watchlist">View watchlist</a>
+        <button class="btn btn-outline-light btn-sm" id="copyBtn" type="button">Copy page link</button>
+      </div>
+      <div id="actionMsg" class="small muted mt-2" aria-live="polite"></div>
+
+      <hr>
+      <div class="small muted">
+        {% if row.price_source %}<div>Source: {{ row.price_source }}</div>{% endif %}
+        {% if row.price_updated %}<div>Last seen: {{ row.price_updated|ago }}</div>{% endif %}
+        {% if data_saved_ts %}<div>Dataset refreshed: {{ data_saved_ts|ago }}</div>{% endif %}
+        <div class="mt-2">Part of the {{ meta.title }} value rankings. <a href="/methodology">How we rank &rarr;</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if history_stats.count >= 2 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+  const points = {{ history_stats.points|tojson }};
+  const canvas = document.getElementById("priceHistory");
+  if (!canvas || !window.Chart || points.length < 2) return;
+  new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels: points.map(p => p.ts ? new Date(p.ts * 1000).toLocaleDateString() : ""),
+      datasets: [{
+        label: "Estimated price",
+        data: points.map(p => p.price),
+        borderColor: "#60a5fa",
+        backgroundColor: "rgba(96,165,250,.12)",
+        fill: true,
+        tension: .2,
+        pointRadius: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { ticks: { callback: v => "{{ symbol }}" + v } } }
+    }
+  });
+})();
+</script>
+{% endif %}
+<script>
+(function(){
+  const CAT = {{ cat|tojson }};
+  const NAME = {{ row.name|tojson }};
+  const btn = document.getElementById("watchBtn");
+  const msg = document.getElementById("actionMsg");
+  function watched(){
+    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    return list.some(x => x.cat === CAT && x.name === NAME);
+  }
+  function paint(){
+    const on = watched();
+    btn.textContent = on ? "★ On watchlist" : "☆ Add to watchlist";
+    btn.classList.toggle("btn-warning", on);
+    btn.classList.toggle("btn-outline-warning", !on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  btn.addEventListener("click", () => {
+    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    const idx = list.findIndex(x => x.cat === CAT && x.name === NAME);
+    if (idx >= 0) list.splice(idx, 1); else list.push({cat: CAT, name: NAME, threshold: null});
+    localStorage.setItem("watchlist", JSON.stringify(list));
+    paint();
+    msg.textContent = idx >= 0 ? "Removed from your local watchlist." : "Added to your local watchlist.";
+  });
+  document.getElementById("copyBtn").addEventListener("click", () => {
+    const done = () => { msg.textContent = "Link copied."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(location.href).then(done).catch(() => { msg.textContent = location.href; });
+    } else {
+      msg.textContent = location.href;
+    }
+  });
+  paint();
+})();
+</script>
+{% endblock %}

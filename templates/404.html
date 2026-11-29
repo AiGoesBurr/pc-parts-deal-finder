@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page not found - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="card p-4">
+  <h1 class="h2">Page not found</h1>
+  <p class="muted">That part or page doesn’t exist in the current dataset. It may have been an older listing or a mistyped link.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="/">Dashboard</a>
+    <a class="btn btn-outline-light" href="/category/cpu">Browse CPUs</a>
+    <a class="btn btn-outline-light" href="/category/gpu">Browse GPUs</a>
+    <a class="btn btn-outline-light" href="/search">Search parts</a>
+  </div>
+</div>
+{% endblock %}

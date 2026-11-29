@@ -67,7 +67,7 @@ async function load(){
   const skip = ["source","source_url","prev_price","price_change_pct","category","link","percent","model"];
   const fields = FIELDS[CAT] || Object.keys(items[0]).filter(k => !skip.includes(k));
   const thead = document.getElementById("chead");
-  thead.innerHTML = "<tr><th>Field</th>" + items.map(it=>`<th>${esc(it.name)}</th>`).join("") + "</tr>";
+  thead.innerHTML = "<tr><th>Field</th>" + items.map(it=>`<th>${it.slug ? `<a href="/part/${CAT}/${it.slug}">${esc(it.name)}</a>` : esc(it.name)}</th>`).join("") + "</tr>";
   const tbody = document.getElementById("cbody");
   tbody.innerHTML = fields.map(f => "<tr><td class='fw-semibold'>"+f.replace(/_/g," ")+"</td>" + items.map(it=>`<td>${fmt(it[f])}</td>`).join("") + "</tr>").join("");
 }

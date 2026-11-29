@@ -240,15 +240,21 @@ function buySuffix(cat){
   if (cat==="gpu") return " graphics card";
   return "";
 }
+function slugify(v){
+  return String(v || "").toLowerCase().normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80)
+    .replace(/-+$/g, "") || "part";
+}
 function buyUrl(name){
   const template = (RETAILERS[0] || {}).url || "https://www.google.com/search?q={q}";
   return template.replace("{q}", encodeURIComponent(name + buySuffix(CAT)));
 }
-function buyLinks(name){
+function buyLinks(name, excludeName){
   const q = encodeURIComponent(name + buySuffix(CAT));
-  const first = RETAILERS[0];
+  const candidates = RETAILERS.filter(r => r.name !== excludeName);
+  const first = candidates[0];
   if (!first) return "";
-  const rest = RETAILERS.slice(1);
+  const rest = candidates.slice(1);
   return `<div class="d-flex flex-wrap align-items-center gap-1">` +
          `<a href="${first.url.replace("{q}", q)}" target="_blank" rel="noopener" class="btn btn-sm btn-${first.cls}" aria-label="Search ${esc(name)} on ${esc(first.name)}">${esc(first.name)}</a>` +
          (rest.length ? `<span class="small">` + rest.map(r => `<a href="${r.url.replace("{q}", q)}" target="_blank" rel="noopener" class="text-decoration-none" aria-label="Search ${esc(name)} on ${esc(r.name)}">${esc(r.name)}</a>`).join(" &middot; ") + `</span>` : "") +
@@ -346,7 +352,8 @@ function render(){
   // The API already paginates; do not slice a second time.
   tbody.innerHTML = slice.map(r => "<tr>" + cols.map(c=> {
     if (c==="name") {
-      return `<td><a href="${buyUrl(r.name)}" target="_blank" rel="noopener" class="text-decoration-none">${fmt(r[c])}</a></td>`;
+      const href = "/part/" + CAT + "/" + (r.slug || slugify(r.name));
+      return `<td><a href="${href}" class="text-decoration-none">${fmt(r[c])}</a></td>`;
     }
     if (c==="sel") return `<td><input type="checkbox" class="rowSel" aria-label="Select ${esc(r.name)}" data-name="${encodeURIComponent(r.name)}" ${selected.has(r.name)?"checked":""}></td>`;
     if (c==="hist") return `<td><button class="btn btn-sm btn-outline-info" title="Price history" aria-label="Price history for ${esc(r.name)}" onclick="showHistory('${jsArg(r.name)}')">H</button></td>`;
@@ -356,6 +363,10 @@ function render(){
   }
     if (c==="buy") {
       if (CAT === "prebuilt") return `<td><a href="${r.link||r.source_url}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">View deal</a></td>`;
+      if (r.buy_url) {
+        const label = r.buy_label || "Retailer";
+        return `<td><a href="${r.buy_url}" target="_blank" rel="noopener" class="btn btn-sm btn-success">${esc(label)}</a> ${buyLinks(r.name, label)}</td>`;
+      }
       return `<td>${buyLinks(r.name)}</td>`;
     }
     if (c==="price_change_pct") {

@@ -1,6 +1,7 @@
-import gzip, json, os, time, threading, logging
+import gzip, json, os, re, time, threading, logging
 logger = logging.getLogger("pcparts.cache")
 from datetime import datetime
+from ranking import cpu_model_key, gpu_model_key
 
 REGION_CURRENCY = {"us":"USD","uk":"GBP","ca":"CAD","au":"AUD","de":"EUR","fr":"EUR","es":"EUR","it":"EUR","in":"INR","nz":"NZD","ie":"EUR","be":"EUR","se":"SEK"}
 CURRENCY_SYMBOL = {"USD":"$","GBP":chr(163),"CAD":"C$","AUD":"A$","EUR":chr(8364),"INR":chr(8377),"NZD":"NZ$","SEK":"kr"}
@@ -143,14 +144,115 @@ def _save_history(h, region="us"):
     except Exception:
         pass
 
+HISTORY_KEY_BY_CAT = {"cpu": "cpus", "gpu": "gpus", "prebuilt": "prebuilts"}
+
+
 def get_price_history(cat, name, region="us"):
     h = _load_history(_valid_region(region))
+    key = HISTORY_KEY_BY_CAT.get(cat, cat)
     out = []
     for snap in h:
-        price = (snap.get("prices", {}).get(cat, {}) or {}).get(name)
+        prices = snap.get("prices", {}) or {}
+        group = prices.get(key) or prices.get(cat) or {}
+        price = group.get(name)
         if price is not None:
             out.append({"ts": snap.get("ts"), "price": price})
     return out
+
+MODERN_MERGE_KEYS = (
+    "motherboard", "memory", "storage", "psu", "network", "ups", "sound",
+    "webcam", "speakers", "external_storage", "router", "thermal_paste",
+    "surge_protector",
+)
+
+
+def _modern_key(key, row):
+    """Merge identity; storage/PSU names repeat across capacities/wattages."""
+    if key == "storage":
+        return (row.get("name"), row.get("capacity_gb"))
+    if key == "psu":
+        return (row.get("name"), row.get("wattage"))
+    return row.get("name")
+
+
+def _merge_modern_parts(payload, mp):
+    """Overlay curated rows on the scraped payload, replacing matching rows."""
+    for key in MODERN_MERGE_KEYS:
+        rows = payload.setdefault(key, [])
+        manual = {
+            _modern_key(key, r): r
+            for r in (mp.get(key) or [])
+            if isinstance(r, dict) and r.get("name")
+        }
+        for i, r in enumerate(rows):
+            if isinstance(r, dict) and _modern_key(key, r) in manual:
+                rows[i] = manual.pop(_modern_key(key, r))
+        rows.extend(manual.values())
+
+
+def _set_price_override(row, override, scorer):
+    if not isinstance(row, dict) or not isinstance(override, dict) or not override.get("price"):
+        return
+    row["price"] = override["price"]
+    row["price_source"] = override.get("source") or "Newegg"
+    row["price_link"] = override.get("link")
+    row["price_updated"] = override.get("updated")
+    score = row.get(scorer)
+    if score:
+        row["value"] = round(score / row["price"], 2)
+
+
+def _apply_price_overrides(payload, mp):
+    """Apply curated Newegg CPU/GPU prices to the matching benchmark rows."""
+    # Clear old override markers first so removed/changed matches don't linger.
+    for key_name in ("cpus", "gpus"):
+        for row in payload.get(key_name, []):
+            if isinstance(row, dict):
+                row.pop("price_source", None)
+                row.pop("price_link", None)
+                row.pop("price_updated", None)
+
+    cpu_overrides = {}
+    for override in list(mp.get("cpu_prices") or []) + list(mp.get("pcpp_cpu_prices") or []):
+        if not isinstance(override, dict) or not override.get("key") or not override.get("price"):
+            continue
+        key = override["key"]
+        current = cpu_overrides.get(key)
+        if current is None or override["price"] < current["price"]:
+            cpu_overrides[key] = override
+    if cpu_overrides:
+        for row in payload.get("cpus", []):
+            if not isinstance(row, dict):
+                continue
+            _set_price_override(row, cpu_overrides.get(cpu_model_key(row.get("name"))), "mark")
+
+    gpu_groups = {}
+    for override in list(mp.get("gpu_prices") or []) + list(mp.get("pcpp_gpu_prices") or []):
+        if isinstance(override, dict) and override.get("key"):
+            gpu_groups.setdefault(override["key"], []).append(override)
+    if not gpu_groups:
+        return
+
+    for row in payload.get("gpus", []):
+        if not isinstance(row, dict):
+            continue
+        candidates = gpu_groups.get(gpu_model_key(row.get("name")), [])
+        if not candidates:
+            continue
+        row_vram = row.get("vram_gb")
+        if row_vram is None:
+            m = re.search(r"(\d+)\s*GB", row.get("name") or "", re.I)
+            row_vram = int(m.group(1)) if m else None
+        matching = []
+        if row_vram is not None:
+            matching = [o for o in candidates if o.get("vram_gb") == row_vram]
+            if not matching:
+                matching = [o for o in candidates if o.get("vram_gb") is None]
+        if not matching:
+            matching = candidates
+        match = min(matching, key=lambda o: o.get("price") or 1e9) if matching else None
+        _set_price_override(row, match, "score")
+
 
 def _do_scrape(region="us"):
     global _scrape_thread
@@ -279,19 +381,14 @@ def _do_scrape(region="us"):
         except Exception as e:
             logger.warning("PCPartPicker scrape failed: %s", e)
             payload["parts_error"] = str(e)
-        # merge curated modern parts (AM5/LGA1700 boards, DDR5 memory)
+        # merge curated modern parts (AM5/LGA1700 boards, DDR5 memory, current NVMe/PSUs)
         try:
             mp_path = os.path.join(os.path.dirname(__file__), "datasets", "modern_parts.json")
             if os.path.exists(mp_path):
                 with open(mp_path, encoding="utf-8") as f:
                     mp = json.load(f)
-                for key in ("motherboard", "memory", "network", "ups", "sound", "webcam", "speakers", "external_storage", "router", "thermal_paste", "surge_protector"):
-                    rows = payload.setdefault(key, [])
-                    names = {r.get("name") for r in rows if isinstance(r, dict)}
-                    for r in (mp.get(key) or []):
-                        if isinstance(r, dict) and r.get("name") not in names:
-                            rows.append(r)
-                            names.add(r.get("name"))
+                _merge_modern_parts(payload, mp)
+                _apply_price_overrides(payload, mp)
         except Exception as e:
             logger.warning("modern parts merge failed: %s", e)
         try:

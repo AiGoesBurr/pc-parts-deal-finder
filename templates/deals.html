@@ -4,10 +4,15 @@
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
   <div>
     <h1 class="h2 mb-0">PC hardware deals</h1>
-    <p class="muted small mb-0">Deals from Slickdeals (US), filtered to PC parts{% if deals_updated %}, refreshed {{ deals_updated|ago }}{% endif %}. Prices are shown in USD.</p>
+    <p class="muted small mb-0">Deals from Slickdeals, TechBargains, DealNews, Ben's Bargains, r/buildapcsales, Newegg Shell Shocker and Micro Center Top Deals (US), filtered to PC parts{% if deals_updated %}, refreshed {{ deals_updated|ago }}{% endif %}. Prices are shown in USD.</p>
   </div>
   <div class="d-flex flex-wrap align-items-end gap-2">
     <form method="get" action="/deals" class="d-flex align-items-end flex-wrap gap-2">
+      <div>
+        <label class="form-label small mb-0" for="dealQ">Search</label>
+        <input id="dealQ" name="q" class="form-control form-control-sm" style="width:180px"
+               value="{{ q }}" placeholder="RTX 5070, 9800X3D...">
+      </div>
       <div>
         <label class="form-label small mb-0" for="dealCat">Category</label>
         <select id="dealCat" name="cat" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -18,29 +23,50 @@
         </select>
       </div>
       <div>
+        <label class="form-label small mb-0" for="dealOff">Min discount</label>
+        <select id="dealOff" name="min_off" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="0" {% if min_off|int == 0 %}selected{% endif %}>Any discount</option>
+          <option value="10" {% if min_off|int == 10 %}selected{% endif %}>10% or more</option>
+          <option value="20" {% if min_off|int == 20 %}selected{% endif %}>20% or more</option>
+          <option value="30" {% if min_off|int == 30 %}selected{% endif %}>30% or more</option>
+          <option value="40" {% if min_off|int == 40 %}selected{% endif %}>40% or more</option>
+        </select>
+      </div>
+      <div>
         <label class="form-label small mb-0" for="dealSort">Sort by</label>
         <select id="dealSort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest first</option>
           <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>Oldest first</option>
+          <option value="discount" {% if sort=='discount' %}selected{% endif %}>Biggest discount</option>
           <option value="price_asc" {% if sort=='price_asc' %}selected{% endif %}>Price: low to high</option>
           <option value="price_desc" {% if sort=='price_desc' %}selected{% endif %}>Price: high to low</option>
         </select>
       </div>
+      <div class="form-check mb-1">
+        <input class="form-check-input" type="checkbox" id="dealDirect" name="direct" value="1"
+               {% if direct %}checked{% endif %} onchange="this.form.submit()">
+        <label class="form-check-label small" for="dealDirect">Direct retailers only</label>
+      </div>
+      <button class="btn btn-sm btn-primary" type="submit">Filter</button>
     </form>
     <a class="btn btn-sm btn-outline-light" href="/sources">How deals are sourced</a>
   </div>
 </div>
-<p class="muted small">{{ total }} matching deal{% if total != 1 %}s{% endif %}.</p>
+<p class="muted small">{{ total }} matching deal{% if total != 1 %}s{% endif %}.{% if deals_loading %} Refreshing in the background.{% endif %}</p>
+{% if deals_stale %}
+<div class="alert alert-warning small">This is a saved deal snapshot from {{ deals_updated|ago }}. A fresh refresh may be running, or one of the sources is unavailable. Confirm prices at the retailer before buying.</div>
+{% endif %}
 
 {% if not deals %}
 <div class="card p-4">
   {% if deals_loading %}
-  <p class="mb-1">Gathering deals from Slickdeals...</p>
+  <p class="mb-1">Gathering deals from the PC hardware feeds...</p>
   <p class="muted small mb-0">This page will refresh automatically in a few seconds.</p>
   <script>setTimeout(() => location.reload(), 8000);</script>
   {% else %}
   <p class="mb-1">No matching deals right now.</p>
-  <p class="muted small mb-0">The feed refreshes every 10 minutes. Try another category or check back shortly.</p>
+  <p class="muted small mb-0">The feed refreshes every 10 minutes. Try another category, clear the filters, or check back shortly.</p>
+  {% if q or direct or min_off %}<p class="mb-0"><a href="/deals" class="small">Clear filters</a></p>{% endif %}
   {% endif %}
 </div>
 {% else %}
@@ -56,13 +82,15 @@
         {% endif %}
         <div class="flex-grow-1">
           <a href="{{ d.link }}" target="_blank" rel="noopener nofollow" class="fw-semibold text-decoration-none d-block">{{ d.title }}</a>
-          <div class="muted small">{{ d.merchant }} &middot; {{ d.pubDate|ago }}</div>
+          <div class="muted small">{{ d.merchant }}{% if d.source and d.source != d.merchant %} &middot; via {{ d.source }}{% endif %}{% if d.badge %} &middot; <span class="text-warning">{{ d.badge }}</span>{% endif %} &middot; {{ d.pubDate|ago }}</div>
         </div>
       </div>
       {% if d.desc %}<p class="muted small mb-2">{{ d.desc|striptags|truncate(170) }}</p>{% endif %}
       <div class="d-flex justify-content-between align-items-center mt-auto gap-2">
         {% if d.image %}<span class="badge text-bg-secondary">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>{% else %}<span></span>{% endif %}
         <div class="d-flex align-items-center gap-2">
+          {% if d.discount_pct %}<span class="badge text-bg-success">-{{ d.discount_pct|num(0) }}%</span>{% endif %}
+          {% if d.was_price %}<span class="muted small text-decoration-line-through">{{ '$' }}{{ d.was_price|num(2) }}</span>{% endif %}
           {% if d.price %}<span class="fw-bold">{{ '$' }}{{ d.price|num(2) }}</span>{% endif %}
           <a href="{{ d.link }}" target="_blank" rel="noopener nofollow" class="btn btn-sm btn-primary">View deal</a>
         </div>
@@ -75,13 +103,13 @@
 {% if pages > 1 %}
 <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Deal pages">
   {% if page > 1 %}
-  <a class="btn btn-sm btn-outline-light" href="{{ url_for('deals', cat=cat, sort=sort, page=page-1) }}">&larr; Previous</a>
+  <a class="btn btn-sm btn-outline-light" href="{{ url_for('deals', cat=cat, sort=sort, page=page-1, q=q, direct=1 if direct else 0, min_off=min_off|int) }}">&larr; Previous</a>
   {% else %}
   <span class="btn btn-sm btn-outline-light disabled" aria-disabled="true">&larr; Previous</span>
   {% endif %}
   <span class="muted small">Page {{ page }} of {{ pages }}</span>
   {% if page < pages %}
-  <a class="btn btn-sm btn-outline-light" href="{{ url_for('deals', cat=cat, sort=sort, page=page+1) }}">Next &rarr;</a>
+  <a class="btn btn-sm btn-outline-light" href="{{ url_for('deals', cat=cat, sort=sort, page=page+1, q=q, direct=1 if direct else 0, min_off=min_off|int) }}">Next &rarr;</a>
   {% else %}
   <span class="btn btn-sm btn-outline-light disabled" aria-disabled="true">Next &rarr;</span>
   {% endif %}
