@@ -273,8 +273,9 @@ Front-page picks use quality floors:
   browser local storage.
 - No account required.
 - Cookie consent gate: no advertising script loads unless the visitor accepts.
-- Part-page product images through the verified image proxy with a placeholder
-  fallback, plus part-specific Open Graph/Twitter image metadata.
+- Part-page product images through a manually verified image map, with a
+  placeholder fallback, a batch review gallery/contact sheets, and guaranteed
+  1200x630 PNG Open Graph/Twitter previews.
 - Sitemap index with a core sitemap and chunked part sitemaps (40k URLs per file).
 - Deals link to matching CPU/GPU part pages when a model key can be resolved.
 - Accessibility/SEO checks: Lighthouse 100/100/100 on the dashboard, category and
