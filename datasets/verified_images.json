@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "images": {
+    "amd ryzen 7 7800x3d": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-793-03.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/19-113-793"
+    },
+    "asrock challenger cl-750g 750w 80 plus gold certified non-modular power supply, atx3.1 & pcie5.1 ready with dual color 12v-2x6 cable, 5 years warranty": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C8E6D2611210VQMUXC5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIC8E6MB45286"
+    },
+    "asrock challenger cl-850g 850w 80 plus gold certified non-modular power supply, atx3.1 & pcie5.1 ready with dual color 12v-2x6 cable, 5 years warranty": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C0JYD2609230PVSU9C9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIC0JYM752717"
+    },
+    "asrock pro pro-1000g 1000 w atx 3.1 80 plus gold certified non-modular power supplies": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-037-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-037"
+    },
+    "asrock pro series pro-650g 650 w atx 3.1 compatible 80 plus gold certified power supply": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-024-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-024"
+    },
+    "asrock pro series pro-750g 750 w atx 3.1 compatible 80 plus gold certified power supply": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-023-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-023"
+    },
+    "asrock pro series pro-850g 850 w atx 3.1 compatible 80 plus gold certified power supply": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-022-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-022"
+    },
+    "corsair rm850x": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-333-04.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-139-333"
+    },
+    "crucial e100": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A12KS2507161CEUFT46.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0D9-000E-00346"
+    },
+    "crucial e100 2tb m.2 2280 nvme pcie 4.0 x4 internal ssd - up to 5,000mb/s - ct2000e100ssd8": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A12KS2507161CEUFT46.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0D9-000E-00346"
+    },
+    "geforce rtx 4060 ti": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2609020J1S9B51.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIBP4YM5U8029"
+    },
+    "geforce rtx 4060 ti 16gb": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2609040G8LNG81.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIBP4YM5X4538"
+    },
+    "geforce rtx 5050": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2609100EFQOD63.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIBP4YM603685"
+    },
+    "geforce rtx 5060": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-828-12.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/14-932-828"
+    },
+    "gigabyte aorus gen4 5000e m.2 2280 1tb pci-express 4.0 x4 3d nand tlc internal solid state drive (ssd)": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-009-039-04.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIBTK0K9D2927"
+    },
+    "intel arc b570": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-134-03.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/14-930-134"
+    },
+    "intel arc b580": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BTK0S2412200HUW2113.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIB4VJKF17466"
+    },
+    "intel core ultra 5 225f": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-577-01.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIA24GKFG5951"
+    },
+    "intel core ultra 5 245k": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-508-15.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIA24GKE74705"
+    },
+    "intel core ultra 5 245kf": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-509-07.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/19-118-509"
+    },
+    "intel core ultra 5 250k plus": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-629-01.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/19-118-629"
+    },
+    "intel core ultra 5 250kf plus": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-630-01.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/19-118-630"
+    },
+    "intel core ultra 7 270k plus": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-628-01.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/19-118-628"
+    },
+    "samsung 990 pro": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-147-861-01.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIAG5BK741417"
+    },
+    "silicon power xpower storm rgb 32 gb": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BR2DD2606121CBZZW88.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIBR2DKZ29166"
+    },
+    "team group t-force g50 evo m.2 2280 4tb pcie gen4.0 x4 with nvme internal ssd (tm8fgq004t0c129)": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-406-06.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/20-985-406"
+    },
+    "team group t-force g50 m.2 2280 4tb pcie 4.0 x4 with nvme 1.4 tlc internal solid state drive (ssd) tm8ffe004t0c129": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-132-05.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/20-985-283"
+    },
+    "v-color manta xsky rgb 32 gb": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMCMS2507240G8VR7D3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIAMCMKJG9795"
+    },
+    "western digital 4tb wd blue sn5000 nvme ssd, pcie gen 4.0, up to 5,500 mb/s read speeds internal solid state drive (ssd) wds400t4b0e": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-250-266-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIA2W0KF13307"
+    }
+  }
+}

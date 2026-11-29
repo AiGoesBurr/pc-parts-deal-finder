@@ -6,3 +6,4 @@ cloudscraper>=1.2
 pcpartpicker>=2.2
 aiohttp>=3.7
 py-moneyed>=0.8
+pillow>=10.0

@@ -157,6 +157,60 @@ scheduled task. On Windows, `scripts/watch_newegg_downloads.bat` starts it in a
 console window; use `pythonw scripts\watch_newegg_downloads.py` for a silent
 start. Logs are written to `%LOCALAPPDATA%\pcparts-newegg-watcher\watcher.log`.
 
+### Product images
+
+Product images are never attached automatically just because an image search
+returned something. The batch harvester collects candidates with the listing
+title, source page and a confidence label, then a person or agent compares the
+actual pictures before importing one.
+
+```bash
+# A first batch from the local price snapshot (6 per category by default)
+python scripts/gather_images.py --limit 6
+
+# A specific list with optional specs (category, brand, capacity, wattage, link)
+python scripts/gather_images.py --names image_targets.template.csv --per-part 6
+
+# Refresh one category and write contact sheets for quick review
+python scripts/gather_images.py --cat gpu --limit 8 --force
+```
+
+The command reads exact product pages when a row has a direct retailer link,
+then searches Newegg (and optionally Amazon with
+`--sources page,newegg,amazon,bing`) for additional angles. It writes:
+
+- `data/image_candidates/<category>/<slug>/c01.jpg` - local review thumbnails.
+- `data/image_candidates/<category>/<slug>/meta.json` - title, page, source,
+  confidence and original image URL for each candidate.
+- `data/image_candidates/review.html` - pick one photo per part and download a
+  `verified_images.csv`; selections stay in the browser until exported.
+- `data/image_candidates/sheets/*.jpg` - labelled contact sheets for scanning a
+  whole batch without opening every folder.
+
+The CSV has the same columns the single-page exporter uses:
+
+```csv
+name,image_url,source_page,source
+```
+
+Save the exported CSV and run:
+
+```bash
+python scripts/import_images.py "data/image_candidates/verified_images.csv"
+```
+
+The importer re-checks that each URL is still a real image, then writes
+`datasets/verified_images.json`. Part pages and Open Graph tags prefer that map;
+anything without a verified photo keeps the category placeholder. To handle one
+page manually, load `scripts/image_exporter.user.js` in Tampermonkey and copy its
+row into `modern_images.template.csv` instead.
+
+`--force` re-fetches parts that already have a folder, `--dry-run` prints the
+target list and queries, `--review-only` rebuilds the gallery and contact sheets
+without fetching, and `--no-sheets` skips contact sheets. Amazon is optional
+because it rate-limits bulk searches; Newegg plus exact product pages covers most
+of the catalog.
+
 ## How value is calculated
 
 Higher value means more performance per dollar. Rows are sorted by value

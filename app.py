@@ -12,7 +12,8 @@ from urllib.parse import urlsplit, quote, urlencode
 from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
 
 from cache import get_data, load_cache, cache_info, get_price_history, is_scraping, REGION_CURRENCY
-from images import find_photo
+from images import find_photo, verified_image_url
+import og_image as og_render
 import alerts as alert_store
 import deal_store
 from ranking import (
@@ -2024,6 +2025,35 @@ def _find_part_matches(cache, cat, slug):
     return [r for r in rows if isinstance(r, dict) and r.get("name") and part_slug(r["name"]) == slug]
 
 
+_OG_CACHE = {}
+
+
+@app.route("/api/og/<cat>/<slug>.png")
+def part_og_image(cat, slug):
+    """Guaranteed 1200x630 PNG social preview for a part page."""
+    if cat not in CATS:
+        abort(404)
+    matches = _find_part_matches(get_data(region=_region()), cat, slug)
+    if not matches:
+        abort(404)
+    variants = _part_variants(cat, matches)
+    main = variants[0] if variants else matches[0]
+    name = main.get("name") or "PC part"
+    region = _region()
+    cache = get_data(region=region) or {}
+    price = main.get("price")
+    symbol = cache.get("_currency_symbol", "$")
+    key = (cat, slug, round(float(price), 2) if price is not None else None, region)
+    png = _OG_CACHE.get(key)
+    if png is None:
+        png = og_render.render(name, CATS[cat]["title"], price, symbol)
+        if len(_OG_CACHE) > 256:
+            _OG_CACHE.clear()
+        _OG_CACHE[key] = png
+    return Response(png, mimetype="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.route("/part/<cat>/<slug>")
 def part_page(cat, slug):
     if cat not in CATS:
@@ -2061,7 +2091,10 @@ def part_page(cat, slug):
     image_params = {"q": name, "cat": cat}
     if exact_url:
         image_params["link"] = exact_url
-    part_image = request.url_root.rstrip("/") + url_for("api_image", **image_params)
+    proxy_image = request.url_root.rstrip("/") + url_for("api_image", **image_params)
+    verified_image = verified_image_url(name)
+    part_image = verified_image or proxy_image
+    og_image_url = verified_image or (request.url_root.rstrip("/") + url_for("part_og_image", cat=cat, slug=slug))
     history = get_price_history(cat, name, region)
     stats = _part_history_stats(history)
     specs = _part_specs(cat, main)
@@ -2098,12 +2131,12 @@ def part_page(cat, slug):
         eligible=is_eligible(cat, main),
         data_saved_ts=cache.get("_saved_at"),
         part_image=part_image,
-        og_image=part_image,
+        og_image=og_image_url,
         meta_description=meta_description,
         og_title=f"{name} - Price, Specs & Value",
         og_description=meta_description,
         canonical_url=url,
-        json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url, part_image),
+        json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url, og_image_url),
         currency_code=REGION_CURRENCY.get(region, "USD"),
         symbol=symbol,
     )

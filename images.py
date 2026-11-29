@@ -19,6 +19,7 @@ import requests
 logger = logging.getLogger("pcparts.images")
 
 CACHE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "images_v2.json")
+VERIFIED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datasets", "verified_images.json")
 HIT_TTL = 30 * 86400
 MISS_TTL = 3 * 86400
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
@@ -59,6 +60,8 @@ _SUFFIX = re.compile(r"\d+([a-z][a-z0-9]*)")
 _bing_slots = threading.BoundedSemaphore(2)
 _lock = threading.Lock()
 _store = None
+_verified = None
+_verified_mtime = 0
 
 
 def _signature(text):
@@ -185,8 +188,49 @@ def _save_store():
     os.replace(tmp, CACHE_PATH)
 
 
+def _verified_key(name):
+    return " ".join(str(name or "").lower().split())
+
+
+def _load_verified():
+    """Load manually verified images imported from a CSV export."""
+    global _verified, _verified_mtime
+    try:
+        mtime = os.path.getmtime(VERIFIED_PATH)
+    except OSError:
+        return {}
+    if _verified is not None and mtime == _verified_mtime:
+        return _verified
+    try:
+        with open(VERIFIED_PATH, encoding="utf-8") as handle:
+            payload = json.load(handle)
+        images = payload.get("images", {}) if isinstance(payload, dict) else {}
+        _verified = {
+            _verified_key(key): entry
+            for key, entry in images.items()
+            if isinstance(entry, dict) and str(entry.get("url") or "").startswith("https://")
+        }
+        _verified_mtime = mtime
+    except (OSError, ValueError):
+        _verified = {}
+    return _verified
+
+
+def verified_image_entry(name):
+    """Return the manually verified image record for a part name, if any."""
+    return _load_verified().get(_verified_key(name))
+
+
+def verified_image_url(name):
+    entry = verified_image_entry(name)
+    return entry.get("url") if entry else None
+
+
 def find_photo(name, link=None):
     """Return an image URL verified to show this part, or None."""
+    manual = verified_image_url(name)
+    if manual:
+        return manual
     key = " ".join(name.lower().split()) + "|" + (link or "")
     with _lock:
         entry = _load_store().get(key)

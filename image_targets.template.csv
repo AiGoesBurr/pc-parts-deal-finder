@@ -1,0 +1,4 @@
+name,category,brand,model,capacity_gb,module_type,speed_ghz,wattage,link
+Intel Arc B580,gpu,Intel,,,,,,
+Samsung 990 Pro,storage,Samsung,990 PRO,2000,,,,
+Corsair RM850x,psu,Corsair,RM850x,,,,850,

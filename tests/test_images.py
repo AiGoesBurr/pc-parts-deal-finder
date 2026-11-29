@@ -104,6 +104,19 @@ def test_find_photo_caches_misses_and_hits(tmp_path, monkeypatch):
     assert calls == ["Mystery Part 9000"]
 
 
+def test_verified_csv_image_wins_over_lookup(tmp_path, monkeypatch):
+    path = tmp_path / "verified_images.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "images": {"intel arc b580": {"url": "https://cdn.example/arc-b580.jpg", "source": "Newegg"}}
+    }), encoding="utf-8")
+    monkeypatch.setattr(images, "VERIFIED_PATH", str(path))
+    monkeypatch.setattr(images, "_verified", None)
+    monkeypatch.setattr(images, "_lookup", lambda name, link: (_ for _ in ()).throw(AssertionError("Bing should not be called")))
+    assert images.verified_image_url("Intel Arc B580") == "https://cdn.example/arc-b580.jpg"
+    assert images.find_photo("Intel Arc B580") == "https://cdn.example/arc-b580.jpg"
+
+
 def test_lookup_reports_network_failures_as_unsettled(monkeypatch):
     def down(*a, **k):
         raise requests.ConnectionError("offline")
@@ -156,3 +169,19 @@ def test_placeholder_is_a_labelled_svg():
     assert r.status_code == 200
     assert r.mimetype == "image/svg+xml"
     assert b">RAM<" in r.data
+
+
+def test_og_png_fallback_is_a_real_png():
+    r = app_module.app.test_client().get("/api/og/gpu/intel-arc-b580.png")
+    assert r.status_code == 200
+    assert r.mimetype == "image/png"
+    assert r.data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(r.data) > 1000
+
+
+def test_committed_verified_photo_is_used_on_part_page():
+    url = images.verified_image_url("Intel Arc B580")
+    assert url and url.startswith("https://")
+    html = app_module.app.test_client().get("/part/gpu/intel-arc-b580").get_data(as_text=True)
+    assert url in html
+    assert 'property="og:image" content="' + url in html
