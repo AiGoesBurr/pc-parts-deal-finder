@@ -2156,26 +2156,39 @@ def service_worker():
 
 @app.route("/health")
 def health():
-    """Cheap health check for uptime monitors. Does not start a scrape."""
-    cache = load_cache("us")
+    """Health check for uptime monitors. Does not start a scrape."""
     data_dir = os.path.join(os.path.dirname(__file__), "data")
     regions = []
+    region_status = {}
     for region in REGION_CURRENCY:
-        if (os.path.exists(os.path.join(data_dir, f"cache_{region}.json"))
-                or os.path.exists(os.path.join(data_dir, f"cache_{region}.json.gz"))):
-            regions.append(region)
-    saved = cache.get("_saved_at") if cache else None
-    age_hours = (_time.time() - float(saved)) / 3600 if saved else None
-    ok = bool(cache) and age_hours is not None and age_hours <= 7 * 24
+        has_file = (os.path.exists(os.path.join(data_dir, f"cache_{region}.json"))
+                    or os.path.exists(os.path.join(data_dir, f"cache_{region}.json.gz")))
+        if not has_file:
+            continue
+        regions.append(region)
+        region_cache = load_cache(region)
+        saved = region_cache.get("_saved_at") if region_cache else None
+        age = (_time.time() - float(saved)) / 3600 if saved else None
+        region_status[region] = {
+            "available": bool(region_cache),
+            "age_hours": round(age, 1) if age is not None else None,
+            "fresh": age is not None and age <= 7 * 24,
+        }
+    us_cache = load_cache("us")
+    us_saved = us_cache.get("_saved_at") if us_cache else None
+    us_age = (_time.time() - float(us_saved)) / 3600 if us_saved else None
+    ok = (bool(us_cache) and us_age is not None and us_age <= 7 * 24
+          and all(status["fresh"] for status in region_status.values()))
     body = {
         "status": "ok" if ok else "degraded",
         "cache": {
-            "available": bool(cache),
-            "saved_at": cache.get("_saved_at_iso") if cache else None,
-            "age_hours": round(age_hours, 1) if age_hours is not None else None,
-            "counts": cache_info(cache)["counts"] if cache else {},
+            "available": bool(us_cache),
+            "saved_at": us_cache.get("_saved_at_iso") if us_cache else None,
+            "age_hours": round(us_age, 1) if us_age is not None else None,
+            "counts": cache_info(us_cache)["counts"] if us_cache else {},
         },
         "regions": regions,
+        "region_status": region_status,
         "scraping": is_scraping(),
     }
     return jsonify(body), (200 if ok else 503)
