@@ -384,7 +384,9 @@ def test_part_page_rendering_and_redirect():
     api = c.get("/api/data/gpu?q=Arc+B580&limit=1").get_json()
     assert api["rows"][0]["slug"] == "intel-arc-b580"
     sitemap = c.get("/sitemap.xml").get_data(as_text=True)
-    assert "/part/gpu/intel-arc-b580" in sitemap
+    assert "/sitemap-parts-1.xml" in sitemap
+    parts = c.get("/sitemap-parts-1.xml").get_data(as_text=True)
+    assert "/part/gpu/intel-arc-b580" in parts
 
 
 def test_price_history_uses_category_key(monkeypatch):
@@ -409,6 +411,13 @@ def test_deal_price_parser_skips_savings():
     assert app_module._parse_price("$99.99 (was $129.99)") == 99.99
 
 
+def test_deal_part_matching():
+    index = app_module._deal_part_index("us")
+    match = app_module._match_deal_part({"title": "GeForce RTX 5070 Ti graphics card"}, index)
+    assert match and match["cat"] == "gpu"
+    assert match["slug"]
+
+
 def test_rate_limiter():
     app_module._RATE_BUCKETS.clear()
     with app.test_request_context("/api/data/gpu", headers={"X-Forwarded-For": "203.0.113.9"}):
@@ -416,6 +425,36 @@ def test_rate_limiter():
             assert app_module._rate_limited("unit", 3) == 0
         assert app_module._rate_limited("unit", 3) > 0
     app_module._RATE_BUCKETS.clear()
+
+
+def test_alerts_are_disabled_and_cron_is_protected(monkeypatch):
+    monkeypatch.delenv("ALERTS_ENABLED", raising=False)
+    monkeypatch.delenv("ALERT_CRON_TOKEN", raising=False)
+    c = app.test_client()
+    response = c.post("/api/alerts", json={"email": "a@example.com", "cat": "gpu",
+                                           "name": "Intel Arc B580", "target": 200,
+                                           "consent": True})
+    assert response.status_code == 503
+    assert c.post("/api/alerts/run").status_code == 403
+    assert c.get("/alerts/confirm?token=missing").status_code == 404
+    assert c.get("/alerts/unsubscribe?token=missing").status_code == 404
+
+
+def test_alert_store_double_opt_in(monkeypatch, tmp_path):
+    import alerts
+    monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
+    monkeypatch.setattr(alerts, "UPSTASH_URL", "")
+    monkeypatch.setattr(alerts, "UPSTASH_TOKEN", None)
+    monkeypatch.setattr(alerts, "_send_confirmation", lambda record, base_url: (True, ""))
+    ok, message = alerts.subscribe("user@example.com", "gpu", "Intel Arc B580", 200, "us",
+                                   "intel-arc-b580", "https://example.test")
+    assert ok
+    records = alerts._load_all()
+    assert len(records) == 1 and not records[0]["confirmed"]
+    record = alerts.confirm(records[0]["token"])
+    assert record and record["confirmed"]
+    assert alerts.unsubscribe(record["token"])
+    assert alerts._load_all() == []
 
 
 def test_history_loads_newest_gzip(monkeypatch, tmp_path):

@@ -49,6 +49,11 @@ The manual refresh button is disabled by default. To show it on a private
 instance, set `ENABLE_REFRESH=1`. `/refresh` and `/api/scrape` also require
 `SCRAPE_TOKEN` in production.
 
+Email alerts are opt-in. Set `ALERTS_ENABLED=1`, `RESEND_API_KEY`,
+`ALERT_FROM_EMAIL`, `ALERT_BASE_URL`, and Upstash credentials; add the
+`ALERT_CRON_TOKEN` secret to the `Price alerts` workflow. Without those values
+the part pages keep the local watchlist CTA and do not collect email addresses.
+
 ## Adding current parts
 
 The PCPartPicker mirror is a 2020 snapshot. Add current storage and PSU rows by
@@ -189,6 +194,7 @@ Front-page picks use quality floors:
   price, variants, alternatives, retailer links, add-to-build, watchlist actions
   and Product/BreadcrumbList/ItemList JSON-LD. Short `/part/<slug>` links redirect
   to the canonical URL and the sitemap includes eligible part pages.
+- Part pages include Add to Build, local watchlist and Add to Compare actions.
 - Price history charts where at least two snapshots exist, backed by committed
   history snapshots and 30-day history retention.
 - Deal feed (Slickdeals, TechBargains, DealNews, Ben's Bargains,
@@ -208,17 +214,23 @@ Front-page picks use quality floors:
 - `/health` endpoint plus a scheduled health-check workflow for cache freshness
   and scrape availability.
 - Rate limits on `/api/data` and `/api/autobuild`.
+- Optional email price alerts with double opt-in and unsubscribe, backed by Upstash Redis and Resend. Disabled unless `ALERTS_ENABLED=1`, `RESEND_API_KEY`, `ALERT_FROM_EMAIL` and Upstash are configured.
 - Saved builds, local watchlist, compare selections and theme choice stored in
   browser local storage.
 - No account required.
 - Cookie consent gate: no advertising script loads unless the visitor accepts.
-- Accessibility/SEO checks: Lighthouse 100/100/100 on the dashboard and category
-  pages.
+- Part-page product images through the verified image proxy with a placeholder
+  fallback, plus part-specific Open Graph/Twitter image metadata.
+- Sitemap index with a core sitemap and chunked part sitemaps (40k URLs per file).
+- Deals link to matching CPU/GPU part pages when a model key can be resolved.
+- Accessibility/SEO checks: Lighthouse 100/100/100 on the dashboard, category and
+  part pages.
 
 ## What is intentionally not promised
 
 - Prices are estimates from public sources, not live retailer inventory.
-- Email alerts are not implemented; the watchlist is local and clearly labelled.
+- Email alerts are optional and off by default. The local watchlist works without accounts, email or configuration.
+- Email alerts require Resend, Upstash and the alert cron token; without them the part page shows a clear local-only note.
 - Price history is limited to the most recent 30 daily snapshots and depends on
   the scheduled scrape running successfully.
 - The simple cookie banner is not a certified CMP for EEA/UK ad traffic.

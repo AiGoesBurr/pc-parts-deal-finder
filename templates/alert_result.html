@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Price alerts - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:720px">
+  {% if action == "confirm" and ok %}
+  <h1 class="h3">Alert confirmed</h1>
+  <p>You’ll get an email when {% if part %}<strong>{{ part }}</strong>{% else %}the part{% endif %} drops to or below your target. One alert per part per day.</p>
+  <p class="muted small">You can unsubscribe from the link in any alert email.</p>
+  {% elif action == "confirm" %}
+  <h1 class="h3">Confirmation link not found</h1>
+  <p class="muted">The link may have expired or already been used. You can create a new alert from the part page.</p>
+  {% elif action == "unsubscribe" and ok %}
+  <h1 class="h3">Unsubscribed</h1>
+  <p>You will no longer receive this alert. No further action is needed.</p>
+  {% else %}
+  <h1 class="h3">Unsubscribe link not found</h1>
+  <p class="muted">The link may have expired. If you still receive alerts, reply to one of the emails.</p>
+  {% endif %}
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-primary" href="/">Dashboard</a>
+    <a class="btn btn-outline-light" href="/category/cpu">Browse parts</a>
+    <a class="btn btn-outline-light" href="/contact">Contact</a>
+  </div>
+</div>
+{% endblock %}

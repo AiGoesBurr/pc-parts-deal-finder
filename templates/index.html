@@ -103,6 +103,7 @@
         <div>
           <a href="{{ newest_deal.link }}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">{{ newest_deal.title }}</a>
           <div class="muted small">{{ newest_deal.merchant }} &middot; {{ newest_deal.pubDate|ago }}</div>
+          {% if newest_deal.part %}<a class="small" href="/part/{{ newest_deal.part.cat }}/{{ newest_deal.part.slug }}">Part page: {{ newest_deal.part.name }} &rarr;</a>{% endif %}
         </div>
         {% if newest_deal.price %}<div class="fs-5">{{ '$' }}{{ newest_deal.price|num(2) }} <span class="muted small">USD</span></div>{% endif %}
       </div>

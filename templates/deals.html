@@ -83,6 +83,7 @@
         <div class="flex-grow-1">
           <a href="{{ d.link }}" target="_blank" rel="noopener nofollow" class="fw-semibold text-decoration-none d-block">{{ d.title }}</a>
           <div class="muted small">{{ d.merchant }}{% if d.source and d.source != d.merchant %} &middot; via {{ d.source }}{% endif %}{% if d.badge %} &middot; <span class="text-warning">{{ d.badge }}</span>{% endif %} &middot; {{ d.pubDate|ago }}</div>
+          {% if d.part %}<a class="small" href="/part/{{ d.part.cat }}/{{ d.part.slug }}">Part page: {{ d.part.name }} &rarr;</a>{% endif %}
         </div>
       </div>
       {% if d.desc %}<p class="muted small mb-2">{{ d.desc|striptags|truncate(170) }}</p>{% endif %}

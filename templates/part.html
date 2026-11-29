@@ -184,6 +184,7 @@
 
   <div class="col-lg-4">
     <div class="card p-3 sticky-lg-top" style="top:1rem">
+      <img src="{{ part_image }}" alt="{{ row.name }}" class="img-fluid rounded mb-3" style="max-height:180px;width:100%;object-fit:contain;background:var(--bg)" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">
       <div class="muted small">Estimated price</div>
       <div class="display-6 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
       {% if price_change_pct is not none %}
@@ -205,10 +206,39 @@
         <a class="btn btn-primary mt-2" href="{{ build_url }}">Add to build</a>
         {% endif %}
         <button class="btn btn-outline-warning btn-sm" id="watchBtn" type="button" aria-pressed="false">&#9734; Add to watchlist</button>
+        <button class="btn btn-outline-info btn-sm" id="compareBtn" type="button" aria-pressed="false">Add to compare</button>
+        <a class="btn btn-outline-light btn-sm d-none" id="compareLink" href="/compare?cat={{ cat }}">Open comparison</a>
         <a class="btn btn-outline-light btn-sm" href="/watchlist">View watchlist</a>
         <button class="btn btn-outline-light btn-sm" id="copyBtn" type="button">Copy page link</button>
       </div>
       <div id="actionMsg" class="small muted mt-2" aria-live="polite"></div>
+
+      {% if alerts_enabled %}
+      <hr>
+      <form id="alertForm" class="small">
+        <div class="fw-semibold mb-1">Email me when the price drops</div>
+        <div class="muted small mb-2">Double opt-in. One email per part per day, unsubscribe anytime.</div>
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text">{{ symbol }}</span>
+          <input class="form-control" id="alertTarget" type="number" min="1" step="0.01"
+                 aria-label="Target price" value="{% if row.price %}{{ (row.price * 0.95)|round(2) }}{% endif %}" required>
+        </div>
+        <input class="form-control form-control-sm mb-2" id="alertEmail" type="email" placeholder="you@example.com"
+               aria-label="Email address" required>
+        <label class="d-flex gap-2 align-items-start mb-2">
+          <input class="form-check-input mt-1" id="alertConsent" type="checkbox" required>
+          <span class="muted">I agree to receive this price-alert email and understand I can unsubscribe at any time.</span>
+        </label>
+        <button class="btn btn-sm btn-primary w-100" type="submit">Send confirmation email</button>
+        <div id="alertMsg" class="small muted mt-2" aria-live="polite"></div>
+      </form>
+      {% else %}
+      <hr>
+      <div class="small muted">
+        Email alerts are not configured on this deployment yet. Use the local watchlist above;
+        it checks your target price when you open the watchlist page.
+      </div>
+      {% endif %}
 
       <hr>
       <div class="small muted">
@@ -286,7 +316,62 @@
       msg.textContent = location.href;
     }
   });
+  const compareBtn = document.getElementById("compareBtn");
+  const compareLink = document.getElementById("compareLink");
+  const compareKey = "compare_" + CAT;
+  function compareNames(){
+    try { return JSON.parse(localStorage.getItem(compareKey) || "[]"); } catch (e) { return []; }
+  }
+  function paintCompare(){
+    const on = compareNames().includes(NAME);
+    compareBtn.textContent = on ? "✓ In comparison" : "Add to compare";
+    compareBtn.classList.toggle("btn-info", on);
+    compareBtn.classList.toggle("btn-outline-info", !on);
+    compareBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    const names = compareNames();
+    if (names.length) {
+      compareLink.href = "/compare?cat=" + CAT + "&parts=" + encodeURIComponent(JSON.stringify(names));
+      compareLink.classList.remove("d-none");
+    } else {
+      compareLink.classList.add("d-none");
+    }
+  }
+  compareBtn.addEventListener("click", () => {
+    let names = compareNames();
+    if (names.includes(NAME)) names = names.filter(n => n !== NAME);
+    else names.push(NAME);
+    localStorage.setItem(compareKey, JSON.stringify(names));
+    paintCompare();
+    msg.textContent = names.includes(NAME) ? "Added to comparison." : "Removed from comparison.";
+  });
+  paintCompare();
   paint();
+  const alertForm = document.getElementById("alertForm");
+  if (alertForm) {
+    alertForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const alertMsg = document.getElementById("alertMsg");
+      const email = document.getElementById("alertEmail").value.trim();
+      const target = document.getElementById("alertTarget").value;
+      const consent = document.getElementById("alertConsent").checked;
+      alertMsg.textContent = "Sending confirmation...";
+      try {
+        const res = await fetch("/api/alerts", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({email, target, consent, cat: CAT, name: NAME})
+        });
+        const data = await res.json();
+        alertMsg.textContent = data.message || (data.ok ? "Check your inbox to confirm." : "Could not create the alert.");
+        if (data.ok) {
+          document.getElementById("alertEmail").value = "";
+          document.getElementById("alertConsent").checked = false;
+        }
+      } catch (e) {
+        alertMsg.textContent = "Could not reach the server. Try again.";
+      }
+    });
+  }
 })();
 </script>
 {% endblock %}

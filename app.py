@@ -1,6 +1,7 @@
 import csv, gzip, io, os, logging, threading as _threading, time as _time, re as _re
 logger = logging.getLogger("pcparts.app")
 import hashlib
+import secrets
 import unicodedata
 import xml.etree.ElementTree as ET
 from collections import deque
@@ -12,6 +13,7 @@ from flask import Flask, g, render_template, request, jsonify, Response, redirec
 
 from cache import get_data, load_cache, cache_info, get_price_history, is_scraping, REGION_CURRENCY
 from images import find_photo
+import alerts as alert_store
 import deal_store
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
@@ -297,6 +299,7 @@ def inject_region():
             "data_saved_ts": saved_ts,
             "data_age_days": age_days,
             "prices_are_recent": age_days is not None and age_days <= 14,
+            "alerts_enabled": alert_store.enabled(),
             "adsense_client": os.environ.get("ADSENSE_CLIENT", "ca-pub-2012616805883507")}
 
 CATS = {
@@ -406,6 +409,9 @@ def index():
         newest_deal = (fetch_deals("newest") or [None])[0]
     except Exception:
         newest_deal = None
+    if newest_deal:
+        newest_deal = dict(newest_deal)
+        newest_deal["part"] = _match_deal_part(newest_deal, _deal_part_index("us"))
 
     # RAM/storage/PSU best by unit price, among current priced parts only.
     mem = [r for r in (cache.get("memory", []) if cache else [])
@@ -914,6 +920,34 @@ def _deal_model_key(title, price):
     if len(model) < 5:
         return None
     return f"model|{_deal_category(title)}|{model}|{round(float(price), 2)}"
+
+
+def _deal_part_index(region="us"):
+    cache = get_data(region=region) or {}
+    cpu, gpu = {}, {}
+    for row in cache.get("cpus", []) or []:
+        key = cpu_model_key(row.get("name") or "")
+        if key and key not in cpu and row.get("name"):
+            cpu[key] = row
+    for row in cache.get("gpus", []) or []:
+        key = gpu_model_key(row.get("name") or "")
+        if key and key not in gpu and row.get("name"):
+            gpu[key] = row
+    return cpu, gpu
+
+
+def _match_deal_part(deal, index):
+    title = deal.get("title") or ""
+    cpu, gpu = index
+    gpu_key = gpu_model_key(title)
+    if gpu_key and gpu_key in gpu:
+        row = gpu[gpu_key]
+        return {"cat": "gpu", "name": row.get("name"), "slug": part_slug(row.get("name") or ""), "price": row.get("price")}
+    cpu_key = cpu_model_key(title)
+    if cpu_key and cpu_key in cpu:
+        row = cpu[cpu_key]
+        return {"cat": "cpu", "name": row.get("name"), "slug": part_slug(row.get("name") or ""), "price": row.get("price")}
+    return None
 
 
 def _deal_title_key(title, price):
@@ -1526,7 +1560,13 @@ def deals():
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
     deals_age = _time.time() - float(_deals_cache.get("at") or 0)
-    return render_template("deals.html", deals=all_deals[(page - 1) * per_page:page * per_page],
+    part_index = _deal_part_index("us")
+    page_deals = []
+    for deal in all_deals[(page - 1) * per_page:page * per_page]:
+        item = dict(deal)
+        item["part"] = _match_deal_part(deal, part_index)
+        page_deals.append(item)
+    return render_template("deals.html", deals=page_deals,
                            sort=sort, cat=cat, cats=CATS, page=page, pages=pages, total=total,
                            per_page=per_page, deals_updated=_deals_cache.get("at"),
                            deals_loading=bool(_deals_cache.get("loading")),
@@ -1901,7 +1941,7 @@ def _part_history_stats(history):
     }
 
 
-def _part_json_ld(cat, meta, row, variants, alternatives, specs, region, url):
+def _part_json_ld(cat, meta, row, variants, alternatives, specs, region, url, image_url=None):
     name = row.get("name") or "PC part"
     prices = [v.get("price") for v in variants if v.get("price") is not None]
     description = (
@@ -1922,6 +1962,8 @@ def _part_json_ld(cat, meta, row, variants, alternatives, specs, region, url):
     }
     if row.get("brand"):
         product["brand"] = {"@type": "Brand", "name": row["brand"]}
+    if image_url:
+        product["image"] = image_url
     if prices:
         product["offers"] = {
             "@type": "AggregateOffer",
@@ -1998,6 +2040,10 @@ def part_page(cat, slug):
         })
     exact_url = _exact_retailer_url(main)
     exact_label = _retailer_label(main) if exact_url else None
+    image_params = {"q": name, "cat": cat}
+    if exact_url:
+        image_params["link"] = exact_url
+    part_image = request.url_root.rstrip("/") + url_for("api_image", **image_params)
     history = get_price_history(cat, name, region)
     stats = _part_history_stats(history)
     specs = _part_specs(cat, main)
@@ -2033,11 +2079,13 @@ def part_page(cat, slug):
         price_change_pct=price_change,
         eligible=is_eligible(cat, main),
         data_saved_ts=cache.get("_saved_at"),
+        part_image=part_image,
+        og_image=part_image,
         meta_description=meta_description,
         og_title=f"{name} - Price, Specs & Value",
         og_description=meta_description,
         canonical_url=url,
-        json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url),
+        json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url, part_image),
         currency_code=REGION_CURRENCY.get(region, "USD"),
         symbol=symbol,
     )
@@ -2203,15 +2251,33 @@ def search():
                 results[cat] = (meta, rows[:60])
     return render_template("search.html", q=request.args.get("q") or "", results=results, cats=CATS)
 
-@app.route("/sitemap.xml")
-def sitemap():
-    base = request.url_root.rstrip("/")
-    urls = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard", "/guide/best-budget-gaming-pc", "/install", "/methodology", "/sources", "/about", "/contact"]
-    for k in CATS:
-        urls.append("/category/" + k)
-    # Individual part pages are the long-tail SEO surface. Use the US snapshot
-    # so the sitemap is stable regardless of the crawler's region cookie.
+SITEMAP_CHUNK = 40000
+
+
+def _sitemap_base():
+    return request.url_root.rstrip("/")
+
+
+def _sitemap_xml(urls):
+    base = _sitemap_base()
+    body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for url in urls:
+        body.append("  <url><loc>%s%s</loc></url>" % (base, url))
+    body.append("</urlset>")
+    return Response("\n".join(body), mimetype="application/xml")
+
+
+def _core_sitemap_urls():
+    urls = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard",
+            "/guide/best-budget-gaming-pc", "/install", "/methodology", "/sources", "/about", "/contact"]
+    for cat in CATS:
+        urls.append("/category/" + cat)
+    return urls
+
+
+def _part_sitemap_urls():
     cache = get_data(region="us") or {}
+    urls = []
     for cat, meta in CATS.items():
         seen = set()
         for row in cache.get(meta["key"], []) or []:
@@ -2221,11 +2287,42 @@ def sitemap():
             if slug and slug not in seen:
                 seen.add(slug)
                 urls.append(f"/part/{cat}/{slug}")
-    body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for u in urls:
-        body.append("  <url><loc>%s%s</loc></url>" % (base, u))
-    body.append("</urlset>")
+    return urls
+
+
+def _part_sitemap_chunks():
+    urls = _part_sitemap_urls()
+    return [urls[i:i + SITEMAP_CHUNK] for i in range(0, len(urls), SITEMAP_CHUNK)] or [[]]
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    base = _sitemap_base()
+    chunks = _part_sitemap_chunks()
+    body = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    body.append("  <sitemap><loc>%s/sitemap-core.xml</loc></sitemap>" % base)
+    for i in range(1, len(chunks) + 1):
+        body.append("  <sitemap><loc>%s/sitemap-parts-%d.xml</loc></sitemap>" % (base, i))
+    body.append("</sitemapindex>")
     return Response("\n".join(body), mimetype="application/xml")
+
+
+@app.route("/sitemap-core.xml")
+def sitemap_core():
+    return _sitemap_xml(_core_sitemap_urls())
+
+
+@app.route("/sitemap-parts.xml")
+def sitemap_parts():
+    return redirect(url_for("sitemap_parts_chunk", chunk=1), code=302)
+
+
+@app.route("/sitemap-parts-<int:chunk>.xml")
+def sitemap_parts_chunk(chunk):
+    chunks = _part_sitemap_chunks()
+    if chunk < 1 or chunk > len(chunks):
+        abort(404)
+    return _sitemap_xml(chunks[chunk - 1])
 
 
 @app.route("/robots.txt")
@@ -2237,6 +2334,75 @@ def robots():
 @app.route("/guide/best-budget-gaming-pc")
 def guide_budget():
     return render_template("guide_budget.html", cats=CATS)
+
+
+@app.route("/api/alerts", methods=["POST"])
+def api_alerts():
+    retry = _rate_limited("api_alerts", 10)
+    if retry:
+        return _rate_response(retry)
+    if not alert_store.enabled():
+        return jsonify({"ok": False, "message": "Email alerts are not configured on this deployment yet."}), 503
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip()
+    cat = str(data.get("cat") or "")
+    name = str(data.get("name") or "")
+    try:
+        target = float(data.get("target"))
+    except (TypeError, ValueError):
+        target = None
+    if not _re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(email) > 200:
+        return jsonify({"ok": False, "message": "Enter a valid email address."}), 400
+    if data.get("consent") is not True:
+        return jsonify({"ok": False, "message": "Please agree to receive the alert email."}), 400
+    if cat not in CATS or not name or target is None or target <= 0 or target > 100000:
+        return jsonify({"ok": False, "message": "Invalid part or target price."}), 400
+    row = next((r for r in _rows(cat) if r.get("name") == name), None)
+    if not row:
+        return jsonify({"ok": False, "message": "That part is not in the current dataset."}), 404
+    ok, message = alert_store.subscribe(
+        email, cat, name, target, _region(), part_slug(name), request.url_root
+    )
+    if not ok:
+        logger.warning("alert subscribe failed: %s", message)
+        return jsonify({"ok": False, "message": "Could not send the confirmation email. Try again later."}), 502
+    return jsonify({"ok": True, "message": "Check your inbox to confirm the alert."})
+
+
+@app.route("/alerts/confirm")
+def alerts_confirm():
+    token = request.args.get("token", "")
+    record = alert_store.confirm(token) if token else None
+    return render_template("alert_result.html", cats=CATS, ok=bool(record), action="confirm",
+                           part=record.get("name") if record else None), (200 if record else 404)
+
+
+@app.route("/alerts/unsubscribe")
+def alerts_unsubscribe():
+    token = request.args.get("token", "")
+    ok = alert_store.unsubscribe(token) if token else False
+    return render_template("alert_result.html", cats=CATS, ok=ok, action="unsubscribe"), (200 if ok else 404)
+
+
+def _alert_price(cat, name, region):
+    cache = get_data(region=region) or {}
+    rows = cache.get(CATS.get(cat, {}).get("key", ""), []) or []
+    row = next((r for r in rows if r.get("name") == name), None)
+    return row.get("price") if row else None
+
+
+@app.route("/api/alerts/run", methods=["POST"])
+def api_alerts_run():
+    expected = os.environ.get("ALERT_CRON_TOKEN")
+    if not expected:
+        return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
+    token = request.headers.get("X-Alert-Token") or request.form.get("token")
+    if not token or not secrets.compare_digest(token, expected):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    if not alert_store.enabled():
+        return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
+    result = alert_store.run(_alert_price, request.url_root)
+    return jsonify({"ok": True, **result})
 
 
 @app.route("/api/subscribe", methods=["POST"])
