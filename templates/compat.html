@@ -39,6 +39,18 @@ function gpuWatts(score){
   }
   return 450;
 }
+function expectedRam(mb){
+  if (!mb) return null;
+  const socket = String(mb.socket || "").toUpperCase();
+  const name = String(mb.name || "").toUpperCase();
+  if (socket.includes("AM5") || socket.includes("LGA1851")) return "DDR5";
+  if (socket.includes("AM4") || socket.includes("LGA1200")) return "DDR4";
+  if (socket.includes("LGA1700")) {
+    if (name.includes("DDR5") || name.includes(" D5")) return "DDR5";
+    if (name.includes("DDR4") || name.includes(" D4")) return "DDR4";
+  }
+  return null;
+}
 function check(){
   const cpu=find("cpu", document.getElementById("sel_cpu").value);
   const mb=find("motherboard", document.getElementById("sel_mb").value);
@@ -55,9 +67,14 @@ function check(){
     else ok.push("Socket could not be verified: CPU "+(cs||"unknown")+", motherboard "+(ms||"unknown")+". Check manually.");
   }
   if (ram && mb){
+    const expected = expectedRam(mb);
+    if (expected && ram.module_type) {
+      if (ram.module_type === expected) ok.push("RAM type matches the motherboard platform (" + expected + ").");
+      else issues.push("RAM is " + ram.module_type + " but this motherboard platform expects " + expected + ".");
+    } else {
+      ok.push("RAM type: " + (ram.module_type || "?") + ". Check the motherboard memory support.");
+    }
     if (ram.module_type && mb.ram_slots && (mb.max_ram_gb||0) >= (ram.capacity_gb||0)) ok.push("RAM fits motherboard capacity.");
-    // type check: motherboard doesn't store ram type; check module_type present
-    ok.push("RAM type: "+ram.module_type+". Verify motherboard supports "+ram.module_type+".");
   }
   if (psu && (cpu || gpu)){
     let load = 150;

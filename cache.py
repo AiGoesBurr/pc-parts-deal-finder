@@ -10,7 +10,7 @@ CACHE_TTL = 10 * 60  # 10 minutes
 DATA_KEYS = ("cpus","gpus","memory","storage","psu","motherboard","case","cooler","prebuilts","monitor","keyboard","mouse","headphones","network","ups","sound","webcam","speakers","external_storage","router","thermal_paste","surge_protector")
 
 _scrape_lock = threading.Lock()
-_scrape_thread = None
+_scrape_threads = {}
 _fx_state = {"at": 0.0, "rates": None}
 
 
@@ -123,12 +123,27 @@ def _price_map(cache):
     return m
 
 def _load_history(region="us"):
-    try:
-        p = _history_path(region)
-        if os.path.exists(p):
-            return json.load(open(p, encoding="utf-8"))
-    except Exception:
-        pass
+    path = _history_path(region)
+    candidates = []
+    for candidate, is_gz in ((path, False), (path + ".gz", True)):
+        try:
+            if os.path.exists(candidate):
+                candidates.append((os.path.getmtime(candidate), candidate, is_gz))
+        except OSError:
+            continue
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    for _, candidate, is_gz in candidates:
+        try:
+            if is_gz:
+                with gzip.open(candidate, "rt", encoding="utf-8") as handle:
+                    data = json.load(handle)
+            else:
+                with open(candidate, "r", encoding="utf-8") as handle:
+                    data = json.load(handle)
+            if isinstance(data, list):
+                return data
+        except Exception:
+            continue
     return []
 
 def _save_history(h, region="us"):
@@ -255,7 +270,6 @@ def _apply_price_overrides(payload, mp):
 
 
 def _do_scrape(region="us"):
-    global _scrape_thread
     region = _valid_region(region)
     try:
         cache = load_cache(region)
@@ -459,17 +473,16 @@ def _do_scrape(region="us"):
                     if pm:
                         snap["prices"][k] = pm
                 h.append(snap)
-                h = h[-90:]
+                h = h[-30:]
                 _save_history(h, region)
         except Exception:
             pass
         save_cache(payload, region)
     finally:
-        _scrape_thread = None
+        pass
 
 def get_data(force=False, region="us"):
     """Serve stored data; refresh on a schedule (/api/scrape), not on every page view."""
-    global _scrape_thread
     region = _valid_region(region)
     cache = load_cache(region)
     if (not force) and cache and not is_stale(cache):
@@ -477,15 +490,21 @@ def get_data(force=False, region="us"):
     if cache is not None and not force:
         # Stale but usable: show it while the scheduled job refreshes in the background.
         return cache
-    # No cache yet, or an explicit refresh: start a background scrape.
+    # No cache yet, or an explicit refresh: start a background scrape for this
+    # region. Multiple regions can be gathered at once.
     with _scrape_lock:
-        if _scrape_thread is None or not _scrape_thread.is_alive():
-            _scrape_thread = threading.Thread(target=_do_scrape, args=(region,), daemon=True)
-            _scrape_thread.start()
+        thread = _scrape_threads.get(region)
+        if thread is None or not thread.is_alive():
+            thread = threading.Thread(target=_do_scrape, args=(region,), daemon=True)
+            _scrape_threads[region] = thread
+            thread.start()
     return cache
 
-def is_scraping():
-    return _scrape_thread is not None and _scrape_thread.is_alive()
+def is_scraping(region=None):
+    if region:
+        thread = _scrape_threads.get(_valid_region(region))
+        return thread is not None and thread.is_alive()
+    return any(thread.is_alive() for thread in _scrape_threads.values())
 
 def cache_info(cache):
     if not cache:

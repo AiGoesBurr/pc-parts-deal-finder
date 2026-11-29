@@ -147,7 +147,7 @@ function toggleWatch(cat,name,btn){
   else { w.push({cat,name,threshold:null}); btn.textContent="★"; btn.classList.remove("btn-outline-warning"); btn.classList.add("btn-warning"); }
   saveWatchlist(w);
 }
-function goCompare(){ if(selected.size<2) return; window.location.href = "/compare?cat="+CAT; }
+function goCompare(){ if(selected.size<2) return; window.location.href = "/compare?cat="+CAT+"&parts="+encodeURIComponent(JSON.stringify([...selected])); }
 async function showHistory(name){
   name = decodeURIComponent(name);
   document.getElementById("histTitle").textContent = "Price history: "+name;
@@ -245,6 +245,15 @@ function slugify(v){
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80)
     .replace(/-+$/g, "") || "part";
 }
+function timeAgo(value){
+  if (!value) return "";
+  const then = new Date(value).getTime();
+  if (!Number.isFinite(then)) return "";
+  const seconds = Math.max(0, (Date.now() - then) / 1000);
+  if (seconds < 3600) return Math.max(1, Math.round(seconds / 60)) + "m ago";
+  if (seconds < 86400) return Math.round(seconds / 3600) + "h ago";
+  return Math.round(seconds / 86400) + "d ago";
+}
 function buyUrl(name){
   const template = (RETAILERS[0] || {}).url || "https://www.google.com/search?q={q}";
   return template.replace("{q}", encodeURIComponent(name + buySuffix(CAT)));
@@ -332,6 +341,14 @@ function render(){
   // not carry VRAM or length). Empty columns are noise and break mobile layout.
   const slice = allRows;
   const cols = allCols.filter(c => always.has(c) || slice.some(r => r[c] !== null && r[c] !== undefined && r[c] !== ""));
+  const labels = cols.map(c => {
+    if (c === "sel") return "";
+    if (c === "hist") return "History";
+    if (c === "watch") return "Watch";
+    if (c === "buy") return "Where to buy";
+    if (c === "price_change_pct") return "Δ%";
+    return COL_LABELS[c] || c.replace(/_/g," ").replace(/\b\w/g, ch=>ch.toUpperCase());
+  });
   const thead = document.getElementById("thead");
   thead.innerHTML = "<tr>" + cols.map(c=> {
     if (c==="sel") return `<th><input type="checkbox" id="selectAll" aria-label="Select all rows"></th>`;
@@ -381,7 +398,12 @@ function render(){
       const sign = v > 0 ? "+" : "";
       return `<td class="${cls}">${arrow}${sign}${fmt(v)}%</td>`;
     }
-    if (c==="price") return r[c]===null || r[c]===undefined ? `<td class="muted">no price</td>` : `<td>${CURRENCY}${fmt(r[c],2)}</td>`;
+    if (c==="price") {
+      if (r[c]===null || r[c]===undefined) return `<td class="muted">no price</td>`;
+      const seen = r.price_updated ? `<span class="muted" style="font-size:.7rem;display:block">${timeAgo(r.price_updated)}</span>` : "";
+      const source = r.price_source ? ` title="Source: ${esc(r.price_source)}${r.price_updated ? " - last seen " + esc(r.price_updated) : ""}"` : "";
+      return `<td${source}>${CURRENCY}${fmt(r[c],2)}${seen}</td>`;
+    }
     if (c==="value") return `<td>${fmt(r[c],1)}</td>`;
     if (c==="price_per_gb") return `<td>${fmt(r[c],3)}</td>`;
     if (c==="price_per_watt") return `<td>${fmt(r[c],2)}</td>`;
@@ -389,6 +411,9 @@ function render(){
     if (c==="capacity_gb" || c==="max_ram_gb" || c==="wattage") return `<td>${fmt(r[c],0)}</td>`;
     return `<td>${fmt(r[c])}</td>`;
   }).join("") + "</tr>").join("");
+  tbody.querySelectorAll("tr").forEach(tr => {
+    [...tr.children].forEach((td, i) => { td.dataset.label = labels[i] || ""; });
+  });
   document.querySelectorAll(".rowSel").forEach(cb=>{
     cb.onchange = (e) => { toggleSel(decodeURIComponent(cb.dataset.name), cb.checked); updateCompareBtn(); };
   });

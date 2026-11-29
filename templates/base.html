@@ -49,6 +49,8 @@
   .price-flat { color: var(--muted); font-weight: 600; }
   .breadcrumb-item.active { color: var(--muted) !important; }
   .breadcrumb-item + .breadcrumb-item::before { color: var(--muted); }
+  .list-group-item { background: var(--card); color: var(--text); border-color: var(--border); }
+  .list-group-item-action:hover, .list-group-item-action:focus { background: var(--bg-soft); color: var(--text); }
   body.light .table thead th { --bs-table-color: #475569; color: #475569; }
   body.light .price-down { color: #15803d; }
   body.light .price-up { color: #b91c1c; }
@@ -87,6 +89,12 @@
     h1 { font-size: 1.5rem; }
     h2 { font-size: 1.3rem; }
     .nav-search { width: 100%; }
+    #tbl thead { display: none; }
+    #tbl, #tbl tbody, #tbl tr, #tbl td { display: block; width: 100%; }
+    #tbl tr { border: 1px solid var(--border); border-radius: .5rem; margin-bottom: .75rem; padding: .45rem .6rem; background: var(--card); }
+    #tbl td { border: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; padding: .25rem 0; }
+    #tbl td::before { content: attr(data-label); color: var(--muted); font-weight: 600; flex: 0 0 42%; }
+    #tbl td[data-label=""]::before { content: ""; flex: 0 0 0; }
   }
 </style>
 {% if adsense_client %}
@@ -134,6 +142,8 @@
             <li><a class="dropdown-item" href="/install">Install app</a></li>
             <li><a class="dropdown-item" href="/sources">Sources</a></li>
             <li><a class="dropdown-item" href="/methodology">How we rank</a></li>
+            <li><a class="dropdown-item" href="/about">About</a></li>
+            <li><a class="dropdown-item" href="/contact">Contact</a></li>
           </ul>
         </li>
       </ul>
@@ -197,7 +207,7 @@ function setConsent(value){
 {% block scripts %}{% endblock %}
 <footer class="text-center muted small py-3 mt-4">
   <div class="mb-1">Prices are estimates from public benchmark and retailer data. Always confirm the live price at the retailer.</div>
-  <div><a href="/methodology">How we rank</a> &middot; <a href="/sources">Sources</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/sitemap.xml">Sitemap</a></div>
+  <div><a href="/methodology">How we rank</a> &middot; <a href="/sources">Sources</a> &middot; <a href="/about">About</a> &middot; <a href="/contact">Contact</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/sitemap.xml">Sitemap</a></div>
 </footer>
 <div id="cookieBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg-soft);color:var(--text);padding:12px 16px;z-index:9999;border-top:1px solid var(--border);font-size:0.9rem" role="dialog" aria-label="Cookie choices">
   <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">

@@ -1,10 +1,10 @@
 .git
 __pycache__
 *.pyc
-# Keep the committed US snapshot so a fresh container starts with data.
-# Local/generated region caches stay out of the image.
+# Ship committed region snapshots and price history; keep local scratch data out.
 data/*
-!data/cache_us.json.gz
+!data/cache_*.json.gz
+!data/price_history_*.json.gz
 run.log
 run.err
 .env

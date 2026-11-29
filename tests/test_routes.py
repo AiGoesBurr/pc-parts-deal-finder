@@ -7,9 +7,10 @@ import app as app_module
 
 def test_pages():
     c = app.test_client()
-    paths = ["/", "/category/cpu", "/category/gpu", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/privacy", "/savedbuilds", "/buildtemplates"]
+    paths = ["/", "/category/cpu", "/category/gpu", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact"]
     for p in paths:
         assert c.get(p).status_code == 200, p
+    assert c.get("/health").status_code in (200, 503)
 
 def test_api_data():
     c = app.test_client()
@@ -399,3 +400,35 @@ def test_price_history_uses_category_key(monkeypatch):
 def test_part_slug_is_stable():
     assert app_module.part_slug("AMD Ryzen 7 9800X3D") == "amd-ryzen-7-9800x3d"
     assert app_module.part_slug("Intel Arc B580") == "intel-arc-b580"
+
+
+def test_deal_price_parser_skips_savings():
+    assert app_module._parse_price("Save $20 on this $99.99 GPU") == 99.99
+    assert app_module._parse_price("$20 off $99.99 monitor") == 99.99
+    assert app_module._parse_price("Was $129.99, now $99.99") == 99.99
+    assert app_module._parse_price("$99.99 (was $129.99)") == 99.99
+
+
+def test_rate_limiter():
+    app_module._RATE_BUCKETS.clear()
+    with app.test_request_context("/api/data/gpu", headers={"X-Forwarded-For": "203.0.113.9"}):
+        for _ in range(3):
+            assert app_module._rate_limited("unit", 3) == 0
+        assert app_module._rate_limited("unit", 3) > 0
+    app_module._RATE_BUCKETS.clear()
+
+
+def test_history_loads_newest_gzip(monkeypatch, tmp_path):
+    import gzip, json, os
+    plain = tmp_path / "history.json"
+    packed = tmp_path / "history.json.gz"
+    plain.write_text(json.dumps([{"ts": 1, "prices": {}}]), encoding="utf-8")
+    with gzip.open(packed, "wt", encoding="utf-8") as handle:
+        json.dump([{"ts": 1, "prices": {}}, {"ts": 2, "prices": {}}], handle)
+    try:
+        os.utime(plain, (1, 1))
+        os.utime(packed, (2, 2))
+    except OSError:
+        pass
+    monkeypatch.setattr(cache, "_history_path", lambda region="us": str(plain))
+    assert len(cache._load_history("us")) == 2

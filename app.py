@@ -3,13 +3,14 @@ logger = logging.getLogger("pcparts.app")
 import hashlib
 import unicodedata
 import xml.etree.ElementTree as ET
+from collections import deque
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from urllib.parse import urlsplit, quote, urlencode
 from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
 
-from cache import get_data, cache_info, get_price_history, is_scraping, REGION_CURRENCY
+from cache import get_data, load_cache, cache_info, get_price_history, is_scraping, REGION_CURRENCY
 from images import find_photo
 import deal_store
 from ranking import (
@@ -122,6 +123,36 @@ BUY_SUFFIX = {
     "gpu": " graphics card",
 }
 PART_BUILD_CATS = {"cpu", "gpu", "memory", "storage", "psu", "motherboard", "case", "cooler"}
+
+_RATE_LOCK = _threading.Lock()
+_RATE_BUCKETS = {}
+
+
+def _rate_limited(name, limit, window=60):
+    """Small per-client sliding-window limiter for the public JSON APIs."""
+    forwarded = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    client = forwarded or request.remote_addr or "unknown"
+    key = (name, client)
+    now = _time.monotonic()
+    with _RATE_LOCK:
+        bucket = _RATE_BUCKETS.get(key)
+        if bucket is None:
+            bucket = _RATE_BUCKETS[key] = deque()
+        while bucket and now - bucket[0] > window:
+            bucket.popleft()
+        if len(_RATE_BUCKETS) > 5000:
+            stale = [k for k, b in _RATE_BUCKETS.items() if k != key and (not b or now - b[-1] > window)]
+            for k in stale:
+                _RATE_BUCKETS.pop(k, None)
+        if len(bucket) >= limit:
+            retry = max(1, int(window - (now - bucket[0])))
+            return retry
+        bucket.append(now)
+    return 0
+
+
+def _rate_response(retry):
+    return jsonify({"error": "rate limited", "retry_after": retry}), 429, {"Retry-After": str(retry)}
 
 
 
@@ -419,6 +450,9 @@ def _sort_key(v):
 
 @app.route("/api/data/<cat>")
 def api_data(cat):
+    retry = _rate_limited("api_data", 240)
+    if retry:
+        return _rate_response(retry)
     if cat not in CATS:
         return jsonify({"error": "unknown category"}), 404
     rows = _rows(cat)
@@ -679,12 +713,19 @@ def _is_pc_part(title):
     return True
 
 def _parse_price(title):
-    m = _re.search(r"\$\s*([\d,]+(?:\.\d{2})?)", title)
-    if m:
+    """Pick the actual sale price, not a 'save $X' or 'was $Y' figure."""
+    text = title or ""
+    for match in _re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", text):
+        before = text[max(0, match.start() - 30):match.start()].lower()
+        after = text[match.end():match.end() + 14].lower()
+        if _re.search(r"(?:save|saves|was|reg\.?|regular|list|compare|worth|value of)\s*$", before):
+            continue
+        if _re.match(r"\s*(?:off|less|savings)\b", after):
+            continue
         try:
-            return float(m.group(1).replace(",", ""))
+            return float(match.group(1).replace(",", ""))
         except ValueError:
-            return None
+            continue
     return None
 
 DEAL_CAT_RULES = [
@@ -1501,6 +1542,16 @@ def privacy():
 def methodology():
     return render_template("methodology.html", cats=CATS)
 
+
+@app.route("/about")
+def about():
+    return render_template("about.html", cats=CATS)
+
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html", cats=CATS)
+
 @app.route("/ads.txt")
 def ads_txt():
     pub = os.environ.get("ADSENSE_CLIENT", "ca-pub-2012616805883507").replace("ca-pub-", "pub-")
@@ -1780,6 +1831,11 @@ def _part_alternatives(cat, row, rows, limit=6):
         if r.get("name") and r.get("name") != row.get("name")
         and is_eligible(cat, r) and r.get("price") and r.get("value")
     ]
+    quality = {"storage": is_current_storage, "psu": is_current_psu, "memory": is_consumer_memory}.get(cat)
+    if quality:
+        preferred = [r for r in candidates if quality(r)]
+        if len(preferred) >= 3:
+            candidates = preferred
     if not candidates:
         candidates = [
             r for r in rows
@@ -2050,6 +2106,33 @@ def service_worker():
     from flask import send_from_directory
     return send_from_directory(os.path.join(app.root_path, "static"), "sw.js", mimetype="application/javascript")
 
+@app.route("/health")
+def health():
+    """Cheap health check for uptime monitors. Does not start a scrape."""
+    cache = load_cache("us")
+    data_dir = os.path.join(os.path.dirname(__file__), "data")
+    regions = []
+    for region in REGION_CURRENCY:
+        if (os.path.exists(os.path.join(data_dir, f"cache_{region}.json"))
+                or os.path.exists(os.path.join(data_dir, f"cache_{region}.json.gz"))):
+            regions.append(region)
+    saved = cache.get("_saved_at") if cache else None
+    age_hours = (_time.time() - float(saved)) / 3600 if saved else None
+    ok = bool(cache) and age_hours is not None and age_hours <= 7 * 24
+    body = {
+        "status": "ok" if ok else "degraded",
+        "cache": {
+            "available": bool(cache),
+            "saved_at": cache.get("_saved_at_iso") if cache else None,
+            "age_hours": round(age_hours, 1) if age_hours is not None else None,
+            "counts": cache_info(cache)["counts"] if cache else {},
+        },
+        "regions": regions,
+        "scraping": is_scraping(),
+    }
+    return jsonify(body), (200 if ok else 503)
+
+
 @app.route("/api/status")
 def api_status():
     _ensure_deals_loaded()
@@ -2097,6 +2180,9 @@ def api_placeholder():
 
 @app.route("/api/autobuild")
 def api_autobuild():
+    retry = _rate_limited("api_autobuild", 20)
+    if retry:
+        return _rate_response(retry)
     try:
         budget = float(request.args.get("budget", "1000"))
     except ValueError:
@@ -2120,7 +2206,7 @@ def search():
 @app.route("/sitemap.xml")
 def sitemap():
     base = request.url_root.rstrip("/")
-    urls = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard", "/guide/best-budget-gaming-pc", "/install", "/methodology", "/sources"]
+    urls = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard", "/guide/best-budget-gaming-pc", "/install", "/methodology", "/sources", "/about", "/contact"]
     for k in CATS:
         urls.append("/category/" + k)
     # Individual part pages are the long-tail SEO surface. Use the US snapshot

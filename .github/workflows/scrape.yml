@@ -11,6 +11,11 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Major retail markets. Add or remove codes in cache.REGION_CURRENCY.
+      # Each region is committed as a gzipped snapshot so a fresh deploy has data.
+      REGIONS: us,uk,ca,au,de
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,7 +35,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f data/cache_us.json.gz datasets/cpu_cores.json
+          git add -f data/cache_*.json.gz data/price_history_*.json.gz datasets/cpu_cores.json
           if git diff --cached --quiet; then
             echo "No data changes"
           else
@@ -41,12 +46,15 @@ jobs:
       - name: Trigger live scrape
         env:
           SCRAPE_TOKEN: ${{ secrets.SCRAPE_TOKEN }}
+          REGIONS: us,uk,ca,au,de
         run: |
           if [ -z "$SCRAPE_TOKEN" ]; then
             echo "SCRAPE_TOKEN not set; skipping"
             exit 0
           fi
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
-            -X POST -H "X-Scrape-Token: $SCRAPE_TOKEN" \
-            https://pc-parts-an-deals.onrender.com/api/scrape)
-          echo "HTTP status: $HTTP_CODE"
+          for region in ${REGIONS//,/ }; do
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
+              -X POST -H "X-Scrape-Token: $SCRAPE_TOKEN" \
+              "https://pc-parts-an-deals.onrender.com/api/scrape?region=$region")
+            echo "$region HTTP status: $HTTP_CODE"
+          done

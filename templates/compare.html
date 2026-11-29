@@ -5,15 +5,31 @@
   <h1 class="h2">Compare: {{ meta.title }}</h1>
   <a class="btn btn-sm btn-primary" href="/category/{{ cat }}">Back to list</a>
 </div>
-<p class="muted small">Selected items are stored per category. Go back to the list to change selection.</p>
+<p class="muted small">Search below or tick parts in the category list. Selections stay in this browser and in the URL.</p>
+
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+    <div>
+      <h2 class="h6 mb-0">Add parts</h2>
+      <div class="muted small">Pick up to 6 {{ meta.title|lower }} to compare.</div>
+    </div>
+    <button class="btn btn-sm btn-outline-danger" id="clearAll" type="button">Clear selection</button>
+  </div>
+  <label class="form-label small" for="partSearch">Search {{ meta.title }}</label>
+  <input id="partSearch" class="form-control form-control-sm" type="search" placeholder="Type a name or model...">
+  <div id="searchMsg" class="small muted mt-2" aria-live="polite"></div>
+  <div id="searchResults" class="list-group mt-2"></div>
+  <div id="selectedChips" class="d-flex flex-wrap gap-2 mt-2"></div>
+</div>
+
 <div id="msg" class="muted" aria-live="polite"></div>
 <div class="card p-3 mb-3" id="emptyHelp">
   <h2 class="h6">Nothing selected yet</h2>
-  <p class="small mb-2">Open the category list, tick at least two parts, then press Compare.</p>
+  <p class="small mb-2">Add at least two parts above, or select them from the category table and press Compare.</p>
   <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-sm btn-primary" href="/category/{{ cat }}">Choose {{ meta.title }}</a>
-    <a class="btn btn-sm btn-outline-light" href="/category/cpu?sort=value&order=desc">See best value CPUs</a>
-    <a class="btn btn-sm btn-outline-light" href="/category/gpu?sort=value&order=desc">See best value GPUs</a>
+    <a class="btn btn-sm btn-primary" href="/category/{{ cat }}">Browse {{ meta.title }}</a>
+    <a class="btn btn-sm btn-outline-light" href="/category/cpu?sort=value&order=desc">Best value CPUs</a>
+    <a class="btn btn-sm btn-outline-light" href="/category/gpu?sort=value&order=desc">Best value GPUs</a>
   </div>
 </div>
 <div class="table-responsive">
@@ -28,11 +44,31 @@
 const CAT = "{{ cat }}";
 const REGION = "{{ region }}";
 const SEL_KEY = "compare_"+CAT;
+const MAX_PARTS = 6;
 function normalizeSelectionName(n){
   if (typeof n !== "string" || !/%[0-9A-Fa-f]{2}/.test(n)) return n;
   try { return decodeURIComponent(n); } catch (e) { return n; }
 }
-const selected = new Set(JSON.parse(localStorage.getItem(SEL_KEY) || "[]").map(normalizeSelectionName));
+const selected = new Set();
+function readInitialSelection(){
+  try {
+    JSON.parse(localStorage.getItem(SEL_KEY) || "[]").map(normalizeSelectionName).forEach(n => selected.add(n));
+  } catch (e) {}
+  const raw = new URLSearchParams(location.search).get("parts");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) parsed.forEach(n => selected.add(n));
+    } catch (e) {}
+  }
+}
+function saveSelection(){
+  localStorage.setItem(SEL_KEY, JSON.stringify([...selected]));
+  const url = new URL(location.href);
+  if (selected.size) url.searchParams.set("parts", JSON.stringify([...selected]));
+  else url.searchParams.delete("parts");
+  history.replaceState(null, "", url);
+}
 const FIELDS = {
   cpu: ["name","brand","cores","threads","mark","rank","price","value"],
   gpu: ["name","brand","score","price","value"],
@@ -49,28 +85,107 @@ const FIELDS = {
   headphones: ["name","brand","form_factor","is_wireless","price","value"],
 };
 function esc(s){ if(s===null||s===undefined) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-function fmt(v){ if(v===null||v===undefined) return ""; if(typeof v==="object") return (v.default ?? v.max ?? JSON.stringify(v)); if(typeof v==="number") return Math.round(v*100)/100; return esc(v); }
+function fmt(v){ if(v===null||v===undefined) return ""; if(typeof v==="object") return esc(v.default ?? v.max ?? JSON.stringify(v)); if(typeof v==="number") return v.toLocaleString(undefined,{maximumFractionDigits:2}); return esc(v); }
+function money(v){ if(v===null||v===undefined) return ""; return CURRENCY + Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function renderChips(){
+  const box = document.getElementById("selectedChips");
+  box.innerHTML = [...selected].map(n =>
+    `<span class="badge text-bg-secondary d-inline-flex align-items-center gap-2">${esc(n)}<button type="button" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="Remove ${esc(n)}" data-name="${encodeURIComponent(n)}"></button></span>`
+  ).join("");
+  box.querySelectorAll("button[data-name]").forEach(btn => {
+    btn.onclick = () => { selected.delete(decodeURIComponent(btn.dataset.name)); saveSelection(); renderAll(); };
+  });
+}
+function addPart(name){
+  if (selected.size >= MAX_PARTS) { document.getElementById("searchMsg").textContent = "Remove one before adding another (max 6)."; return; }
+  selected.add(name);
+  saveSelection();
+  document.getElementById("searchMsg").textContent = "Added " + name + ".";
+  renderAll();
+}
+let searchSeq = 0;
+async function searchParts(){
+  const input = document.getElementById("partSearch");
+  const q = input.value.trim();
+  const msg = document.getElementById("searchMsg");
+  const seq = ++searchSeq;
+  const params = new URLSearchParams();
+  params.set("limit", q ? "20" : "12");
+  params.set("region", REGION);
+  params.set("sort", "value");
+  params.set("order", "desc");
+  if (q) params.set("q", q); else params.set("eligible", "1");
+  let rows = [];
+  try {
+    const res = await fetch("/api/data/" + CAT + "?" + params.toString());
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    rows = (await res.json()).rows || [];
+  } catch (e) {
+    if (seq === searchSeq) msg.textContent = "Could not load suggestions. Type a name and try again.";
+    return;
+  }
+  if (seq !== searchSeq) return;
+  const available = rows.filter(r => !selected.has(r.name));
+  const box = document.getElementById("searchResults");
+  if (!available.length) {
+    box.innerHTML = "";
+    msg.textContent = q ? "No matching parts. Try a shorter name." : "Start typing to search all parts.";
+    return;
+  }
+  msg.textContent = q ? available.length + " match(es) - click to add." : "Top current picks - select one.";
+  box.innerHTML = available.map(r =>
+    `<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" data-name="${encodeURIComponent(r.name)}">
+      <span><strong>${esc(r.name)}</strong> <span class="muted small">${esc(r.brand || "")}</span></span>
+      <span class="small">${money(r.price)} <span class="muted">Add +</span></span>
+    </button>`
+  ).join("");
+  box.querySelectorAll("button[data-name]").forEach(btn => {
+    btn.onclick = () => addPart(decodeURIComponent(btn.dataset.name));
+  });
+}
 async function load(){
-  if (selected.size < 2){ document.getElementById("msg").textContent = "Select at least 2 items on the category page."; return; }
-  const help = document.getElementById("emptyHelp"); if (help) help.style.display = "none";
+  const msg = document.getElementById("msg");
+  const help = document.getElementById("emptyHelp");
+  if (selected.size < 2) {
+    if (help) help.style.display = "";
+    document.getElementById("chead").innerHTML = "";
+    document.getElementById("cbody").innerHTML = "";
+    msg.textContent = selected.size === 1 ? "Add one more part to compare." : "";
+    return;
+  }
+  if (help) help.style.display = "none";
   let j;
   try {
     const res = await fetch("/api/data/"+CAT+"?limit=100000&region="+encodeURIComponent(REGION));
     if (!res.ok) throw new Error("HTTP " + res.status);
     j = await res.json();
   } catch (e) {
-    document.getElementById("msg").textContent = "Could not load the selected parts. Refresh and try again.";
+    msg.textContent = "Could not load the selected parts. Refresh and try again.";
     return;
   }
   const items = (j.rows || []).filter(r => selected.has(r.name));
-  if (items.length < 2){ document.getElementById("msg").textContent = "Selected items not found."; return; }
-  const skip = ["source","source_url","prev_price","price_change_pct","category","link","percent","model"];
+  if (items.length < 2) { msg.textContent = "Selected items not found in this category."; return; }
+  msg.textContent = "";
+  const skip = ["source","source_url","prev_price","price_change_pct","category","link","percent","model","slug","buy_url","buy_label","price_updated","price_source","_spec","rating","promo"];
   const fields = FIELDS[CAT] || Object.keys(items[0]).filter(k => !skip.includes(k));
   const thead = document.getElementById("chead");
   thead.innerHTML = "<tr><th>Field</th>" + items.map(it=>`<th>${it.slug ? `<a href="/part/${CAT}/${it.slug}">${esc(it.name)}</a>` : esc(it.name)}</th>`).join("") + "</tr>";
   const tbody = document.getElementById("cbody");
   tbody.innerHTML = fields.map(f => "<tr><td class='fw-semibold'>"+f.replace(/_/g," ")+"</td>" + items.map(it=>`<td>${fmt(it[f])}</td>`).join("") + "</tr>").join("");
 }
-load();
+function renderAll(){ renderChips(); searchParts(); load(); }
+document.getElementById("partSearch").addEventListener("input", () => {
+  clearTimeout(window._compareSearch);
+  window._compareSearch = setTimeout(searchParts, 250);
+});
+document.getElementById("clearAll").addEventListener("click", () => {
+  selected.clear();
+  saveSelection();
+  document.getElementById("searchMsg").textContent = "";
+  renderAll();
+});
+readInitialSelection();
+saveSelection();
+renderAll();
 </script>
 {% endblock %}

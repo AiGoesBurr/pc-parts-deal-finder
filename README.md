@@ -34,10 +34,16 @@ python app.py
 Then open http://127.0.0.1:5000.
 
 On first run the app scrapes all sources (may take a few minutes) and caches the
-result. The scheduler and the GitHub Actions workflow keep the US snapshot up to
-date. Other regions are collected on demand when a visitor selects them; until a
-snapshot exists, the page says so rather than showing US prices in another
-currency.
+result. The GitHub Actions workflow refreshes the configured `REGIONS` (default
+`us,uk,ca,au,de`) and commits gzipped part snapshots plus a compact gzipped price
+history. A fresh deploy therefore starts with data instead of scraping on the
+first visitor. Regions without a committed snapshot are labelled in the selector
+and are gathered on demand; the page says so rather than showing US prices in
+another currency.
+
+The price history file keeps 30 daily snapshots and is loaded from either
+`price_history_{region}.json` or the committed `.json.gz` snapshot, whichever is
+newer.
 
 The manual refresh button is disabled by default. To show it on a private
 instance, set `ENABLE_REFRESH=1`. `/refresh` and `/api/scrape` also require
@@ -178,7 +184,13 @@ Front-page picks use quality floors:
 - Category tables with search, brand, price, category-specific filters, sorting,
   pagination and CSV export. Imported Newegg rows link to the exact product page;
   rows without a stored product URL fall back to retailer search links.
-- Price history charts where at least two snapshots exist.
+- Server-rendered part detail pages at `/part/<category>/<slug>` with specs,
+  benchmark/value data, per-row source timestamps, price history, lowest recorded
+  price, variants, alternatives, retailer links, add-to-build, watchlist actions
+  and Product/BreadcrumbList/ItemList JSON-LD. Short `/part/<slug>` links redirect
+  to the canonical URL and the sitemap includes eligible part pages.
+- Price history charts where at least two snapshots exist, backed by committed
+  history snapshots and 30-day history retention.
 - Deal feed (Slickdeals, TechBargains, DealNews, Ben's Bargains,
   r/buildapcsales, Newegg Shell Shocker and Micro Center Top Deals) filtered to
   PC parts, deduplicated, with merchant names, sale/original prices, discount
@@ -189,8 +201,13 @@ Front-page picks use quality floors:
 - Per-source deal health on `/sources`, including item counts, last successful
   fetch and the last error, so a blocked or broken source is visible instead of
   silently disappearing.
-- Build calculator with auto-suggest, budget auto-build, compatibility checks and
-  shareable URLs.
+- Build calculator with auto-suggest, budget auto-build, RAM-generation and PSU
+  compatibility checks, and selections persisted in the URL.
+- Compare page with an inline search picker, URL-persisted selections, part-page
+  links and a mobile card layout for category tables.
+- `/health` endpoint plus a scheduled health-check workflow for cache freshness
+  and scrape availability.
+- Rate limits on `/api/data` and `/api/autobuild`.
 - Saved builds, local watchlist, compare selections and theme choice stored in
   browser local storage.
 - No account required.
@@ -201,9 +218,8 @@ Front-page picks use quality floors:
 ## What is intentionally not promised
 
 - Prices are estimates from public sources, not live retailer inventory.
-- There is no email newsletter or email price-alert service yet. The watchlist
-  checks target prices when you open the watchlist page.
-- Advertising is loaded only after consent. A Google-certified CMP is still
-  recommended for EEA/UK traffic before running ads there.
-- Individual part detail pages are not implemented yet. Category links deep-link
-  to a filtered category view.
+- Email alerts are not implemented; the watchlist is local and clearly labelled.
+- Price history is limited to the most recent 30 daily snapshots and depends on
+  the scheduled scrape running successfully.
+- The simple cookie banner is not a certified CMP for EEA/UK ad traffic.
+- Retailer prices are estimates; use the retailer link for the live price.

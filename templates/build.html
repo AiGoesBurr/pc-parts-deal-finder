@@ -76,8 +76,8 @@ async function renderForm(){
       </select>`;
     container.appendChild(col);
   });
-  updateTotal();
   const params = new URLSearchParams(location.search);
+  updateTotal();
   const load = params.get("load");
   if (load) loadBuildByName(load);
   const budgetParam = params.get("budget");
@@ -118,12 +118,33 @@ function updateTotal(){
   }
   document.getElementById("total").textContent = total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById("breakdown").innerHTML = bd.join("<br>");
+  try {
+    const url = new URL(location.href);
+    for (const cat of CAT_ORDER) {
+      const sel = document.getElementById("sel_"+cat);
+      if (sel && sel.value) url.searchParams.set(cat, sel.value);
+      else url.searchParams.delete(cat);
+    }
+    history.replaceState(null, "", url);
+  } catch (e) {}
   checkCompat();
 }
 function normSocket(s){
   if (!s) return null;
   s = String(s).replace(/^Socket\s+/i, "").trim();
   return /^\d{4}/.test(s) ? "LGA" + s : s;
+}
+function expectedRam(mb){
+  if (!mb) return null;
+  const socket = String(mb.socket || "").toUpperCase();
+  const name = String(mb.name || "").toUpperCase();
+  if (socket.includes("AM5") || socket.includes("LGA1851")) return "DDR5";
+  if (socket.includes("AM4") || socket.includes("LGA1200")) return "DDR4";
+  if (socket.includes("LGA1700")) {
+    if (name.includes("DDR5") || name.includes(" D5")) return "DDR5";
+    if (name.includes("DDR4") || name.includes(" D4")) return "DDR4";
+  }
+  return null;
 }
 function gpuWatts(score){
   const s = score || 0;
@@ -146,7 +167,13 @@ async function checkCompat(){
     else if (cs && ms) issues.push("CPU socket ("+cs+") does not match motherboard ("+ms+").");
   }
   if (ram && mb){
-    ok.push("RAM type: "+(ram.module_type||"?")+". Ensure motherboard supports it.");
+    const expected = expectedRam(mb);
+    if (expected && ram.module_type) {
+      if (ram.module_type === expected) ok.push("RAM type matches the motherboard platform (" + expected + ").");
+      else issues.push("RAM is " + ram.module_type + " but this motherboard platform expects " + expected + ".");
+    } else {
+      ok.push("RAM type: " + (ram.module_type || "?") + ". Check the motherboard memory support.");
+    }
     if (mb.max_ram_gb && ram.capacity_gb && mb.max_ram_gb >= ram.capacity_gb) ok.push("RAM fits motherboard max capacity.");
     else if (mb.max_ram_gb && ram.capacity_gb) issues.push("RAM capacity exceeds motherboard max.");
   }
@@ -156,6 +183,12 @@ async function checkCompat(){
     if (gpu) load += gpuWatts(gpu.score);
     if (psu.wattage && psu.wattage >= load) ok.push("PSU "+psu.wattage+"W covers est. load "+load+"W. Leave headroom for transient spikes.");
     else if (psu.wattage) issues.push("PSU "+psu.wattage+"W may be insufficient for est. load "+load+"W.");
+  }
+  if (gpu && document.getElementById("sel_case")?.value) {
+    ok.push("Case and GPU selected. This dataset has no GPU clearance field; verify the case length limit manually.");
+  }
+  if (document.getElementById("sel_case")?.value && document.getElementById("sel_cooler")?.value) {
+    ok.push("Case and cooler selected. Verify cooler height/radiator clearance against the case specs.");
   }
   let html = "";
   if (issues.length) html += "<div class='text-danger'><ul>"+issues.map(i=>"<li>"+esc(i)+"</li>").join("")+"</ul></div>";

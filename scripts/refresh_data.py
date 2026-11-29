@@ -1,8 +1,11 @@
-"""Refresh the US parts cache and write a gzipped snapshot for GitHub Actions.
+"""Refresh parts caches and write gzipped snapshots for GitHub Actions.
 
 Run locally or from CI:
     python scripts/refresh_data.py
+    REGIONS=us,uk,ca python scripts/refresh_data.py
+    python scripts/refresh_data.py --region uk --region de
 """
+import argparse
 import gzip
 import json
 import os
@@ -24,14 +27,31 @@ def _gzip(src):
     return dst
 
 
-def main():
-    cache._do_scrape("us")
-    src = cache._cache_path("us")
-    out = _gzip(src)
-    print("wrote", out)
+def _regions(args):
+    if args.region:
+        regions = args.region
+    else:
+        regions = [r.strip() for r in os.environ.get("REGIONS", "us").split(",") if r.strip()]
+    seen = []
+    for region in regions:
+        if region in cache.REGION_CURRENCY and region not in seen:
+            seen.append(region)
+    return seen or ["us"]
 
-    # Refresh the bundled TechPowerUp CPU core snapshot. If TechPowerUp is
-    # blocked from CI, keep the existing snapshot rather than failing.
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--region", action="append",
+                        help="Region code to refresh (repeatable). Defaults to REGIONS or us.")
+    args = parser.parse_args()
+
+    for region in _regions(args):
+        cache._do_scrape(region)
+        print("wrote", _gzip(cache._cache_path(region)))
+        print("wrote", _gzip(cache._history_path(region)))
+
+    # Refresh the bundled TechPowerUp CPU core snapshot once per run. If the
+    # source is blocked from CI, keep the existing snapshot rather than failing.
     try:
         from scrapers.techpowerup import scrape_cpu_cores
         data = scrape_cpu_cores()
