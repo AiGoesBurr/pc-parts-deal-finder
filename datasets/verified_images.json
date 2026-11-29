@@ -6,10 +6,22 @@
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/19-113-793"
     },
+    "asrock challenger cl-750g": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C8E6D2611210VQMUXC5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIC8E6MB45286",
+      "alias_of": "asrock challenger cl-750g 750w 80 plus gold certified non-modular power supply, atx3.1 & pcie5.1 ready with dual color 12v-2x6 cable, 5 years warranty"
+    },
     "asrock challenger cl-750g 750w 80 plus gold certified non-modular power supply, atx3.1 & pcie5.1 ready with dual color 12v-2x6 cable, 5 years warranty": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C8E6D2611210VQMUXC5.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIC8E6MB45286"
+    },
+    "asrock challenger cl-850g": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C0JYD2609230PVSU9C9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/9SIC0JYM752717",
+      "alias_of": "asrock challenger cl-850g 850w 80 plus gold certified non-modular power supply, atx3.1 & pcie5.1 ready with dual color 12v-2x6 cable, 5 years warranty"
     },
     "asrock challenger cl-850g 850w 80 plus gold certified non-modular power supply, atx3.1 & pcie5.1 ready with dual color 12v-2x6 cable, 5 years warranty": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C0JYD2609230PVSU9C9.jpg",
@@ -35,6 +47,24 @@
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-022-01.png",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/17-955-022"
+    },
+    "asrock pro-650g": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-024-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-024",
+      "alias_of": "asrock pro series pro-650g 650 w atx 3.1 compatible 80 plus gold certified power supply"
+    },
+    "asrock pro-750g": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-023-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-023",
+      "alias_of": "asrock pro series pro-750g 750 w atx 3.1 compatible 80 plus gold certified power supply"
+    },
+    "asrock pro-850g": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-022-01.png",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/17-955-022",
+      "alias_of": "asrock pro series pro-850g 850 w atx 3.1 compatible 80 plus gold certified power supply"
     },
     "corsair rm850x": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-333-04.png",
@@ -135,6 +165,12 @@
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-132-05.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/20-985-283"
+    },
+    "teamgroup t-force g50 evo": {
+      "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-406-06.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/20-985-406",
+      "alias_of": "team group t-force g50 evo m.2 2280 4tb pcie gen4.0 x4 with nvme internal ssd (tm8fgq004t0c129)"
     },
     "v-color manta xsky rgb 32 gb": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMCMS2507240G8VR7D3.jpg",
