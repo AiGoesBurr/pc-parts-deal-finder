@@ -644,7 +644,35 @@ PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core u
 
 _deals_cache = {"at": 0.0, "data": [], "loading": False, "sources": {}, "loaded": False}
 _deals_lock = _threading.Lock()
-SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "nitro", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "tablet", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
+SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "potty", "pull-up", "pull-ups", "pull ups", "training pants", "diaper", "diapers", "wipes", "pampers", "huggies", "easy ups", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "nitro", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "tablet", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
+
+POWER_TOOL_ROUTER_RE = _re.compile(
+    r"\b(?:milwaukee|dewalt|de\s*walt|makita|ryobi|bosch|ridgid|"
+    r"porter[- ]cable|metabo|hilti|festool|kobalt|craftsman|skil|worx|"
+    r"m18|m12|cordless|brushless|18v|20v|12v|router\s+bit|router\s+table|"
+    r"plunge\s+router|trim\s+router|wood\s*router|woodworking)\b",
+    _re.I,
+)
+
+
+def _is_power_tool_router(title):
+    """True for a woodworking/power-tool router, not a network router."""
+    if not _re.search(r"\brouter\b", title or "", _re.I):
+        return False
+    return bool(POWER_TOOL_ROUTER_RE.search(title or ""))
+
+
+KNOWN_NON_PC_DEAL_RE = _re.compile(
+    r"\b(?:potty|pull[ -]?ups?|training\s+pants|diapers?|wipes|pampers|"
+    r"huggies|easy\s+ups|baby|infant|toddler|nursery|stroller)\b",
+    _re.I,
+)
+
+
+def _is_known_non_pc_deal(title):
+    """Obvious grocery/baby/power-tool items that must never enter Deals."""
+    return bool(_is_power_tool_router(title) or KNOWN_NON_PC_DEAL_RE.search(title or ""))
+
 
 def _has_negative_keyword(low):
     """Match negative keywords on word boundaries.
@@ -701,8 +729,8 @@ def _keyword_in_text(keyword, text):
 
 def _is_pc_part(title):
     low = title.lower()
-    if (_has_negative_keyword(low) or VR_DEAL_RE.search(low)
-            or NON_PC_PRODUCT_RE.search(low)):
+    if (_is_power_tool_router(title) or _has_negative_keyword(low)
+            or VR_DEAL_RE.search(low) or NON_PC_PRODUCT_RE.search(low)):
         return False
     if _reddit_tag(title):
         return True
@@ -780,6 +808,8 @@ def _deal_category(title):
     tag_cat = _reddit_tag(title)
     if tag_cat:
         return tag_cat
+    if _is_known_non_pc_deal(title):
+        return "other"
     low = (title or "").lower()
     for cat, kws in DEAL_CAT_RULES:
         if any(_keyword_in_text(k, low) for k in kws):
@@ -888,6 +918,8 @@ def _is_strong_pc_deal(title):
     Slickdeals queries are already PC-specific; broad feeds need a real
     component keyword and a guard against lookalikes such as GTX motor oil.
     """
+    if _is_power_tool_router(title):
+        return False
     if STRONG_PC_EXCLUDE_RE.search(title or ""):
         return False
     return bool(_reddit_tag(title) or STRONG_PC_RE.search(title or ""))
@@ -1053,6 +1085,8 @@ def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
     if not title or not link:
         return
     if not (link.startswith("http://") or link.startswith("https://")):
+        return
+    if _is_known_non_pc_deal(title):
         return
     if _is_used_deal(title, desc):
         return
@@ -1382,6 +1416,8 @@ def _ensure_deals_loaded():
         for deal in stored:
             if not isinstance(deal, dict) or not deal.get("title") or not deal.get("link"):
                 continue
+            if _is_known_non_pc_deal(deal.get("title")):
+                continue
             deal.setdefault("discount_pct", _deal_discount(deal))
             deals.append(deal)
         try:
@@ -1520,7 +1556,7 @@ def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
             if not _deals_cache.get("loading"):
                 _deals_cache["loading"] = True
                 _threading.Thread(target=_refresh_deals, daemon=True).start()
-    deals = list(_deals_cache["data"])
+    deals = [d for d in _deals_cache["data"] if not _is_known_non_pc_deal(d.get("title"))]
 
     def when(d):
         return _as_datetime(d.get("pubDate")) or datetime.min.replace(tzinfo=timezone.utc)

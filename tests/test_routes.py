@@ -93,6 +93,41 @@ def test_deal_classifier_and_dedupe():
     assert app_module._deal_model_key("Radeon RX 9070", 599.99) is None
 
 
+def test_power_tool_router_is_not_a_pc_router():
+    title = ("Milwaukee M18 FUEL 18V Lithium-Ion Cordless Brushless 1/2 in. "
+             "Router w/ 8.0Ah FORGE Battery $349")
+    assert not app_module._is_pc_part(title)
+    assert app_module._deal_category(title) == "other"
+    assert app_module._is_known_non_pc_deal(title)
+    assert not app_module._is_strong_pc_deal(title)
+    assert app_module._is_pc_part("TP-Link Archer AX55 WiFi 6 Router")
+    assert app_module._deal_category("TP-Link Archer AX55 WiFi 6 Router") == "router"
+
+
+def test_baby_potty_deal_is_not_a_ups():
+    title = ("[SnS, AC] $19.05 or $14.28 | Pull-Ups Boys/Girls Potty "
+             "Training Pants at Amazon")
+    assert not app_module._is_pc_part(title)
+    assert app_module._deal_category(title) == "other"
+    assert app_module._is_known_non_pc_deal(title)
+    assert app_module._is_pc_part("APC UPS 1500VA Battery Backup")
+    assert app_module._deal_category("APC UPS 1500VA Battery Backup") == "ups"
+
+
+def test_cached_junk_deals_are_hidden(monkeypatch):
+    import time
+    good = {"title": "TP-Link Archer AX55 WiFi 6 Router", "link": "https://example.com/router",
+            "cat": "router", "merchant": "Amazon", "source": "Slickdeals", "desc": ""}
+    bad = {"title": "[SnS, AC] Pull-Ups Potty Training Pants", "link": "https://example.com/pullups",
+           "cat": "ups", "merchant": "Amazon", "source": "Slickdeals", "desc": ""}
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": time.time(), "data": [bad, good], "loading": False,
+        "sources": {}, "loaded": True,
+    })
+    result = app_module.fetch_deals()
+    assert [d["title"] for d in result] == ["TP-Link Archer AX55 WiFi 6 Router"]
+
+
 def test_deals_render_source_label(monkeypatch):
     import time
     deal = {
