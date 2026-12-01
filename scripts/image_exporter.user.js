@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         PC Parts Image Collector
 // @namespace    https://pc-parts-an-deals.onrender.com/
-// @version      4.0
+// @version      4.1
 // @description  One-click collection of product image URLs from one page or every listing page, plus a cross-page queue.
 // @match        https://*/*
+// @updateURL    https://raw.githubusercontent.com/AiGoesBurr/pc-parts-deal-finder/main/scripts/image_exporter.user.js
+// @downloadURL  https://raw.githubusercontent.com/AiGoesBurr/pc-parts-deal-finder/main/scripts/image_exporter.user.js
 // @run-at       document-idle
-// @grant        GM_setClipboard
+// @grant        none
 // @noframes
 // ==/UserScript==
 
@@ -171,7 +173,7 @@
     const low = String(url || "").toLowerCase();
     if (!/^https?:\/\//.test(low)) return true;
     if (/\.svg(?:[?#]|$)/.test(low)) return true;
-    if (/brandimage|brand-image|brandlogo|brand-logo|webresource|themes\//.test(low)) return true;
+    if (/brandimage|brand-image|brandlogo|brand-logo|webresource|themes\/|promotions?\.|doorbuster|marketing|sale-banner/.test(low)) return true;
     if (/(?:sprite|logo|favicon|icon|badge|pixel|spacer|placeholder|avatar|banner|tracking|transparent)/.test(low)
         && !/(?:productimage|product-image|images\/I\/|media-amazon)/.test(low)) {
       return true;
@@ -200,8 +202,9 @@
     return best;
   }
 
-  function imageCandidates(img) {
+  function imageCandidates(img, minSide) {
     if (!img) return [];
+    minSide = minSide || 160;
     const urls = [];
     const push = value => {
       const url = absoluteUrl(value);
@@ -230,7 +233,7 @@
     }
     const width = img.naturalWidth || parseInt(img.getAttribute("width") || "0", 10) || 0;
     const height = img.naturalHeight || parseInt(img.getAttribute("height") || "0", 10) || 0;
-    if ((width && width < 160) || (height && height < 160)) return [];
+    if ((width && width < minSide) || (height && height < minSide)) return [];
     return urls;
   }
 
@@ -457,7 +460,7 @@
       const width = img.naturalWidth || parseInt(img.getAttribute("width") || "0", 10) || 0;
       const height = img.naturalHeight || parseInt(img.getAttribute("height") || "0", 10) || 0;
       if ((width && width < 100) || (height && height < 100)) return;
-      const candidates = imageCandidates(img);
+      const candidates = imageCandidates(img, 80);
       const area = (width || 300) * (height || 300);
       for (const url of candidates) {
         if (isBadImage(url)) continue;
@@ -594,14 +597,15 @@
     try {
       const parsed = new URL(url, location.href);
       parsed.hash = "";
-      ["page", "pageNumber", "currentPage", "offset", "start"].forEach(key => {
+      ["page", "pageNumber", "currentPage", "offset", "start", "cp", "_pgn"].forEach(key => {
         parsed.searchParams.delete(key);
       });
       const params = Array.from(parsed.searchParams.entries())
         .sort((a, b) => a[0].localeCompare(b[0]))
         .map(([key, value]) => `${key}=${value}`)
         .join("&");
-      return `${parsed.hostname.replace(/^www\./i, "")}${parsed.pathname}${params ? "?" + params : ""}`.toLowerCase();
+      const path = parsed.pathname.replace(/\/page[-/]\d+(?=\/|$)/i, "");
+      return `${parsed.hostname.replace(/^www\./i, "")}${path}${params ? "?" + params : ""}`.toLowerCase();
     } catch (e) {
       return String(url || "").toLowerCase();
     }
@@ -610,12 +614,12 @@
   function currentPageNumber() {
     try {
       const url = new URL(location.href);
-      for (const key of ["page", "pageNumber", "currentPage"]) {
+      for (const key of ["page", "pageNumber", "currentPage", "cp", "_pgn"]) {
         if (!url.searchParams.has(key)) continue;
         const value = parseInt(url.searchParams.get(key), 10);
         if (value > 0) return { kind: "query", key, value };
       }
-      let match = url.pathname.match(/\/page\/(\d+)/i);
+      let match = url.pathname.match(/\/page[-/](\d+)/i);
       if (match) return { kind: "path", value: parseInt(match[1], 10) };
       match = url.hash.match(/page=(\d+)/i);
       if (match) return { kind: "hash", value: parseInt(match[1], 10) };
@@ -630,25 +634,95 @@
     if (current.kind === "query") {
       next.searchParams.set(current.key, String(current.value + 1));
     } else if (current.kind === "path") {
-      next.pathname = next.pathname.replace(/\/page\/\d+/i, `/page/${current.value + 1}`);
+      next.pathname = next.pathname.replace(
+        /(\/page[-/])(\d+)/i,
+        (match, prefix, digits) => prefix + (parseInt(digits, 10) + 1)
+      );
     } else {
       next.hash = next.hash.replace(/page=\d+/i, `page=${current.value + 1}`);
     }
     return next.href;
   }
 
-  function totalPageCount() {
+  function isCarousel(element) {
+    const cls = typeof element.className === "string" ? element.className : "";
+    return /swiper|carousel|slider|slick|dots|bullets|thumbnail/i.test(cls);
+  }
+
+  function paginationTextStatus() {
     let best = null;
     document.querySelectorAll('[class*="pagination"], [class*="pager"]').forEach(element => {
+      if (isCarousel(element)) return;
       const text = element.textContent || "";
-      const pattern = /\bpage\s+\d+\s*\/\s*(\d{1,4})(?!\d)/gi;
+      const pattern = /\bpage\s+(\d+)\s*\/\s*(\d{1,4})(?!\d)/gi;
       let match;
       while ((match = pattern.exec(text))) {
-        const value = parseInt(match[1], 10);
-        if (value > 0 && (best === null || value > best)) best = value;
+        const current = parseInt(match[1], 10);
+        const total = parseInt(match[2], 10);
+        if (current > 0 && total >= current && (!best || total > best.total)) {
+          best = { current, total };
+        }
       }
     });
     return best;
+  }
+
+  function totalPageCount() {
+    const status = paginationTextStatus();
+    return status ? status.total : null;
+  }
+
+  function pageSignal(url) {
+    try {
+      const parsed = new URL(url, location.href);
+      for (const key of ["page", "pageNumber", "currentPage", "cp", "_pgn"]) {
+        if (parsed.searchParams.has(key)) return true;
+      }
+      return /\/page[-/]\d+/i.test(parsed.pathname) || /page=\d+/i.test(parsed.hash);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isDisabledLink(anchor) {
+    if (!anchor) return false;
+    const cls = typeof anchor.className === "string" ? anchor.className : "";
+    return /(?:^|\s)(?:is-)?disabled(?:\s|$)/i.test(cls)
+      || anchor.getAttribute("aria-disabled") === "true";
+  }
+
+  function validNextUrl(url, visited) {
+    try {
+      const current = new URL(location.href);
+      const next = new URL(url, location.href);
+      if (!/^https?:$/i.test(next.protocol)) return false;
+      if (next.href === current.href) return false;
+      if (pageKey(next.href) !== pageKey(current.href)) return false;
+      if (!pageSignal(next.href)) return false;
+      if (visited && visited.includes(navigationUrl(next.href))) return false;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function nextPageFromText() {
+    const status = paginationTextStatus();
+    if (!status || status.current >= status.total) return null;
+    const current = currentPageNumber();
+    const next = new URL(location.href);
+    if (current && current.kind === "path") {
+      next.pathname = next.pathname.replace(
+        /(\/page[-/])(\d+)/i,
+        (match, prefix, digits) => prefix + (status.current + 1)
+      );
+    } else if (current && current.kind === "hash") {
+      next.hash = next.hash.replace(/page=\d+/i, `page=${status.current + 1}`);
+    } else {
+      const key = current && current.kind === "query" ? current.key : "page";
+      next.searchParams.set(key, String(status.current + 1));
+    }
+    return next.href;
   }
 
   function isNextLink(anchor) {
@@ -661,28 +735,45 @@
     return ["next", "next page", "next ›", "next »", "›", "»", ">", "→"].includes(label);
   }
 
-  function findNextPage() {
-    const disabled = document.querySelector(
-      '[class*="pagination"] [class*="next"].is-disabled, ' +
-      '[class*="pagination"] [class*="next"].disabled, ' +
-      '[class*="pagination"] [class*="next"][aria-disabled="true"]'
-    );
-    if (disabled) return null;
+  function findNextPage(visited) {
+    const seen = Array.isArray(visited) ? visited : [];
+    const candidates = [];
+    const add = (url, anchor) => {
+      if (!url || /^javascript:/i.test(url)) return;
+      if (isDisabledLink(anchor)) return;
+      candidates.push(url);
+    };
 
     const head = document.querySelector('link[rel="next"]');
-    if (head && head.href) return head.href;
+    if (head && head.href) add(head.href, head);
 
     const scopes = Array.from(document.querySelectorAll(
       '[class*="pagination"], [class*="pager"], [class*="paginator"]'
-    ));
+    )).filter(element => !isCarousel(element));
     document.querySelectorAll("nav[aria-label]").forEach(nav => {
-      if (/pagination|pager/i.test(nav.getAttribute("aria-label") || "")) scopes.push(nav);
+      if (!isCarousel(nav) && /pagination|pager/i.test(nav.getAttribute("aria-label") || "")) scopes.push(nav);
     });
-    for (const scope of scopes) {
-      const link = Array.from(scope.querySelectorAll("a[href]")).find(isNextLink);
-      if (link && link.href && !/^javascript:/i.test(link.href)) return link.href;
+    scopes.forEach(scope => {
+      scope.querySelectorAll("a[href]").forEach(anchor => {
+        if (isNextLink(anchor)) add(anchor.href, anchor);
+      });
+    });
+    document.querySelectorAll('a[href][aria-label*="next" i], a[href][title*="next" i]').forEach(anchor => {
+      if (isNextLink(anchor)) add(anchor.href, anchor);
+    });
+
+    for (const url of candidates) {
+      if (validNextUrl(url, seen)) return url;
     }
-    return nextPageFromParam();
+    const status = paginationTextStatus();
+    if (status && status.current >= status.total) return null;
+    // A pager with no page count and no usable next control is at the end.
+    if (scopes.length && !status) return null;
+    const param = nextPageFromParam();
+    if (param && validNextUrl(param, seen)) return param;
+    const text = nextPageFromText();
+    if (text && validNextUrl(text, seen)) return text;
+    return null;
   }
 
   function afterListingReady(callback, attempts) {
@@ -810,9 +901,12 @@
       finishAuto(`Reached the last page (${total}).`);
       return;
     }
-    const next = findNextPage();
+    const next = findNextPage(auto.visited || []);
     if (!next) {
-      finishAuto("No next page found.");
+      const status = paginationTextStatus();
+      finishAuto(status && status.current >= status.total
+        ? `Reached the last page (${status.total}).`
+        : "No next page link found. This page may use Load more or a different pagination style.");
       return;
     }
     const nextUrl = navigationUrl(next);

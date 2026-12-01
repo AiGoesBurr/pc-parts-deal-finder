@@ -182,9 +182,11 @@ Install `scripts/image_exporter.user.js` in Tampermonkey.
 - **Queue** shows everything collected and lets you remove rows before
   downloading.
 
-The batch follows standard `rel="next"` / pagination links and `?page=N` URLs,
-with a 50-page safety limit. It starts a clean batch (after confirming if the
-queue already has rows) and expires after 30 minutes if left running.
+The batch follows standard `rel="next"` / pagination links, `?page=N` URLs and
+path pagination such as Newegg's `/Page-2`, with a 50-page safety limit. It
+starts a clean batch (after confirming if the queue already has rows) and
+expires after 30 minutes if left running. Newegg search and category pages are
+both supported.
 
 ```bash
 python scripts/collect_images.py "path/to/images_*.csv"
