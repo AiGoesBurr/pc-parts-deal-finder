@@ -114,6 +114,148 @@ def test_baby_potty_deal_is_not_a_ups():
     assert app_module._deal_category("APC UPS 1500VA Battery Backup") == "ups"
 
 
+def test_complete_systems_are_not_parts():
+    laptops = [
+        'MSI Titan 18 HX AI: 18" UHD+ 240Hz Mini-LED, Intel Ultra 9 290HX Plus, RTX 5090, 64GB DDR5, 2TB SSD, Win 11 Pro $4799.99',
+        'Cert. Refurb: MSI Raider 16 Max HX (2026): 16" QHD+ 240Hz OLED, Intel Ultra 9 290HX Plus, RTX 5070Ti, 32GB DDR5, 1TB SSD $1849.99',
+        '(Cert. Refurb) MSI Raider 18 HX AI: 18" 4K 120Hz Mini-LED, Intel Ultra 9 285HX, RTX 5080 16GB, 64GB DDR5, 1TB SSD $2699.99',
+        'MSI Stealth A18 AI+ (2026): 18" UHD+ 120Hz Mini LED, Ryzen AI 9 365, RTX 5080, 32GB DDR5, 2TB SSD, Win 11 Pro $2899.99',
+        'LG gram Max 17 (2026): 17" 2.5K IPS Touch, Intel Ultra 7 355, 16GB LPDDR5, 512GB SSD $999.99',
+        'GEEKOM GeekBook M16: 16" FHD+ IPS, Intel Ultra 9 185H, 16GB LPDDR5, 512GB SSD, Win 11 Pro, 99.9Whr Battery $768.55',
+    ]
+    prebuilts = [
+        'CyberPowerPC - Gaming Desktop - AMD Ryzen 7 8700F 2024 - NVIDIA GeForce RTX 5060 8GB - 16GB DDR5 Memory - 1TB SSD Storage - Black $1159.99',
+        '$1800 WALMART iBUYPOWER Y40 Gaming Desktop - Intel Core i7 14700F, NVIDIA GeForce RTX 4070 12GB, 32GB DDR5 RGB RAM, 2TB NVMe SSD',
+        'Thermaltake LCGS Quartz i1460 Gaming Desktop (Intel Core i5-14400F, ToughRam DDR4 3600Mhz 16GB RGB, RTX 5060, 1TB M.2, Wifi, Windows 11)',
+        'iBuyPower RDY Element 9 Pro R08V2 Gaming Desktop:7800X3D, 9070 XT, 32GB Ram, 2TB + RDY TO PLAY Bundle $2449',
+    ]
+    for title in laptops + prebuilts:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+    monitor = 'Acer XV275U F3: 27" 1440p 320Hz MiniLED IPS Gaming Monitor $249.99'
+    assert app_module._is_pc_part(monitor)
+    assert app_module._deal_category(monitor) == "monitor"
+    portable = '15.6" Dopesplay 1080p FHD IPS 60Hz Portable Monitor with Battery'
+    assert not app_module._is_known_non_pc_deal(portable)
+    assert app_module._is_pc_part(portable)
+    assert app_module._is_pc_part("AMD Ryzen 7 9800X3D Desktop Processor")
+
+
+def test_home_audio_is_not_computer_speakers():
+    titles = [
+        "Sonos Symfonisk Smart WiFi speaker, IKEA Brooklyn $99",
+        "Marshall Stanmore III Bluetooth Home Speaker - Black",
+        "2-Pack Amazon Echo Dot Speakers (5th Gen) $55 + Free Shipping",
+        "Jamo Speakers: 2x S 809 + 2x S 803 + 2x S 8 + S 81 + S 810 $399",
+        "GCZ 100W TV Sound Bar w/ Dolby Digital Audio $16.65",
+        "Tengsen MP3 Player with Bluetooth 5.3, Touch Screen and Speaker $23.75",
+        "WiiM Amp Streaming Amplifier for Passive Speakers $263.2",
+    ]
+    for title in titles:
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+    speakers = "Logitech Z623 2.1 Computer Speakers"
+    assert app_module._is_pc_part(speakers)
+    assert app_module._deal_category(speakers) == "speakers"
+    edifier = "Edifier G1000 II RGB Compact Gaming Desktop Speakers (Black)"
+    assert app_module._is_pc_part(edifier)
+    assert app_module._deal_category(edifier) == "speakers"
+
+
+def test_misrouted_deal_categories():
+    assert app_module._deal_category(
+        "GIGABYTE B650E Eagle WiFi 6E AMD AM5 E-ATX Motherboard w/ DDR5 & PCIe 5.0"
+    ) == "motherboard"
+    assert app_module._deal_category(
+        "MSI MPG X870E Carbon WiFi 7 AM5 DDR5 ATX Motherboard"
+    ) == "motherboard"
+    assert app_module._deal_category(
+        "ASUS ROG Strix Z890-E Gaming WiFi ATX Motherboard (LGA 1851, DDR5, WiFi 7)"
+    ) == "motherboard"
+    assert app_module._deal_category(
+        "G.Skill Flare X5 32GB DDR5-6000 for B650 Motherboard"
+    ) == "memory"
+    assert app_module._deal_category(
+        "APC Back-UPS 900VA 9-Outlet Battery Backup & Surge Protector"
+    ) == "ups"
+    assert app_module._deal_category(
+        "APC 950VA/480W Backup Battery Power Supply for Home Office"
+    ) == "ups"
+    assert app_module._deal_category(
+        "Zalman CNPS20X 140mm Dual-Tower ARGB CPU Air Cooler + Free Thermal Paste"
+    ) == "cooler"
+    assert app_module._deal_category(
+        "ARCTIC MX-4 4g Thermal Paste w/ Spatula"
+    ) == "thermal_paste"
+    assert app_module._deal_category(
+        "SanDisk 1TB Extreme Portable SSD (2000MB/s)"
+    ) == "external_storage"
+    assert app_module._deal_category(
+        "Seagate - Expansion Portable HDD 4TB - Black"
+    ) == "external_storage"
+    assert app_module._deal_category(
+        "Samsung SSD 9100 PRO 2TB, PCIe 5.0x4 M.2 2280, NVMe Internal Solid State Drive"
+    ) == "storage"
+    assert app_module._deal_category(
+        "Hard Case for SanDisk Extreme Portable SSD"
+    ) == "storage"
+    assert app_module._deal_category(
+        "Orico Magnetic M.2 NVMe SSD Enclosure"
+    ) == "storage"
+    assert app_module._correct_deal_category(
+        {"title": "MSI MPG X870E Carbon WiFi 7 AM5 DDR5 ATX Motherboard", "cat": "memory"}
+    )["cat"] == "motherboard"
+    assert app_module._correct_deal_category(
+        {"title": "APC Back-UPS 900VA 9-Outlet Battery Backup & Surge Protector",
+         "cat": "surge_protector"}
+    )["cat"] == "ups"
+    assert app_module._correct_deal_category(
+        {"title": "Zalman CNPS20X ARGB CPU Air Cooler + Free Thermal Paste",
+         "cat": "thermal_paste"}
+    )["cat"] == "cooler"
+    assert app_module._correct_deal_category(
+        {"title": "SanDisk 1TB Extreme Portable SSD", "cat": "storage"}
+    )["cat"] == "external_storage"
+    # Curated retailer categories must survive the correction pass.
+    assert app_module._correct_deal_category(
+        {"title": "Zalman CUBIX-G Micro-ATX PC Case, MATX Case", "cat": "case"}
+    )["cat"] == "case"
+    assert app_module._correct_deal_category(
+        {"title": "ARCTIC Liquid Freezer III Pro 360mm All in One Liquid CPU Cooling Kit",
+         "cat": "cooler"}
+    )["cat"] == "cooler"
+    assert app_module._correct_deal_category(
+        {"title": "TP-LINK TL-SG1024 24-Port Unmanaged Gigabit Rackmount Switch",
+         "cat": "network"}
+    )["cat"] == "network"
+
+
+def test_deal_product_dedupe_keeps_lower_price():
+    title = ("JBL - Tour One M3 Smart TX Wireless over-the-ear Noise Cancelling "
+             "headphones - 2025 - Black")
+    deals, seen = [], {}
+    app_module._add_deal(
+        deals, seen, title, "https://slickdeals.net/f/20450148",
+        "MSRP $449.95", "", "Slickdeals", "Slickdeals", price=449.95,
+    )
+    app_module._add_deal(
+        deals, seen, title, "https://slickdeals.net/f/20450160",
+        "Sale $149.95", "", "Slickdeals", "Slickdeals", price=149.95,
+    )
+    assert len(deals) == 1
+    assert deals[0]["price"] == 149.95
+    assert deals[0]["link"].endswith("20450160")
+
+    stored = [
+        {"title": title, "source": "Slickdeals", "price": 149.95, "link": "a"},
+        {"title": title, "source": "Slickdeals", "price": 449.95, "link": "b"},
+    ]
+    deduped = app_module._dedupe_deals(stored)
+    assert len(deduped) == 1
+    assert deduped[0]["price"] == 149.95
+
+
 def test_cached_junk_deals_are_hidden(monkeypatch):
     import time
     good = {"title": "TP-Link Archer AX55 WiFi 6 Router", "link": "https://example.com/router",
@@ -126,6 +268,34 @@ def test_cached_junk_deals_are_hidden(monkeypatch):
     })
     result = app_module.fetch_deals()
     assert [d["title"] for d in result] == ["TP-Link Archer AX55 WiFi 6 Router"]
+
+
+def test_cached_deals_get_categories_corrected_and_deduped(monkeypatch):
+    import time
+    base = {"merchant": "Amazon", "source": "Slickdeals", "desc": ""}
+    mobo = {**base, "title": "MSI MPG X870E Carbon WiFi 7 AM5 DDR5 ATX Motherboard",
+            "cat": "memory", "link": "https://example.com/mobo"}
+    ups = {**base, "title": "APC Back-UPS 900VA Battery Backup & Surge Protector",
+           "cat": "surge_protector", "link": "https://example.com/ups"}
+    drive = {**base, "title": "SanDisk 1TB Extreme Portable SSD",
+             "cat": "storage", "link": "https://example.com/drive"}
+    title = ("JBL - Tour One M3 Smart TX Wireless over-the-ear Noise Cancelling "
+             "headphones - 2025 - Black")
+    jbl_hi = {**base, "title": title, "cat": "headphones", "price": 449.95,
+              "link": "https://example.com/jbl-hi"}
+    jbl_lo = {**base, "title": title, "cat": "headphones", "price": 149.95,
+              "link": "https://example.com/jbl-lo"}
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": time.time(), "data": [mobo, ups, drive, jbl_hi, jbl_lo],
+        "loading": False, "sources": {}, "loaded": True,
+    })
+    result = app_module.fetch_deals()
+    by_title = {d["title"]: d for d in result}
+    assert by_title[mobo["title"]]["cat"] == "motherboard"
+    assert by_title[ups["title"]]["cat"] == "ups"
+    assert by_title[drive["title"]]["cat"] == "external_storage"
+    assert len([d for d in result if d["title"] == title]) == 1
+    assert by_title[title]["price"] == 149.95
 
 
 def test_deals_render_source_label(monkeypatch):

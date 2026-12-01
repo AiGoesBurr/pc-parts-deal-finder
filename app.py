@@ -662,6 +662,71 @@ def _is_power_tool_router(title):
     return bool(POWER_TOOL_ROUTER_RE.search(title or ""))
 
 
+COMPLETE_SYSTEM_RE = _re.compile(
+    r"\b(?:gaming\s+desktop|pre-?built|desktop\s+pc|desktop\s+computer|"
+    r"all-in-one|lg\s+gram|geekbook|thinkpad|ideapad|macbook|chromebook|"
+    r"galaxy\s+book|msi\s+(?:titan|raider|stealth)|"
+    r"asus\s+(?:zephyrus|flow|rog\s+strix\s+scar|tuf\s+gaming\s+[af]\d))\b",
+    _re.I,
+)
+LAPTOP_SIZE_RE = _re.compile(r"\b(?:1[3-8])\s*[\"″]", _re.I)
+LAPTOP_SIGNAL_RE = _re.compile(
+    r"\b(?:battery|lpddr\d|win(?:dows)?\s*11|ryzen\s+ai|core\s+ultra\s+\d+\s*h|"
+    r"rtx\s+\d{4})\b",
+    _re.I,
+)
+
+
+def _looks_like_generic_laptop(text):
+    """A screen size plus at least two laptop-only signals.
+
+    One signal alone (e.g. a portable monitor with a battery) is not enough.
+    """
+    if not LAPTOP_SIZE_RE.search(text or ""):
+        return False
+    signals = {m.group(0).lower() for m in LAPTOP_SIGNAL_RE.finditer(text or "")}
+    return len(signals) >= 2
+
+
+GAMING_DESKTOP_ACCESSORY_RE = _re.compile(
+    r"\bgaming\s+desktop\b(?:\s+\w+){0,2}\s+"
+    r"(?:speakers?|headset|headphones|keyboard|mouse|monitor|webcam|"
+    r"microphone|mic|stand|mat)\b",
+    _re.I,
+)
+
+
+def _is_complete_system(title):
+    """True for a laptop or prebuilt, which is not a single PC component."""
+    text = title or ""
+    if GAMING_DESKTOP_ACCESSORY_RE.search(text):
+        return False
+    return bool(COMPLETE_SYSTEM_RE.search(text) or _looks_like_generic_laptop(text))
+
+
+HOME_AUDIO_RE = _re.compile(
+    r"\b(?:sonos|echo\s+dot|marshall|jamo|wiim|sound\s*bar|"
+    r"home\s+(?:theater|cinema|audio)|hi-?fi|av\s+receiver|"
+    r"stereo\s+receiver|bookshelf\s+speakers?|floorstanding\s+speakers?|"
+    r"tower\s+speakers?|bluetooth\s+home\s+speaker|smart\s+speaker|"
+    r"streaming\s+amplifier|mp3\s+player)\b",
+    _re.I,
+)
+PC_AUDIO_CONTEXT_RE = _re.compile(r"\b(?:pc|computer|desktop|laptop|gaming)\b", _re.I)
+
+
+def _is_home_audio(title):
+    """Home-theater/consumer audio, not PC speakers.
+
+    A title that explicitly says PC/computer/gaming is allowed through so
+    real desktop speakers are not caught by a brand or "speaker" keyword.
+    """
+    text = title or ""
+    if PC_AUDIO_CONTEXT_RE.search(text):
+        return False
+    return bool(HOME_AUDIO_RE.search(text))
+
+
 KNOWN_NON_PC_DEAL_RE = _re.compile(
     r"\b(?:potty|pull[ -]?ups?|training\s+pants|diapers?|wipes|pampers|"
     r"huggies|easy\s+ups|baby|infant|toddler|nursery|stroller)\b",
@@ -670,8 +735,13 @@ KNOWN_NON_PC_DEAL_RE = _re.compile(
 
 
 def _is_known_non_pc_deal(title):
-    """Obvious grocery/baby/power-tool items that must never enter Deals."""
-    return bool(_is_power_tool_router(title) or KNOWN_NON_PC_DEAL_RE.search(title or ""))
+    """Obvious grocery/baby/power-tool/complete-system/home-audio items."""
+    return bool(
+        _is_power_tool_router(title)
+        or _is_complete_system(title)
+        or _is_home_audio(title)
+        or KNOWN_NON_PC_DEAL_RE.search(title or "")
+    )
 
 
 def _has_negative_keyword(low):
@@ -727,9 +797,56 @@ def _keyword_in_text(keyword, text):
     ))
 
 
+PORTABLE_DRIVE_RE = _re.compile(
+    r"\b(?:portable\s+(?:ssd|hdd|hard\s+drive|drive)|"
+    r"external\s+(?:ssd|hdd|hard\s+drive|drive)|"
+    r"(?:elements|expansion)\s+desktop|my\s+passport|easystore|game\s+drive)\b",
+    _re.I,
+)
+PORTABLE_DRIVE_ACCESSORY_RE = _re.compile(
+    r"\b(?:case|cover|sleeve|enclosure|shell|caddy|dock|hub)\b",
+    _re.I,
+)
+
+
+def _is_portable_drive(title):
+    """External/portable drives belong in External Storage, not Storage."""
+    text = title or ""
+    return bool(PORTABLE_DRIVE_RE.search(text)
+                and not PORTABLE_DRIVE_ACCESSORY_RE.search(text))
+
+
+UPS_TITLE_RE = _re.compile(
+    r"\b(?:ups|battery\s+backup|backup\s+battery|uninterruptible)\b",
+    _re.I,
+)
+
+
+def _is_ups_title(title):
+    return bool(UPS_TITLE_RE.search(title or ""))
+
+
+def _looks_like_motherboard_title(low):
+    """A board title that also lists DDR5 should still be a motherboard."""
+    if not _keyword_in_text("motherboard", low):
+        return False
+    board = _re.search(
+        r"\b(?:[abhxz]\d{3}[a-z0-9-]*|lga\s*\d{3,4}|motherboard)\b", low)
+    mem = _re.search(r"\b(?:ddr[45]|ram|memory)\b", low)
+    return bool(board and (not mem or board.start() <= mem.start()))
+
+
+def _is_cooler_with_paste(low):
+    """A cooler that bundles thermal paste is still a cooler."""
+    pastes = [low.find(k) for k in ("thermal paste", "thermal compound", "thermal grease")
+              if low.find(k) != -1]
+    cooler = low.find("cooler")
+    return cooler != -1 and bool(pastes) and cooler < min(pastes)
+
+
 def _is_pc_part(title):
     low = title.lower()
-    if (_is_power_tool_router(title) or _has_negative_keyword(low)
+    if (_is_known_non_pc_deal(title) or _has_negative_keyword(low)
             or VR_DEAL_RE.search(low) or NON_PC_PRODUCT_RE.search(low)):
         return False
     if _reddit_tag(title):
@@ -811,10 +928,41 @@ def _deal_category(title):
     if _is_known_non_pc_deal(title):
         return "other"
     low = (title or "").lower()
+    if _is_portable_drive(title):
+        return "external_storage"
+    if _looks_like_motherboard_title(low):
+        return "motherboard"
+    if _is_ups_title(title):
+        return "ups"
+    if _is_cooler_with_paste(low):
+        return "cooler"
     for cat, kws in DEAL_CAT_RULES:
         if any(_keyword_in_text(k, low) for k in kws):
             return cat
     return "other"
+
+
+def _correct_deal_category(deal):
+    """Fix known keyword-order mistakes without overriding retailer labels.
+
+    Stored snapshots keep the category they were saved with, so a deploy alone
+    would not move existing motherboards/UPSes/portable drives. Only the four
+    clear misroutes are corrected; a curated "Case" or "Cooler" label stays.
+    """
+    if not isinstance(deal, dict):
+        return deal
+    title = deal.get("title") or ""
+    low = title.lower()
+    cat = deal.get("cat")
+    if _is_portable_drive(title) and cat in (None, "storage", "external_storage"):
+        deal["cat"] = "external_storage"
+    elif _looks_like_motherboard_title(low) and cat in (None, "memory", "storage", "cpu", "other"):
+        deal["cat"] = "motherboard"
+    elif _is_ups_title(title) and cat in (None, "surge_protector", "psu", "other"):
+        deal["cat"] = "ups"
+    elif _is_cooler_with_paste(low) and cat in (None, "thermal_paste", "other"):
+        deal["cat"] = "cooler"
+    return deal
 
 
 # Retailer category names are more reliable than title keywords for curated
@@ -918,7 +1066,7 @@ def _is_strong_pc_deal(title):
     Slickdeals queries are already PC-specific; broad feeds need a real
     component keyword and a guard against lookalikes such as GTX motor oil.
     """
-    if _is_power_tool_router(title):
+    if _is_known_non_pc_deal(title):
         return False
     if STRONG_PC_EXCLUDE_RE.search(title or ""):
         return False
@@ -1000,6 +1148,55 @@ def _deal_title_key(title, price):
     if not text:
         return None
     return f"title|{text}|{round(float(price), 2) if price is not None else 'na'}"
+
+
+def _deal_product_key(title, source):
+    """Price-independent key so reposts of the same product collapse.
+
+    The normal title key includes the price, which lets the same product slip
+    in twice when one post parses the sale price and the other parses MSRP.
+    """
+    text = _re.sub(r"\$[\d,.]+", " ", (title or "").lower())
+    words = _re.sub(r"[^a-z0-9]+", " ", text).split()[:14]
+    if len(words) < 6:
+        return None
+    return f"product|{(source or '').strip().lower()}|{' '.join(words)}"
+
+
+def _dedupe_deals(deals):
+    """Collapse stored/served reposts, keeping the lower-priced listing."""
+    result = []
+    index = {}
+    for deal in deals or []:
+        if not isinstance(deal, dict):
+            continue
+        key = _deal_product_key(deal.get("title"), deal.get("source"))
+        if not key:
+            result.append(deal)
+            continue
+        pos = index.get(key)
+        if pos is None:
+            index[key] = len(result)
+            result.append(deal)
+            continue
+        existing = result[pos]
+        old_price = existing.get("price")
+        new_price = deal.get("price")
+        try:
+            old_value = float(old_price) if old_price is not None else None
+            new_value = float(new_price) if new_price is not None else None
+        except (TypeError, ValueError):
+            old_value = new_value = None
+        if new_value is not None and (old_value is None or new_value < old_value):
+            merged = dict(existing)
+            for k, v in deal.items():
+                if v in (None, ""):
+                    continue
+                if k == "cat" and v == "other" and existing.get("cat"):
+                    continue
+                merged[k] = v
+            result[pos] = merged
+    return result
 
 
 def _deal_discount(deal):
@@ -1118,6 +1315,7 @@ def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
     link_key = _canonical_deal_key(link)
     title_key = _deal_title_key(title, price)
     model_key = _deal_model_key(title, price)
+    product_key = _deal_product_key(title, source)
     if link_key in seen:
         existing = deals[seen[link_key]]
         if price and not existing.get("price"):
@@ -1134,6 +1332,33 @@ def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
         if cat and existing.get("cat") in (None, "other"):
             existing["cat"] = cat
         return
+    if product_key and product_key in seen:
+        pos = seen[product_key]
+        existing = deals[pos]
+        try:
+            old_value = float(existing.get("price")) if existing.get("price") is not None else None
+            new_value = float(price) if price is not None else None
+        except (TypeError, ValueError):
+            old_value = new_value = None
+        if new_value is not None and (old_value is None or new_value < old_value):
+            merged = dict(existing)
+            merged.update({
+                "title": title,
+                "link": link,
+                "desc": desc or existing.get("desc"),
+                "price": new_value,
+                "was_price": was_price,
+                "discount_pct": discount_pct,
+                "image": image or existing.get("image") or _deal_image(desc),
+                "pubDate": pub or existing.get("pubDate"),
+            })
+            if badge:
+                merged["badge"] = badge
+            if existing.get("cat") in (None, "other") and final_cat:
+                merged["cat"] = final_cat
+            deals[pos] = merged
+            seen[link_key] = pos
+        return
     if (title_key and title_key in seen) or (model_key and model_key in seen):
         return
 
@@ -1142,6 +1367,8 @@ def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
         seen[title_key] = len(deals)
     if model_key:
         seen[model_key] = len(deals)
+    if product_key:
+        seen[product_key] = len(deals)
     deals.append({
         "title": title,
         "link": link,
@@ -1419,7 +1646,8 @@ def _ensure_deals_loaded():
             if _is_known_non_pc_deal(deal.get("title")):
                 continue
             deal.setdefault("discount_pct", _deal_discount(deal))
-            deals.append(deal)
+            deals.append(_correct_deal_category(deal))
+        deals = _dedupe_deals(deals)
         try:
             saved_at = float(snapshot.get("_saved_at") or 0)
         except (TypeError, ValueError):
@@ -1537,6 +1765,8 @@ def _refresh_deals():
     # an empty page. Source health still records the failures.
     if not deals and previous:
         deals = previous
+    deals = [_correct_deal_category(d) for d in deals]
+    deals = _dedupe_deals(deals)
 
     _deals_cache = {"at": now, "data": deals, "loading": False,
                     "sources": state, "loaded": True}
@@ -1556,7 +1786,11 @@ def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
             if not _deals_cache.get("loading"):
                 _deals_cache["loading"] = True
                 _threading.Thread(target=_refresh_deals, daemon=True).start()
-    deals = [d for d in _deals_cache["data"] if not _is_known_non_pc_deal(d.get("title"))]
+    deals = _dedupe_deals([
+        _correct_deal_category(d)
+        for d in _deals_cache["data"]
+        if isinstance(d, dict) and not _is_known_non_pc_deal(d.get("title"))
+    ])
 
     def when(d):
         return _as_datetime(d.get("pubDate")) or datetime.min.replace(tzinfo=timezone.utc)
