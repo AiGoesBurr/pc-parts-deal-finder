@@ -143,14 +143,17 @@ Leave the watcher running and new exports import themselves:
 python scripts/watch_newegg_downloads.py
 ```
 
-It watches `~/Downloads` for `newegg_*.csv` and `pcpartpicker_*.csv`. Newegg
-files go through `import_newegg.py`; PCPartPicker CPU and GPU tables through
-`import_pcpp.py`; PCPartPicker memory, storage, PSU, motherboard and case tables
-through `import_modern_parts.py --refresh-prices`. Unsupported PCPartPicker
+It watches `~/Downloads` for `newegg_*.csv`, `pcpartpicker_*.csv` and
+`images_*.csv`. Newegg files go through `import_newegg.py`; PCPartPicker CPU and
+GPU tables through `import_pcpp.py`; PCPartPicker memory, storage, PSU,
+motherboard and case tables through `import_modern_parts.py --refresh-prices`.
+Image CSVs from the Tampermonkey collector download candidates through
+`collect_images.py` into `data/image_candidates/oneclick/`. Unsupported PCPartPicker
 categories (such as monitors and peripherals) are moved to
 `Downloads/pcpartpicker-failed` rather than being imported as the wrong type.
-Successful files move to `Downloads/newegg-imported` or
-`Downloads/pcpartpicker-imported`, and `data/cache_us.json.gz` is refreshed.
+Successful files move to `Downloads/newegg-imported`,
+`Downloads/pcpartpicker-imported` or `Downloads/images-imported`, and
+`data/cache_us.json.gz` is refreshed after a price import.
 Files modified in the last 10 minutes are picked up at startup. Use
 `--process-existing` for older files, `--dry-run` to preview, or `--once` for a
 scheduled task. On Windows, `scripts/watch_newegg_downloads.bat` starts it in a
@@ -160,9 +163,55 @@ start. Logs are written to `%LOCALAPPDATA%\pcparts-newegg-watcher\watcher.log`.
 ### Product images
 
 Product images are never attached automatically just because an image search
-returned something. The batch harvester collects candidates with the listing
-title, source page and a confidence label, then a person or agent compares the
-actual pictures before importing one.
+returned something. Images are collected as candidates, reviewed side by side,
+and only then promoted. There are two collection paths that share the same
+verified-image map.
+
+#### One-click browser collection
+
+Install `scripts/image_exporter.user.js` in Tampermonkey. On a product detail
+page or a search/category listing, click **Collect images** in the bottom-left
+corner. It scrapes every usable image URL, adds the rows to a cross-page queue,
+and downloads one uniquely named CSV such as
+`images_newegg_product_20261130-120000.csv`. `Alt+Shift+I` does the same thing;
+the **Queue** button lets you review several pages and download them as one CSV.
+
+```bash
+python scripts/collect_images.py "path/to/images_*.csv"
+```
+
+The collector downloads each URL into `data/image_candidates/oneclick/<product>/`,
+rejects non-images, tiny images, duplicates and oversized files, strips metadata,
+and writes `manifest.csv`, `manifest.json` and a visual `review.html`. Each
+product folder also gets a `contact-sheet.jpg` grid so all candidates can be
+compared in one image. In `review.html`, select one photo per product and
+download the selections CSV, then promote them all:
+
+```bash
+python scripts/collect_images.py promote-review verified_images.csv
+```
+
+For one photo, promote it directly:
+
+```bash
+python scripts/collect_images.py promote \
+  --name "Intel Arc B580" \
+  --file "data/image_candidates/oneclick/intel-arc-b580/01-abcd1234.jpg" \
+  --source Newegg \
+  --source-page "https://www.newegg.com/p/..."
+```
+
+Promotion copies the chosen image into `static/img/parts/` and records it in
+`datasets/verified_images.json`, so the part page and social previews use a
+guaranteed local image. Use `--refresh` to replace a product's candidates.
+`data/image_candidates/` is a local review area and is not committed; promoted
+images under `static/img/parts/` are.
+
+#### Batch harvester
+
+The batch harvester collects candidates with the listing title, source page and
+a confidence label, then a person or agent compares the actual pictures before
+importing one.
 
 ```bash
 # A first batch from the local price snapshot (6 per category by default)
@@ -187,7 +236,7 @@ then searches Newegg (and optionally Amazon with
 - `data/image_candidates/sheets/*.jpg` - labelled contact sheets for scanning a
   whole batch without opening every folder.
 
-The CSV has the same columns the single-page exporter uses:
+The gallery exports CSV rows with the shared columns:
 
 ```csv
 name,image_url,source_page,source
@@ -201,9 +250,10 @@ python scripts/import_images.py "data/image_candidates/verified_images.csv"
 
 The importer re-checks that each URL is still a real image, then writes
 `datasets/verified_images.json`. Part pages and Open Graph tags prefer that map;
-anything without a verified photo keeps the category placeholder. To handle one
-page manually, load `scripts/image_exporter.user.js` in Tampermonkey and copy its
-row into `modern_images.template.csv` instead.
+anything without a verified photo keeps the category placeholder. For a single
+known remote URL, paste a row into `modern_images.template.csv` and import it the
+same way. For images already downloaded locally, use the one-click promoter above
+instead; it avoids depending on the retailer CDN later.
 
 `--force` re-fetches parts that already have a folder, `--dry-run` prints the
 target list and queries, `--review-only` rebuilds the gallery and contact sheets
@@ -274,8 +324,9 @@ Front-page picks use quality floors:
 - No account required.
 - Cookie consent gate: no advertising script loads unless the visitor accepts.
 - Part-page product images through a manually verified image map, with a
-  placeholder fallback, a batch review gallery/contact sheets, and guaranteed
-  1200x630 PNG Open Graph/Twitter previews.
+  placeholder fallback, one-click browser collection, a batch review
+  gallery/contact sheets, locally promoted images, and guaranteed 1200x630 PNG
+  Open Graph/Twitter previews.
 - Sitemap index with a core sitemap and chunked part sitemaps (40k URLs per file).
 - Deals link to matching CPU/GPU part pages when a model key can be resolved.
 - Accessibility/SEO checks: Lighthouse 100/100/100 on the dashboard, category and

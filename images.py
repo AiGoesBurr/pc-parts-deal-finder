@@ -192,8 +192,14 @@ def _verified_key(name):
     return " ".join(str(name or "").lower().split())
 
 
+def _valid_verified_url(url):
+    """Verified photos are either remote HTTPS URLs or local reviewed images."""
+    value = str(url or "")
+    return value.startswith("https://") or value.startswith("/static/img/parts/")
+
+
 def _load_verified():
-    """Load manually verified images imported from a CSV export."""
+    """Load manually verified images imported from a CSV export or reviewed locally."""
     global _verified, _verified_mtime
     try:
         mtime = os.path.getmtime(VERIFIED_PATH)
@@ -208,7 +214,7 @@ def _load_verified():
         _verified = {
             _verified_key(key): entry
             for key, entry in images.items()
-            if isinstance(entry, dict) and str(entry.get("url") or "").startswith("https://")
+            if isinstance(entry, dict) and _valid_verified_url(entry.get("url"))
         }
         _verified_mtime = mtime
     except (OSError, ValueError):

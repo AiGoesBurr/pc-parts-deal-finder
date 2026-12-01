@@ -185,3 +185,22 @@ def test_committed_verified_photo_is_used_on_part_page():
     html = app_module.app.test_client().get("/part/gpu/intel-arc-b580").get_data(as_text=True)
     assert url in html
     assert 'property="og:image" content="' + url in html
+
+
+def test_part_page_uses_local_verified_image_with_absolute_og(tmp_path, monkeypatch):
+    path = tmp_path / "verified_images.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "images": {
+            "intel arc b580": {
+                "url": "/static/img/parts/intel-arc-b580-test.jpg",
+                "source": "Newegg",
+            }
+        },
+    }), encoding="utf-8")
+    monkeypatch.setattr(images, "VERIFIED_PATH", str(path))
+    monkeypatch.setattr(images, "_verified", None)
+
+    html = app_module.app.test_client().get("/part/gpu/intel-arc-b580").get_data(as_text=True)
+    assert 'src="/static/img/parts/intel-arc-b580-test.jpg"' in html
+    assert 'content="http://localhost/static/img/parts/intel-arc-b580-test.jpg"' in html

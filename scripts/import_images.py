@@ -1,10 +1,12 @@
 """Import manually verified product images from CSV.
 
-The intended workflow mirrors the parts CSV workflow:
+For bulk collection, prefer ``scripts/image_exporter.user.js`` (one-click CSV)
+and ``scripts/collect_images.py`` (download, review and promote local images).
 
-1. Run ``scripts/image_exporter.user.js`` on a retailer/maker product page.
-2. Paste the copied row into ``modern_images.template.csv``.
-3. Run:
+This importer is the quick path for a known remote URL:
+
+1. Paste a row into ``modern_images.template.csv``.
+2. Run:
        python scripts/import_images.py modern_images.template.csv
 
 The importer validates the URL and writes ``datasets/verified_images.json``.

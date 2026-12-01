@@ -2093,8 +2093,14 @@ def part_page(cat, slug):
         image_params["link"] = exact_url
     proxy_image = request.url_root.rstrip("/") + url_for("api_image", **image_params)
     verified_image = verified_image_url(name)
+    verified_absolute = None
+    if verified_image:
+        verified_absolute = (request.url_root.rstrip("/") + verified_image
+                             if verified_image.startswith("/") else verified_image)
     part_image = verified_image or proxy_image
-    og_image_url = verified_image or (request.url_root.rstrip("/") + url_for("part_og_image", cat=cat, slug=slug))
+    og_image_url = verified_absolute or (
+        request.url_root.rstrip("/") + url_for("part_og_image", cat=cat, slug=slug)
+    )
     history = get_price_history(cat, name, region)
     stats = _part_history_stats(history)
     specs = _part_specs(cat, main)

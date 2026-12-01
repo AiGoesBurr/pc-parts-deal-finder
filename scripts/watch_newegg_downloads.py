@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Watch the Downloads folder for Newegg and PCPartPicker CSV exports.
+"""Watch Downloads for Newegg/PCPartPicker price CSVs and image-collector CSVs.
 
 Newegg files import through import_newegg.py. PCPartPicker CPU and GPU tables
 import through import_pcpp.py; memory, storage, PSU, motherboard and case tables
 import through import_modern_parts.py. Other PCPartPicker tables are moved to
-the pcpartpicker-failed folder.
+the pcpartpicker-failed folder. Image-collector files (images_*.csv) download
+candidates through collect_images.py and are moved to images-imported.
 
 Examples:
     python scripts/watch_newegg_downloads.py
@@ -31,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 IMPORTER_NEWEGG = ROOT / "scripts" / "import_newegg.py"
 IMPORTER_PCPP_CPU = ROOT / "scripts" / "import_pcpp.py"
 IMPORTER_PCPP_PARTS = ROOT / "scripts" / "import_modern_parts.py"
+IMPORTER_IMAGES = ROOT / "scripts" / "collect_images.py"
 PCPP_PARTS_SLUGS = {"memory", "internal-hard-drive", "power-supply", "motherboard", "case"}
 DEFAULT_DOWNLOADS = Path.home() / "Downloads"
 LOG_DIR = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "pcparts-newegg-watcher"
@@ -54,7 +56,8 @@ def is_candidate(path: Path) -> bool:
         return (
             path.is_file()
             and path.suffix.lower() == ".csv"
-            and (name.startswith("newegg_") or name.startswith("pcpartpicker_"))
+            and (name.startswith("newegg_") or name.startswith("pcpartpicker_")
+                 or name.startswith("images_"))
         )
     except OSError:
         return False
@@ -70,6 +73,8 @@ def importer_for(path: Path):
             return IMPORTER_PCPP_CPU, "pcpp"
         if slug in PCPP_PARTS_SLUGS:
             return IMPORTER_PCPP_PARTS, "pcpp"
+    if name.startswith("images_"):
+        return IMPORTER_IMAGES, "images"
     return None, None
 
 
@@ -140,8 +145,12 @@ def import_file(path: Path, args) -> bool:
         if line.strip():
             log(f"  {line.rstrip()}")
 
-    failed_dir = args.failed if kind == "newegg" else args.pcpp_failed
-    archive_dir = args.archive if kind == "newegg" else args.pcpp_archive
+    if kind == "newegg":
+        failed_dir, archive_dir = args.failed, args.archive
+    elif kind == "images":
+        failed_dir, archive_dir = args.image_failed, args.image_archive
+    else:
+        failed_dir, archive_dir = args.pcpp_failed, args.pcpp_archive
 
     if result.returncode != 0:
         log(f"Import failed ({result.returncode}): {(result.stderr or '').strip()}")
@@ -192,7 +201,7 @@ def process_ready(known: set[Path], pending: dict, args) -> int:
             continue
 
         # Give the browser time to finish writing before the first attempt.
-        if time.time() - stat.st_mtime < args.settle:
+        if args.settle and time.time() - stat.st_mtime < args.settle:
             pending[path] = (stat.st_size, stat.st_mtime)
             continue
 
@@ -203,18 +212,24 @@ def process_ready(known: set[Path], pending: dict, args) -> int:
             pending[path] = current
 
     imported = 0
+    data_imported = False
     for path in ready:
         pending.pop(path, None)
+        image_batch = path.name.lower().startswith("images_")
         if args.dry_run:
             log(f"DRY RUN: would import {path.name}")
             imported += 1
+            if not image_batch:
+                data_imported = True
             continue
         if import_file(path, args):
             imported += 1
+            if not image_batch:
+                data_imported = True
         # Allow a later download that reuses the same filename to be seen.
         known.discard(path)
 
-    if imported and not args.dry_run:
+    if data_imported and not args.dry_run:
         try:
             refresh_gzip()
             log("Refreshed data/cache_us.json.gz")
@@ -237,6 +252,10 @@ def main(argv=None) -> None:
                         help="folder for imported PCPartPicker files (default: <downloads>/pcpartpicker-imported)")
     parser.add_argument("--pcpp-failed", type=Path, default=None,
                         help="folder for failed/unsupported PCPartPicker files (default: <downloads>/pcpartpicker-failed)")
+    parser.add_argument("--image-archive", type=Path, default=None,
+                        help="folder for processed image CSVs (default: <downloads>/images-imported)")
+    parser.add_argument("--image-failed", type=Path, default=None,
+                        help="folder for failed image CSVs (default: <downloads>/images-failed)")
     parser.add_argument("--interval", type=float, default=3.0,
                         help="seconds between folder scans (default: 3)")
     parser.add_argument("--settle", type=float, default=3.0,
@@ -256,10 +275,12 @@ def main(argv=None) -> None:
     args.failed = (args.failed or (args.downloads / "newegg-failed")).expanduser().resolve()
     args.pcpp_archive = (args.pcpp_archive or (args.downloads / "pcpartpicker-imported")).expanduser().resolve()
     args.pcpp_failed = (args.pcpp_failed or (args.downloads / "pcpartpicker-failed")).expanduser().resolve()
+    args.image_archive = (args.image_archive or (args.downloads / "images-imported")).expanduser().resolve()
+    args.image_failed = (args.image_failed or (args.downloads / "images-failed")).expanduser().resolve()
 
     if not args.downloads.exists():
         parser.error(f"Downloads folder does not exist: {args.downloads}")
-    for importer in (IMPORTER_NEWEGG, IMPORTER_PCPP_CPU, IMPORTER_PCPP_PARTS):
+    for importer in (IMPORTER_NEWEGG, IMPORTER_PCPP_CPU, IMPORTER_PCPP_PARTS, IMPORTER_IMAGES):
         if not importer.exists():
             parser.error(f"Importer not found: {importer}")
 
@@ -280,7 +301,7 @@ def main(argv=None) -> None:
         log("One-shot run complete.")
         return
 
-    log(f"Watching {args.downloads} for newegg_*.csv / pcpartpicker_*.csv (Ctrl+C to stop).")
+    log(f"Watching {args.downloads} for newegg_*.csv / pcpartpicker_*.csv / images_*.csv (Ctrl+C to stop).")
     try:
         while True:
             process_ready(known, pending, args)

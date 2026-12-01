@@ -66,6 +66,13 @@ def test_unique_destination(tmp_path):
     assert destination.suffix == ".csv"
 
 
+def test_image_csv_routes_to_the_image_collector(tmp_path):
+    path = tmp_path / "images_newegg_product_20261130-120000.csv"
+    path.write_text("name,image_url\n", encoding="utf-8")
+    assert watcher.is_candidate(path)
+    assert watcher.importer_for(path) == (watcher.IMPORTER_IMAGES, "images")
+
+
 def test_process_ready_dry_run(tmp_path):
     path = tmp_path / "newegg_ready.csv"
     path.write_text("Name,Price\n")

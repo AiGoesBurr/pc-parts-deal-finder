@@ -1,0 +1,146 @@
+import io
+import json
+import os
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+import images
+from scripts import collect_images
+
+
+def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, format=fmt)
+    return buffer.getvalue()
+
+
+def test_read_csv_rows_accepts_collector_headers(tmp_path):
+    path = tmp_path / "images_newegg_product_20261130-120000.csv"
+    path.write_text(
+        "name,image_url,source_page,source,kind,position,collected_at\n"
+        '"Intel Arc B580","https://cdn.example/arc.jpg","https://newegg.com/p/arc","Newegg","product",1,"now"\n',
+        encoding="utf-8",
+    )
+    rows = collect_images.read_csv_rows([str(path)])
+    assert rows == [{
+        "name": "Intel Arc B580",
+        "image_url": "https://cdn.example/arc.jpg",
+        "source": "Newegg",
+        "source_page": "https://newegg.com/p/arc",
+        "position": 1,
+        "csv": str(path),
+    }]
+
+
+def test_collect_downloads_dedupes_and_rejects_small_images(tmp_path):
+    red = image_bytes()
+    blue = image_bytes(color=(30, 30, 200), fmt="JPEG")
+    tiny = image_bytes(size=(60, 60))
+    rows = [
+        {"name": "Intel Arc B580", "image_url": "https://cdn.example/arc-1.jpg",
+         "source": "Newegg", "source_page": "https://newegg.com/p/arc", "position": 1},
+        {"name": "intel arc b580", "image_url": "https://cdn.example/arc-copy.jpg",
+         "source": "Newegg", "source_page": "https://newegg.com/p/arc", "position": 2},
+        {"name": "Intel Arc B580", "image_url": "https://cdn.example/arc-tiny.jpg",
+         "source": "Newegg", "source_page": "https://newegg.com/p/arc", "position": 3},
+        {"name": "Corsair RM850x", "image_url": "https://cdn.example/rm850x.jpg",
+         "source": "Amazon", "source_page": "https://amazon.com/dp/x", "position": 1},
+    ]
+    payloads = {
+        "https://cdn.example/arc-1.jpg": red,
+        "https://cdn.example/arc-copy.jpg": red,
+        "https://cdn.example/arc-tiny.jpg": tiny,
+        "https://cdn.example/rm850x.jpg": blue,
+    }
+    calls = []
+
+    def fetch(url, referer=""):
+        calls.append((url, referer))
+        return payloads[url]
+
+    result = collect_images.collect(rows, tmp_path / "candidates", fetch=fetch, log=lambda *_: None)
+
+    assert len(result) == 2
+    assert {entry["name"] for entry in result} == {"Intel Arc B580", "Corsair RM850x"}
+    assert all((tmp_path / "candidates" / entry["file"]).exists() for entry in result)
+    assert (tmp_path / "candidates" / "manifest.csv").exists()
+    review = (tmp_path / "candidates" / "review.html").read_text(encoding="utf-8")
+    assert "Intel Arc B580" in review
+    assert "Corsair RM850x" in review
+    assert calls[0][1] == "https://newegg.com/p/arc"
+    # The duplicate and the undersized image were both rejected without saving.
+    assert not any(entry["image_url"].endswith(("arc-copy.jpg", "arc-tiny.jpg")) for entry in result)
+
+
+def test_same_photo_can_be_reused_for_different_products(tmp_path):
+    rows = [
+        {"name": "ASUS PRIME RTX 5070 Ti OC", "image_url": "https://cdn.example/asus.jpg",
+         "source": "Newegg", "source_page": "https://newegg.com/p/a", "position": 1},
+        {"name": "ASUS PRIME RTX 5070 Ti", "image_url": "https://cdn.example/asus.jpg",
+         "source": "Newegg", "source_page": "https://newegg.com/p/b", "position": 1},
+    ]
+    result = collect_images.collect(
+        rows, tmp_path / "candidates",
+        fetch=lambda url, referer="": image_bytes(), log=lambda *_: None,
+    )
+    assert len(result) == 2
+    assert len({entry["file"] for entry in result}) == 2
+
+
+def test_wide_product_photo_is_accepted(tmp_path):
+    destination = tmp_path / "wide.jpg"
+    width, height = collect_images.save_candidate(
+        image_bytes(size=(600, 180)), destination, min_px=300,
+    )
+    assert (width, height) == (600, 180)
+    assert destination.exists()
+
+
+def test_promote_copies_image_and_updates_verified_json(tmp_path, monkeypatch):
+    candidate = tmp_path / "candidate.jpg"
+    candidate.write_bytes(image_bytes(color=(20, 120, 20), fmt="JPEG"))
+    verified = tmp_path / "verified_images.json"
+    static = tmp_path / "static"
+    monkeypatch.setattr(images, "VERIFIED_PATH", str(verified))
+    monkeypatch.setattr(images, "_verified", None)
+
+    result = collect_images.promote(
+        "Intel Arc B580", candidate, verified_path=verified, static_dir=static,
+        source="Newegg", source_page="https://newegg.com/p/arc",
+    )
+
+    assert result["url"].startswith("/static/img/parts/")
+    assert (static / Path(result["url"]).name).exists()
+    payload = json.loads(verified.read_text(encoding="utf-8"))
+    entry = payload["images"]["intel arc b580"]
+    assert entry["url"] == result["url"]
+    assert entry["source"] == "Newegg"
+    assert images.verified_image_url("Intel Arc B580") == result["url"]
+    assert images.find_photo("Intel Arc B580") == result["url"]
+
+
+def test_promote_review_only_imports_checked_rows(tmp_path):
+    candidate = tmp_path / "candidate.jpg"
+    candidate.write_bytes(image_bytes(fmt="JPEG"))
+    review = tmp_path / "review.csv"
+    review.write_text(
+        "name,file,source,source_page,verified\n"
+        f'"Intel Arc B580","{candidate}","Newegg","https://newegg.com/p/arc",yes\n'
+        f'"Corsair RM850x","{candidate}","Amazon","https://amazon.com/dp/x",\n',
+        encoding="utf-8",
+    )
+    verified = tmp_path / "verified.json"
+    static = tmp_path / "static"
+
+    promoted = collect_images.promote_review(
+        review, verified_path=verified, static_dir=static,
+    )
+
+    assert [item["name"] for item in promoted] == ["Intel Arc B580"]
+    payload = json.loads(verified.read_text(encoding="utf-8"))
+    assert list(payload["images"]) == ["intel arc b580"]
+    assert payload["images"]["intel arc b580"]["source"] == "Newegg"
+    assert payload["images"]["intel arc b580"]["source_page"] == "https://newegg.com/p/arc"
