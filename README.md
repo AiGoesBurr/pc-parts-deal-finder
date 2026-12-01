@@ -223,6 +223,17 @@ py -3.11 scripts\promote_cpu_images.py
 It skips bundles, laptops and accessories, and refuses images shared by more
 than one CPU model. Review the dry-run list before promoting a new batch.
 
+GPU chipset pages use a stricter matcher:
+
+```powershell
+py -3.11 scripts\promote_gpu_images.py --dry-run
+py -3.11 scripts\promote_gpu_images.py
+```
+
+It matches the exact chipset suffix (`Ti`, `Ti Super`, `Super`, `XT`, `XTX`),
+requires matching memory when the cache name specifies it, prefers
+Founders/Reference photos, and skips water-cooled, refurbished or shared photos.
+
 In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 

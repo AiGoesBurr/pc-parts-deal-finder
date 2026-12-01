@@ -8,13 +8,24 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import images
-from scripts import collect_images, collect_inbox
+from scripts import collect_images, collect_inbox, promote_gpu_images
 
 
 def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
     return buffer.getvalue()
+
+
+def test_gpu_variant_keys_keep_ti_super_and_memory():
+    assert promote_gpu_images.gpu_variant_key("GeForce RTX 4070 Ti SUPER") == "rtx4070tisuper"
+    assert promote_gpu_images.gpu_variant_key("GeForce RTX 4070 Ti") == "rtx4070ti"
+    assert promote_gpu_images.gpu_variant_key("GeForce RTX 4090 D") == "rtx4090d"
+    assert promote_gpu_images.gpu_variant_key("Radeon RX 7900 XTX") == "rx7900xtx"
+    assert promote_gpu_images.gpu_variant_key("Intel Arc B580") == "arcb580"
+    assert promote_gpu_images.gpu_variant_key("RTX 5070 Laptop GPU") is None
+    assert promote_gpu_images.memory_gb("GeForce RTX 3060 12GB") == 12
+    assert promote_gpu_images.memory_gb("Radeon RX 7900 XTX 24 GB") == 24
 
 
 def test_infer_label_for_common_categories():

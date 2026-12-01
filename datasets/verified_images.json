@@ -791,6 +791,326 @@
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/0D9-000E-00346"
     },
+    "geforce gtx 1050": {
+      "url": "/static/img/parts/geforce-gtx-1050-400a8235.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-n1050oc-2gl-geforce-gtx-1050-2gb-graphics-card-single-fan/p/N82E16814125951",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-125-951-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "400a82355c693c20b6b8115b3c420b52770f2c713ee5c9c19a7f1eba4551a404",
+      "added_at": "2026-12-01T10:50:48+00:00"
+    },
+    "geforce gtx 1050 ti": {
+      "url": "/static/img/parts/geforce-gtx-1050-ti-051a4f08.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-n105twf2oc-4gd-geforce-gtx-1050-ti-4gb-graphics-card-windforce-2x/p/N82E16814125914",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-125-914-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "051a4f08e7297c4962de9588215cf2de7a51f4d08bd2d0167dc0f35e185ca28d",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1060": {
+      "url": "/static/img/parts/geforce-gtx-1060-7a4b56bc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-gtx1060-o6g-geforce-gtx-1060-6gb-graphics-card-double-fans/p/N82E16814126122",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-122-V02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7a4b56bccbe24cf5ce98b46f0dc39fc9938e198c2e76d2f1d2134ff3d76a5f31",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1060 3gb": {
+      "url": "/static/img/parts/geforce-gtx-1060-3gb-b75923c5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-gtx-1060-gaming-x-3g-geforce-gtx-1060-3gb-graphics-card-double-fans/p/N82E16814137033",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-137-033-S99.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b75923c5467f50a21fac02b3fd7b7155b196b63da18f1d02519d51d93b1776d2",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1070": {
+      "url": "/static/img/parts/geforce-gtx-1070-ce42162c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-08g-p4-6170-kr-geforce-gtx-1070-fe-8gb-graphics-card-single-fan/p/N82E16814487247",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-487-247-S99.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ce42162cea17c8230409326686882eae756f0e5b5385b26337a18bd28e93eb3f",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1070 ti": {
+      "url": "/static/img/parts/geforce-gtx-1070-ti-2d058d49.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-0004-001S5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A6V6_131593665970100417yzueHJJrkj.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2d058d49107be454185b1611ac73fcc389e45b2db549117ca945b42d6ba40b8f",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1080": {
+      "url": "/static/img/parts/geforce-gtx-1080-cbd1de0f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-08g-p4-6284-kr-geforce-gtx-1080-8gb-graphics-card-acx-3-0/p/N82E16814487252",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-487-252-S99.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cbd1de0fc42911d8d810cd00e58523276d1b413b2fa0e13cfd34e6639eed9640",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "geforce gtx 1080 ti": {
+      "url": "/static/img/parts/geforce-gtx-1080-ti-1683f719.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-n108td5x-b-geforce-gtx-1080-ti-fe-11gb-graphics-card-single-fan/p/N82E16814125950",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-125-950-S99.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1683f7195d724159140e3f1481f9fe033cdb709be095656e511342f8320a471c",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce gtx 1650": {
+      "url": "/static/img/parts/geforce-gtx-1650-21a978f1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-phoenix-ph-gtx1650-4gd6-p-v2-geforce-gtx-1650-4gb-graphics-card-single-fan/p/N82E16814126623",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-623-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "21a978f16f6258f63add2d5b3d30ad1d6fdcc44efd4211a3a9d357c276fab788",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1660 super": {
+      "url": "/static/img/parts/geforce-gtx-1660-super-5decd33f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-gtx-1660-super-gaming-geforce-gtx-1660-super-6gb-graphics-card-double-fans/p/N82E16814137556",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-137-556-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5decd33f7ebc0a3bcc415e8ad175936d0409f331f88c044ca015b84b06d1ad7a",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce gtx 1660 ti": {
+      "url": "/static/img/parts/geforce-gtx-1660-ti-3c4ba940.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-tuf-gaming-tuf-gtx1660ti-o6g-evo-gaming-geforce-gtx-1660-ti-6gb-graphics-card/p/N82E16814126538",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-538-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3c4ba94053f5ecdfb1998a779031dd8afbbec10855a388ecd1523b2e2e579582",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce rtx 2060": {
+      "url": "/static/img/parts/geforce-rtx-2060-d593670b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx2060-o6g-evo-geforce-rtx-2060-6gb-graphics-card-double-fans/p/N82E16814126349",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-349-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d593670b703981216792ebaceee6fdd641361829ddf024dbaa244905e4fcd4cf",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "geforce rtx 2060 super": {
+      "url": "/static/img/parts/geforce-rtx-2060-super-e5867e68.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-08g-p4-3062-kr-geforce-rtx-2060-super-8gb-graphics-card-double-fans/p/N82E16814487485",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-487-485-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e5867e68d960dfaedf6246dde02319a7b02c5e171df5fa232787142973630df6",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "geforce rtx 2070": {
+      "url": "/static/img/parts/geforce-rtx-2070-a0d1a5dc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-rtx-2070-gaming-z-8g-geforce-rtx-2070-8gb-graphics-card-double-fans/p/N82E16814137364",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-137-364-V08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a0d1a5dce1bbcae4af36b9f05773e483d2cb8ecd4798b8cea9970c82cf235c5f",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "geforce rtx 2070 super": {
+      "url": "/static/img/parts/geforce-rtx-2070-super-60fd573c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-turbo-rtx2070s-8g-evo-geforce-rtx-2070-super-8gb-graphics-card-single-fan/p/N82E16814126410",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-410-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "60fd573c9ee92737171cacce1d026a9c5edb7e6e6c98bf8f4c43bd51aa53ef74",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce rtx 2080": {
+      "url": "/static/img/parts/geforce-rtx-2080-06670f35.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-rtx-2080-ventus-gp-8g-geforce-rtx-2080-8gb-graphics-card-double-fans/p/N82E16814137462",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-137-462-Z07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "06670f3504ffc4b1b9bb79a6c21e08f4efeab4d58e66e2da2cb0ee1b7459e042",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce rtx 2080 super": {
+      "url": "/static/img/parts/geforce-rtx-2080-super-7af18f57.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-08g-p4-3081-kr-geforce-rtx-2080-super-8gb-graphics-card-double-fans/p/N82E16814487461",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-487-461-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7af18f5730233eac38b42092013eacf2865a908640b4b6b60eb37f7ecb06167b",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce rtx 2080 ti": {
+      "url": "/static/img/parts/geforce-rtx-2080-ti-6ba13412.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-rtx-2080-ti-11gb-graphics-card-double-fans/p/1FT-0004-002U2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A6V6_131892134822443207UHmuOK7nLc.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6ba13412fdbbf9874ff3a5656f534ac7a952cdd3ab3a17478ffa5782b082d559",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce rtx 3050 6gb": {
+      "url": "/static/img/parts/geforce-rtx-3050-6gb-c01ae7c2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx3050-o6g-geforce-rtx-3050-6gb-graphics-card-double-fans/p/N82E16814126708",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-708-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c01ae7c2316e8c24cdf7a153cd27fa897e5762f15a143242a857f2a00f2d4fc8",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce rtx 3050 8gb": {
+      "url": "/static/img/parts/geforce-rtx-3050-8gb-c792efae.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-windforce-gv-n3050wf2ocv2-8gd-geforce-rtx-3050-8gb-graphics-card-double-fans/p/N82E16814932668",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-668-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c792efae66a2bade101c7084549ecd26c63dffa5be3826d91bc7d7f5b0c8d29e",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce rtx 3050 oem": {
+      "url": "/static/img/parts/geforce-rtx-3050-oem-c01ae7c2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx3050-o6g-geforce-rtx-3050-6gb-graphics-card-double-fans/p/N82E16814126708",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-708-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c01ae7c2316e8c24cdf7a153cd27fa897e5762f15a143242a857f2a00f2d4fc8",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "geforce rtx 3060": {
+      "url": "/static/img/parts/geforce-rtx-3060-d8d39701.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx3060-o12g-v2-geforce-rtx-3060-12gb-video-cards-double-fans/p/1FT-000Y-00CJ6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS26010802643923.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d8d397011c8148ad0a06b4278386c5ce76c1872d880631c8a158d606c1ad82d2",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "geforce rtx 3060 12gb": {
+      "url": "/static/img/parts/geforce-rtx-3060-12gb-d8d39701.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx3060-o12g-v2-geforce-rtx-3060-12gb-video-cards-double-fans/p/1FT-000Y-00CJ6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS26010802643923.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d8d397011c8148ad0a06b4278386c5ce76c1872d880631c8a158d606c1ad82d2",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "geforce rtx 3060 ti": {
+      "url": "/static/img/parts/geforce-rtx-3060-ti-ac279418.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-geforce-rtx-3060-ti-8gb-graphics-card/p/1FT-0004-007R9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADFRD2203300ZKVMP32.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ac27941826ed42e6309fe483040189e8ce069ac090d57282564b730292d1a39d",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce rtx 3070": {
+      "url": "/static/img/parts/geforce-rtx-3070-eca362a3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-900-1g142-2510-000-geforce-rtx-3070-8gb-graphics-card/p/1FT-0004-008V8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2505280G5MTVD6.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "eca362a328d0747e3649fc923c170b727d3c42d8cbba0f1095bc9c6ef9f4a46b",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "geforce rtx 3070 ti": {
+      "url": "/static/img/parts/geforce-rtx-3070-ti-429f2599.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-founders-edition-900-1g143-2515-000-geforce-rtx-3070-ti-8gb-graphics-card/p/N82E16814132097",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-132-097-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "429f2599d7f723260885bc7efdcf876524c04766e4f36cf9955e54fb4bef0516",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 3080": {
+      "url": "/static/img/parts/geforce-rtx-3080-df8d0963.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-900-1g133-2530-rf2-geforce-rtx-3080-10gb-graphics-card/p/N82E16814132098",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-132-098-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "df8d09630d237374c7397d2b08690298d6d53a2ee149a9303ab6fa496e391306",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 3080 12gb": {
+      "url": "/static/img/parts/geforce-rtx-3080-12gb-7974d480.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-n3080gaming-oc-12gd-geforce-rtx-3080-12gb-graphics-card-windforce-3x/p/N82E16814932489",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-489-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7974d48069c20d5b0f929690523e25d981b3d8ec9f47a67ddab252435c079c32",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 3080 ti": {
+      "url": "/static/img/parts/geforce-rtx-3080-ti-678cdc13.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-geforce-rtx-3080-ti-fe-12gb-graphics-card/p/N82E16814132094",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-132-094-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "678cdc13ad0a23a26b34a2d545fb50e4b51920c0093533a9b16c6e72cd704566",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 3090": {
+      "url": "/static/img/parts/geforce-rtx-3090-202f1069.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-geforce-rtx-3090-24gb-graphics-card/p/1FT-0004-007S8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADFRD22042300YX20CF.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "202f10697b725e9eb5ecdf6800f8a79abf18aed675bae473ee3be2cc1c8001fa",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 3090 ti": {
+      "url": "/static/img/parts/geforce-rtx-3090-ti-1459b7f4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-0004-007S1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS2204070UZBMH76.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1459b7f401fb528322a757a4fffa7435ff5e496ff7be73006dcb1cb4f2a5cdc8",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 4060": {
+      "url": "/static/img/parts/geforce-rtx-4060-9fc556e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx4060-o8g-v2-geforce-rtx-4060-8gb-graphics-card-double-fans/p/1FT-000Y-00BW9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS25051119C2ES89.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9fc556e248ea01c9445f5f485b7736f728cf052d9d05da873c23957c343c29ce",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
     "geforce rtx 4060 ti": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2609020J1S9B51.jpg",
       "source": "Newegg",
@@ -800,6 +1120,76 @@
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2609040G8LNG81.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIBP4YM5X4538"
+    },
+    "geforce rtx 4070": {
+      "url": "/static/img/parts/geforce-rtx-4070-5f8e46b4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-founders-edition-900-1g141-2544-000-geforce-rtx-4070-12gb-graphics-card/p/1FT-0004-00858",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BG5RS230428101XA302.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5f8e46b4c140313ba8838f9c9e8514ab2ee9ac0eaaf2f552ec0a4d16dca03d59",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 4070 super": {
+      "url": "/static/img/parts/geforce-rtx-4070-super-9092e9c2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-founders-edition-900-1g141-2534-000-geforce-rtx-4070-super-12gb-graphics-card/p/1FT-0004-008P2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/B9ZZS240125165H9V62.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9092e9c23f5923abf129fea2f2f7cabb79a7c2a98c074d2c54298ddb5e830a64",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 4070 ti": {
+      "url": "/static/img/parts/geforce-rtx-4070-ti-a98cd24e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-tuf-gaming-tuf-rtx4070ti-o12g-gaming-geforce-rtx-4070-ti-12gb-graphics-card-triple-fans/p/N82E16814126606",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-606-20.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a98cd24ebe19c0d27a8b20b40b27351014f3a94fad8d8a15aa689b99decb8150",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 4070 ti super": {
+      "url": "/static/img/parts/geforce-rtx-4070-ti-super-1e1374cb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-tuf-gaming-tuf-rtx4070tis-o16g-og-gaming-geforce-rtx-4070-ti-super-16gb-video-cards-triple-fans/p/1FT-000Y-00C59",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506290CBF2B9B.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1e1374cb4c9354595526bb43d981611113981f6c76cbd926b24ae16d0fdcbf98",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 4080": {
+      "url": "/static/img/parts/geforce-rtx-4080-85323334.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-000Y-00960",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS230801020PJP02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "85323334345d988e1b134faf01b78b47968bf197bbee67a495f0947b7da0f2e5",
+      "added_at": "2026-12-01T10:50:43+00:00"
+    },
+    "geforce rtx 4080 super": {
+      "url": "/static/img/parts/geforce-rtx-4080-super-e52cc601.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-founders-edition-900-1g136-2555-000-geforce-rtx-4080-super-16gb-graphics-card/p/1FT-0004-008P3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/B9ZZS240207175OZF30.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e52cc60186c6a427758c0b6fe62ed604dcd373666f5d9b5c9f5cbfd083e501cd",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 4090": {
+      "url": "/static/img/parts/geforce-rtx-4090-f899627e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-founders-edition-900-1g136-2530-000-geforce-rtx-4090-24gb-graphics-card/p/1FT-0004-008W7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS25052902TUZQ30.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f899627efd4e9c8e21c2bdcefb2d82b206051cb87f05304ebee826c37170b5a9",
+      "added_at": "2026-12-01T10:50:43+00:00"
     },
     "geforce rtx 5050": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2609100EFQOD63.jpg",
@@ -811,10 +1201,90 @@
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/14-932-828"
     },
+    "geforce rtx 5060 ti 16gb": {
+      "url": "/static/img/parts/geforce-rtx-5060-ti-16gb-d03c7d30.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx5060ti-o16g-geforce-rtx-5060-ti-16gb-graphics-card-double-fans/p/N82E16814126798",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-798-10.webp",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d03c7d30ffc5cba83badd26cca4e1dc589888b6a5c5c8b4f6ac74addf917cb11",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 5060 ti 8gb": {
+      "url": "/static/img/parts/geforce-rtx-5060-ti-8gb-d11f3b73.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rtx5060ti-o8g-geforce-rtx-5060-ti-8gb-graphics-card-double-fans/p/N82E16814126799",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-799-10.webp",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d11f3b73ae9ee0dc128c2196e45dc3e72a7dea9529920cb7fa871025f9d51de5",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 5070": {
+      "url": "/static/img/parts/geforce-rtx-5070-889b66f4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-prime-rtx5070-12g-geforce-rtx-5070-12gb-graphics-card-triple-fans/p/N82E16814126761",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-761-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "889b66f426aa7e965ac1d5d5a28f94d7eeeeb00357b5a84380e163a1b34be91d",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 5070 ti": {
+      "url": "/static/img/parts/geforce-rtx-5070-ti-7844fdef.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-prime-rtx5070ti-16g-geforce-rtx-5070-ti-16gb-graphics-card-triple-fans/p/N82E16814126757",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-756-12.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7844fdef858656f737748220547ef4626dc8f2564aa9c917ce8843efd5db70ca",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "geforce rtx 5080": {
+      "url": "/static/img/parts/geforce-rtx-5080-7a0cce93.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/nvidia-geforce-rtx-5080-16gb-graphics-card-double-fans/p/N82E16814132102",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/B9ZZS25061610EHOT2E.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7a0cce93aaed18130266e4b74866a8691575a304f06ea39c363e65aa6476f94f",
+      "added_at": "2026-12-01T10:50:43+00:00"
+    },
+    "geforce rtx 5090": {
+      "url": "/static/img/parts/geforce-rtx-5090-9ea2c468.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-n5090aorus-if-32gd-geforce-rtx-5090-32gb-graphics-card/p/N82E16814932838",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-838-09.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9ea2c468e9f9aaf19ac9b68a1c5bc8f4a8fd472dc7c1ccbc4bab151cca9089d4",
+      "added_at": "2026-12-01T10:50:43+00:00"
+    },
     "gigabyte aorus gen4 5000e m.2 2280 1tb pci-express 4.0 x4 3d nand tlc internal solid state drive (ssd)": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-009-039-04.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIBTK0K9D2927"
+    },
+    "intel arc a380": {
+      "url": "/static/img/parts/intel-arc-a380-2bb75fe8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-a380-cli-6g-oc-arc-a380-6gb-graphics-card-single-fan/p/N82E16814930076",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-076-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2bb75fe872287702a089539a2dd579a7cca678a457412a8420361942008cf953",
+      "added_at": "2026-12-01T10:50:48+00:00"
+    },
+    "intel arc a750": {
+      "url": "/static/img/parts/intel-arc-a750-3a25595f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-008J-00154",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A994S26030317PFF10E.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3a25595f9312ae666ea7248e0cdfc04395d9e722738699d12d7cacebef6afc06",
+      "added_at": "2026-12-01T10:50:47+00:00"
     },
     "intel arc b570": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-134-03.png",
@@ -2845,6 +3315,416 @@
       "height": 960,
       "sha256": "4bd738c1ead3380706836ccba748267f0822479914682f89fc6fa2460c5b3128",
       "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "radeon rx 5500 xt": {
+      "url": "/static/img/parts/radeon-rx-5500-xt-693158bc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-r55xtoc-4gd-radeon-rx-5500-xt-4gb-graphics-card-windforce-2x/p/N82E16814932356",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-356-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "693158bc0d698a38f734114ebb6c16034c39ba72e6d7b68e630e9b69de2f2d6d",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 5600 xt": {
+      "url": "/static/img/parts/radeon-rx-5600-xt-288a2d34.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-rx-5600-xt-gaming-mx-radeon-rx-5600-xt-6gb-graphics-card-double-fans/p/N82E16814137571",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-137-571-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "288a2d3418c53c9aaae373e8835b495dde2befec2fa3a94cc90d79ec46f8ee9c",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 5700": {
+      "url": "/static/img/parts/radeon-rx-5700-7bdd650e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-rog-strix-rog-strix-rx5700-o8g-gaming-radeon-rx-5700-8gb-graphics-card-triple-fans/p/N82E16814126345",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-345-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7bdd650e713124c16176fe75013ad88231da35c5b320c6300feb8d0b9795f601",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 5700 xt": {
+      "url": "/static/img/parts/radeon-rx-5700-xt-99c406b0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx5700xt-pgd-8go-radeon-rx-5700-xt-8gb-graphics-card-triple-fans/p/N82E16814930023",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-023-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "99c406b0106563c79a3244f9d996e3d8eb970fdb80be562c280b4a4aff925f06",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 5700 xt 50th anniversary": {
+      "url": "/static/img/parts/radeon-rx-5700-xt-50th-anniversary-99c406b0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx5700xt-pgd-8go-radeon-rx-5700-xt-8gb-graphics-card-triple-fans/p/N82E16814930023",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-023-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "99c406b0106563c79a3244f9d996e3d8eb970fdb80be562c280b4a4aff925f06",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 5700m 8gb 256 bit ryzen 5 5600u": {
+      "url": "/static/img/parts/radeon-rx-5700m-8gb-256-bit-ryzen-5-5600u-7bdd650e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-rog-strix-rog-strix-rx5700-o8g-gaming-radeon-rx-5700-8gb-graphics-card-triple-fans/p/N82E16814126345",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-345-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7bdd650e713124c16176fe75013ad88231da35c5b320c6300feb8d0b9795f601",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 6400": {
+      "url": "/static/img/parts/radeon-rx-6400-1513e6be.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx6400-cli-4g-radeon-rx-6400-4gb-graphics-card-single-fan/p/N82E16814930068",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-068-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1513e6be5feac3d6a939dbf7575ec94f998dbd029a72e1fb622344d9ec80e077",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 6500 xt": {
+      "url": "/static/img/parts/radeon-rx-6500-xt-4c432aaa.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx6500xt-pgd-4go-radeon-rx-6500-xt-4gb-graphics-card-double-fans/p/N82E16814930067",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-067-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4c432aaa849da10c9954050186a631dc6b1e64cab277e51042f5e1b37277350f",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 6600": {
+      "url": "/static/img/parts/radeon-rx-6600-a8ecb8e4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 6600 le": {
+      "url": "/static/img/parts/radeon-rx-6600-le-a8ecb8e4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 6600 xt": {
+      "url": "/static/img/parts/radeon-rx-6600-xt-9bc1b69c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-d-rx6600xt-cld-8go-radeon-rx-6600-xt-8gb-graphics-card-double-fans/p/N82E16814930063",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-063-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9bc1b69cb6c2e057f3cafa509c5452427ba7cfff7a89f1f1215a60d7caabf4f1",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 6600m": {
+      "url": "/static/img/parts/radeon-rx-6600m-a8ecb8e4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 6600s": {
+      "url": "/static/img/parts/radeon-rx-6600s-a8ecb8e4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
+      "added_at": "2026-12-01T10:50:47+00:00"
+    },
+    "radeon rx 6650 xt": {
+      "url": "/static/img/parts/radeon-rx-6650-xt-12e83d20.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-r665xtgaming-oc-8gd-g10-r-radeon-rx-6650-xt-8gb-graphics-card-windforce-3x/p/N82E16814932701",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-520-11.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "12e83d20e736f4e21fabbeb3dae303fde61ba4e1791b9d3e9efde64fe79654d5",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 6700 xt": {
+      "url": "/static/img/parts/radeon-rx-6700-xt-df05736e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-radeon-rx-6000-series-amd-radeon-rx-6700xt-radeon-rx-6700-xt-12gb-graphics-card/p/27N-0018-00108",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/APBUS2208170KMSJ8C7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "df05736e08938997f95eddca24547bec574929796d17005c76bceca95eb555ff",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 6750 xt": {
+      "url": "/static/img/parts/radeon-rx-6750-xt-0624529f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/27N-0018-001B9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C1CZS2601131DJ0NM60.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0624529f2d3ab8977491fd53d67f50213c663a130bd6cd92593c6df5524f9a52",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 6800": {
+      "url": "/static/img/parts/radeon-rx-6800-639b5cc7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx6800-pgd-16go-radeon-rx-6800-16gb-graphics-card-triple-fans/p/N82E16814930048",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-048-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "639b5cc76a0fba94fd4d04490a71c514c8c0e479383c8fe017dad38ae109bac6",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 6800 xt": {
+      "url": "/static/img/parts/radeon-rx-6800-xt-01c7b1c3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/27N-0018-00110",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/APBUS22081803ZCE629.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "01c7b1c3ccb3d5fc91a57156d7cec7ef7d9601a52ca098d20b9d5d03274117a1",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 6800m": {
+      "url": "/static/img/parts/radeon-rx-6800m-639b5cc7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx6800-pgd-16go-radeon-rx-6800-16gb-graphics-card-triple-fans/p/N82E16814930048",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-048-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "639b5cc76a0fba94fd4d04490a71c514c8c0e479383c8fe017dad38ae109bac6",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 6800s": {
+      "url": "/static/img/parts/radeon-rx-6800s-639b5cc7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx6800-pgd-16go-radeon-rx-6800-16gb-graphics-card-triple-fans/p/N82E16814930048",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-048-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "639b5cc76a0fba94fd4d04490a71c514c8c0e479383c8fe017dad38ae109bac6",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 6900 xt": {
+      "url": "/static/img/parts/radeon-rx-6900-xt-c34153d4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/27N-0018-001A9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BTK0S2502250KUUOBC5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c34153d456432dc9035c2e0a83e802eb6b02b5aaca5e33c13407e5f34e6ed9ad",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 7600": {
+      "url": "/static/img/parts/radeon-rx-7600-8c0d0400.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 7600 xt": {
+      "url": "/static/img/parts/radeon-rx-7600-xt-52ee3e11.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-r76xtgaming-oc-16gd-radeon-rx-7600-xt-16gb-graphics-card-triple-fans/p/N82E16814932687",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-687-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "52ee3e1142c4561033f2e1d107122c6f4121ccb00edfb9e406a2be368ecfa914",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 7600m": {
+      "url": "/static/img/parts/radeon-rx-7600m-8c0d0400.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 7600m xt": {
+      "url": "/static/img/parts/radeon-rx-7600m-xt-8c0d0400.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 7600s": {
+      "url": "/static/img/parts/radeon-rx-7600s-8c0d0400.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "radeon rx 7700 xt": {
+      "url": "/static/img/parts/radeon-rx-7700-xt-981934c0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-r77xtgaming-oc-12gd-radeon-rx-7700-xt-12gb-graphics-card-triple-fans/p/N82E16814932654",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-654-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "981934c09e61002d7d1cd8d1158ca58ffd5377cdf05c453380ec66d261dab678",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 7800 xt": {
+      "url": "/static/img/parts/radeon-rx-7800-xt-1dd511c8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-ats-rx7800xt-o16g-amd-radeon-rx-7800-xt-16gb-gddr6/p/27N-000M-00253",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BTK0S250320110RVQF4.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1dd511c8cd6fb1dac13632430b9323d298217bfa212dedc2c4b46941bf2b3159",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 7900 gre": {
+      "url": "/static/img/parts/radeon-rx-7900-gre-b12c7338.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-gv-r79gregaming-oc-16gd-radeon-rx-7900-gre-16gb-graphics-card-triple-fans/p/N82E16814932694",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-932-694-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b12c73387416dc63453a04231f85d7b9b99cbcfa131a98bb737ca96758bf353c",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 7900 xt": {
+      "url": "/static/img/parts/radeon-rx-7900-xt-b9c9a091.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-tuf-rx7900xt-o20g-gaming-radeon-rx-7900-xt-20gb-graphics-card-triple-fans/p/27N-000M-00266",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2505180Q7DNEFE.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b9c9a0911c5310a5e72c4bcd1c07a2b67aa7460fb7d7fb2673ddbed4a2a7a5fd",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 7900 xtx": {
+      "url": "/static/img/parts/radeon-rx-7900-xtx-d7333205.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-radeon-rx-7900-xtx-founders-edition-video-cards-triple-fans/p/27N-0018-001C2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BTK0S2607110HJFNGF5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d7333205743b801201a4375bef262823225af665c001c8609f6245d2b74daf5a",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 9060 xt 16gb": {
+      "url": "/static/img/parts/radeon-rx-9060-xt-16gb-b434d8eb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx9060xt-cl-16go-radeon-rx-9060-xt-16gb-graphics-card-double-fans/p/N82E16814930140",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-140-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b434d8ebf5e431bf720530f26a7bb094c1276a7a14a58958749dbb19cbd82ed8",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 9060 xt 8gb": {
+      "url": "/static/img/parts/radeon-rx-9060-xt-8gb-f8106b8c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-dual-rx9060xt-8g-radeon-rx-9060-xt-8gb-graphics-card-double-fans/p/N82E16814126806",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-806-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f8106b8c8bf01fcb61e7d676d9e7535993e48aea4e90f1887b3a00a8e3f2dc41",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 9060 xt lp": {
+      "url": "/static/img/parts/radeon-rx-9060-xt-lp-b434d8eb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx9060xt-cl-16go-radeon-rx-9060-xt-16gb-graphics-card-double-fans/p/N82E16814930140",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-140-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b434d8ebf5e431bf720530f26a7bb094c1276a7a14a58958749dbb19cbd82ed8",
+      "added_at": "2026-12-01T10:50:45+00:00"
+    },
+    "radeon rx 9070": {
+      "url": "/static/img/parts/radeon-rx-9070-0e6c2953.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx9070-cl-16g-radeon-rx-9070-16gb-graphics-card-triple-fans/p/N82E16814930138",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-138-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0e6c2953f3b282db1e8c3cb783ddf453dc4bcb612917da900828c7f954cfcc18",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 9070 gre": {
+      "url": "/static/img/parts/radeon-rx-9070-gre-424d74e7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-radeon-rx-9070-gre-12gb-graphics-card/p/N82E16814126841",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-841-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "424d74e7b80138753a4fffeaa6fe12ca799e3c5f63b14a10eac14d42be50fa45",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "radeon rx 9070 xt": {
+      "url": "/static/img/parts/radeon-rx-9070-xt-9d839f72.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-challenger-rx9070xt-cl-16g-radeon-rx-9070-xt-16gb-graphics-card-triple-fans/p/N82E16814930145",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-145-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9d839f72288df028921aa4a70e7c46e70785a0c4212d35804ffb52696fb86736",
+      "added_at": "2026-12-01T10:50:44+00:00"
+    },
+    "rtx 2000 ada generation": {
+      "url": "/static/img/parts/rtx-2000-ada-generation-25994917.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-0004-00903",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506050IIGAF28.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "25994917a65635b8f713d86051736afc1bd0845b622c1d68a567c0da20415873",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "rtx 2000 ada generation embedded gpu": {
+      "url": "/static/img/parts/rtx-2000-ada-generation-embedded-gpu-25994917.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-0004-00903",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506050IIGAF28.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "25994917a65635b8f713d86051736afc1bd0845b622c1d68a567c0da20415873",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "rtx 2000e ada generation": {
+      "url": "/static/img/parts/rtx-2000e-ada-generation-25994917.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-0004-00903",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506050IIGAF28.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "25994917a65635b8f713d86051736afc1bd0845b622c1d68a567c0da20415873",
+      "added_at": "2026-12-01T10:50:46+00:00"
+    },
+    "rtx 4500 ada generation": {
+      "url": "/static/img/parts/rtx-4500-ada-generation-454ebcaa.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1FT-0004-00964",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS26052704LRPR32.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "454ebcaab7987c97f5390796f7b74738a77af33b9af58da968b8cbeca71ce57e",
+      "added_at": "2026-12-01T10:50:44+00:00"
     },
     "samsung 990 pro": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-147-861-01.jpg",
