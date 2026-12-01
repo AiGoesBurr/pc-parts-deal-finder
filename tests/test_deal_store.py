@@ -26,3 +26,9 @@ def test_deal_store_plain_json_fallback(tmp_path):
     payload = {"deals": [], "sources": {}}
     path.write_text(json.dumps(payload), encoding="utf-8")
     assert deal_store.load(path=str(path)) == payload
+
+
+def test_deal_store_save_without_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    deal_store.save({"deals": [], "sources": {}}, path="deals.json.gz")
+    assert (tmp_path / "deals.json.gz").exists()

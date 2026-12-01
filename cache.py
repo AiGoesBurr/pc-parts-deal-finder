@@ -188,7 +188,8 @@ def _load_history(region="us"):
                     data = json.load(handle)
             if isinstance(data, list):
                 return data
-        except Exception:
+        except Exception as exc:
+            logger.warning("could not load price history %s: %s", candidate, exc)
             continue
     return []
 
@@ -202,8 +203,8 @@ def _save_history(h, region="us"):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("could not save price history: %s", exc)
 
 HISTORY_KEY_BY_CAT = {"cpu": "cpus", "gpu": "gpus", "prebuilt": "prebuilts"}
 
@@ -521,8 +522,8 @@ def _do_scrape(region="us"):
                 h.append(snap)
                 h = h[-30:]
                 _save_history(h, region)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("could not update price history: %s", exc)
         save_cache(payload, region)
     finally:
         pass

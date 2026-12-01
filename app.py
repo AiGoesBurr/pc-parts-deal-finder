@@ -1,10 +1,11 @@
 import csv, gzip, io, os, logging, threading as _threading, time as _time, re as _re
 logger = logging.getLogger("pcparts.app")
 import hashlib
+import ipaddress
 import secrets
 import unicodedata
 import xml.etree.ElementTree as ET
-from collections import deque
+from collections import deque, OrderedDict
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
@@ -86,7 +87,7 @@ def ago_filter(value):
     return dt.strftime("%b %d, %Y")
 
 
-@lru_cache(maxsize=50000)
+@lru_cache(maxsize=100000)
 def part_slug(name):
     """Stable, readable URL slug for a part name.
 
@@ -129,25 +130,54 @@ BUY_SUFFIX = {
 PART_BUILD_CATS = {"cpu", "gpu", "memory", "storage", "psu", "motherboard", "case", "cooler"}
 
 _RATE_LOCK = _threading.Lock()
-_RATE_BUCKETS = {}
+_RATE_BUCKETS = OrderedDict()
+RATE_BUCKETS_MAX = 5000
+
+
+def _header_ip(name):
+    value = (request.headers.get(name) or "").strip()
+    if not value:
+        return None
+    try:
+        return str(ipaddress.ip_address(value))
+    except ValueError:
+        return None
+
+
+def _client_ip():
+    """Return the edge-reported client IP.
+
+    Render sits behind Cloudflare and sends CF-Connecting-IP / True-Client-IP.
+    X-Forwarded-For is appended to, not sanitized, so its first value can be
+    spoofed by the client; it is deliberately not trusted here.
+    """
+    for header in ("CF-Connecting-IP", "True-Client-IP"):
+        ip = _header_ip(header)
+        if ip:
+            return ip
+    return request.remote_addr or "unknown"
 
 
 def _rate_limited(name, limit, window=60):
     """Small per-client sliding-window limiter for the public JSON APIs."""
-    forwarded = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-    client = forwarded or request.remote_addr or "unknown"
+    if limit <= 0:
+        return 0
+    client = _client_ip()
     key = (name, client)
     now = _time.monotonic()
     with _RATE_LOCK:
         bucket = _RATE_BUCKETS.get(key)
         if bucket is None:
             bucket = _RATE_BUCKETS[key] = deque()
+        else:
+            _RATE_BUCKETS.move_to_end(key)
         while bucket and now - bucket[0] > window:
             bucket.popleft()
-        if len(_RATE_BUCKETS) > 5000:
-            stale = [k for k, b in _RATE_BUCKETS.items() if k != key and (not b or now - b[-1] > window)]
-            for k in stale:
-                _RATE_BUCKETS.pop(k, None)
+        # Bound memory even when every bucket is active. Evicting the oldest
+        # client may reset its window under extreme cardinality, but that is
+        # preferable to an unbounded dict.
+        while len(_RATE_BUCKETS) > RATE_BUCKETS_MAX:
+            _RATE_BUCKETS.popitem(last=False)
         if len(bucket) >= limit:
             retry = max(1, int(window - (now - bucket[0])))
             return retry
@@ -395,7 +425,7 @@ def index():
     # pages, so server CPUs and old GPU generations cannot win the front page.
     def top(key, cat, n=6, extra=None):
         rows = cache.get(key, []) if cache else []
-        rows = [r for r in rows if is_eligible(cat, r) and r.get("value")]
+        rows = [r for r in rows if isinstance(r, dict) and is_eligible(cat, r) and r.get("value")]
         if extra:
             rows = [r for r in rows if extra(r)]
         # When Newegg price overrides are present, rank only parts with a
@@ -414,7 +444,8 @@ def index():
     # Newest deal
     try:
         newest_deal = (fetch_deals("newest") or [None])[0]
-    except Exception:
+    except Exception as exc:
+        logger.warning("could not load newest deal: %s", exc)
         newest_deal = None
     if newest_deal:
         newest_deal = dict(newest_deal)
@@ -422,17 +453,17 @@ def index():
 
     # RAM/storage/PSU best by unit price, among current priced parts only.
     mem = [r for r in (cache.get("memory", []) if cache else [])
-           if is_eligible("memory", r) and is_consumer_memory(r) and r.get("price_per_gb")]
+           if isinstance(r, dict) and is_eligible("memory", r)
+           and is_consumer_memory(r) and r.get("price_per_gb")]
     mem.sort(key=lambda r: r["price_per_gb"])
-    if not prices_are_recent:
-        top_cpu = top_gpu = top_stor = top_psu = []
     top_mem = mem[:6] if prices_are_recent else []
 
     # Compact category directory: cheapest eligible price rather than a raw
     # row count, which is more useful when deciding where to start.
     cat_stats = {}
     for key, meta in CATS.items():
-        rows = cache.get(meta["key"], []) if cache else []
+        rows = [r for r in (cache.get(meta["key"], []) if cache else [])
+                if isinstance(r, dict)]
         prices = [r.get("price") for r in rows if is_eligible(key, r) and r.get("price")]
         cat_stats[key] = {"title": meta["title"], "count": len(rows),
                           "from": min(prices) if (prices and prices_are_recent) else None}
