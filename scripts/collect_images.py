@@ -538,7 +538,7 @@ def _load_verified(path):
 
 
 def promote(name, image_path, verified_path=VERIFIED_PATH, static_dir=STATIC_PARTS_DIR,
-            source="", source_page="", min_px=200):
+            source="", source_page="", image_url="", min_px=200):
     """Copy a reviewed candidate into static storage and record it as verified."""
     name = str(name or "").strip()
     if not name:
@@ -566,6 +566,7 @@ def promote(name, image_path, verified_path=VERIFIED_PATH, static_dir=STATIC_PAR
         "url": url,
         "source": source or "Reviewed image",
         "source_page": source_page,
+        "image_url": image_url,
         "width": width,
         "height": height,
         "sha256": sha,

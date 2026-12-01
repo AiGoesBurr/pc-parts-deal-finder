@@ -1,10 +1,720 @@
 {
   "version": 1,
   "images": {
+    "amd ryzen 3 1300x": {
+      "url": "/static/img/parts/amd-ryzen-3-1300x-f5b337b5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-3-1st-gen-ryzen-3-1300x-summit-ridge-socket-am4-desktop-cpu-processor/p/N82E16819113445",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-445-V02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f5b337b5e7da6dae469106574dd5ea8e310f45f6390bf67056b2904619ab8c4e",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 3 2200g": {
+      "url": "/static/img/parts/amd-ryzen-3-2200g-2edec778.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/ryzen-3-2nd-gen-amd-ryzen-3-2200g-raven-ridge-socket-am4-desktop-processor/p/N82E16819113517",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A85V_1_201911081242664463.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2edec778a43915dedb5e1bab159e549c71905ccb0a4748ab3e39184b07c00d00",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 3 3100": {
+      "url": "/static/img/parts/amd-ryzen-3-3100-434e0189.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-3-3rd-gen-ryzen-3-3100-matisse-socket-am4-desktop-cpu-processor/p/N82E16819113649",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-649-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "434e0189ccbe760b40acb87f14d8266a8d7d763280d28e13b867fb2c69ab0ff1",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 3 3200g": {
+      "url": "/static/img/parts/amd-ryzen-3-3200g-3366b5be.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-3-3200g-ryzen-3-3rd-gen/p/274-000M-001E9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS201109vaxWR.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3366b5be648434ad626ed016c7311080ee8c5eb3ddd482ac8f7865ae31956e5d",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 3 3300x": {
+      "url": "/static/img/parts/amd-ryzen-3-3300x-1ed2b77e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-3-3rd-gen-ryzen-3-3300x-matisse-socket-am4-desktop-cpu-processor/p/N82E16819113648",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-648-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1ed2b77e9b930e872eccf507c8e26c6434a85193664d770c91622f1bd054a4f8",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 5 1600": {
+      "url": "/static/img/parts/amd-ryzen-5-1600-bb356d48.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-1600/p/274-000M-001G0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS201201mEMIJ.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bb356d4802cf576214ccf642f3ea81b94dd0847f39408e8ef658c8824ac8cbf4",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "amd ryzen 5 1600x": {
+      "url": "/static/img/parts/amd-ryzen-5-1600x-d1d54e85.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-001E0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A85VD2105113VBZE.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d1d54e856c9fc34aabcb352c489fe9e8edbe20bd18f4b8bb8257d887891dc857",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 5 2400g": {
+      "url": "/static/img/parts/amd-ryzen-5-2400g-471a747f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-2nd-gen-ryzen-5-2400g-raven-ridge-socket-am4-desktop-cpu-processor/p/N82E16819113513",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-513-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "471a747fe1f172fb24c2a5bb1549d344fa1096fe94b67528401b78ddb7079e88",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 5 2600": {
+      "url": "/static/img/parts/amd-ryzen-5-2600-79bff2d0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-2nd-gen-ryzen-5-2600-pinnacle-ridge-socket-am4-desktop-cpu-processor/p/N82E16819113414",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-414-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "79bff2d0bdf23a83433c1508232a69fca1b6b03b7cff2cc011943f252f2e73df",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 5 2600x": {
+      "url": "/static/img/parts/amd-ryzen-5-2600x-c9435a1d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-2nd-gen-ryzen-5-2600x-pinnacle-ridge-socket-am4-desktop-cpu-processor/p/N82E16819113580",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A8UC_1_20200309701053240.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c9435a1d0aaa6947b3a0c25a65ed01d3b0d8c6a499f21e187041e33b2a21e6b1",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 5 3400g": {
+      "url": "/static/img/parts/amd-ryzen-5-3400g-c8da8183.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-2nd-gen-with-radeon-graphics-ryzen-5-3400g-picasso-socket-am4-desktop-processor/p/N82E16819113570",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-570-V02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8da81836f807ee9c6bf1ea3023c1369c05ae98797c46626d6117bd44e89877f",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 3500": {
+      "url": "/static/img/parts/amd-ryzen-5-3500-c60a82b8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-001S6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A2W0S22020403M0D1CA.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c60a82b8dfd1f1512adf72b8f69d8f24b2e52f2dd107de0a657a0b214719cb5d",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "amd ryzen 5 3500x": {
+      "url": "/static/img/parts/amd-ryzen-5-3500x-d6a58897.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-3500x/p/274-000M-001B6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/274-000M-001B6-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d6a58897b76e8592ac1aaba9c730663dd5c41254d215e2d5a29eea29308de3e0",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 3600": {
+      "url": "/static/img/parts/amd-ryzen-5-3600-9c6003a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-3rd-gen-ryzen-5-3600-matisse-socket-am4-desktop-processor/p/N82E16819113569",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-569-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9c6003a621a575e5a19e94dc79e6c5c803c62f3f2e3bee9b8eb633165d735976",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 3600x": {
+      "url": "/static/img/parts/amd-ryzen-5-3600x-4193b325.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-3rd-gen-ryzen-5-3600x-matisse-socket-am4-processors-desktops/p/274-000M-001F2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS201109eif5v.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4193b325b758527f27b5d22c1344a9041a97c63cb762d9f8d6f6868b270073c6",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 4500": {
+      "url": "/static/img/parts/amd-ryzen-5-4500-173f7139.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-4500/p/274-000M-001T0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AWKTS220421kV8Qk.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "173f7139fa0c5c08e4fabcddf956004379ac34783002232039f59f3e7ecea689",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 4600g": {
+      "url": "/static/img/parts/amd-ryzen-5-4600g-809a6379.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-4000-g-series-ryzen-5-4600g-renoir-socket-am4-processors-desktops/p/274-000M-001Y6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ASGMS24041606Q83ZC7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "809a6379fe07fd6251f45d584d4938b83718350fd049a8dea77ca38904ae1b5a",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5500": {
+      "url": "/static/img/parts/amd-ryzen-5-5500-ed2eab5d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-5000-series-ryzen-5-5500-cezanne-socket-am4-desktop-cpu-processor/p/N82E16819113737",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-737-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ed2eab5dd57cc713ba0ff83712328593e44d716e392847ddeb145fd86393a88d",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5500f 6-core": {
+      "url": "/static/img/parts/amd-ryzen-5-5500f-6-core-6919da87.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-002F9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A0ZXD2610190IC4SW61.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6919da873d112ff2edd990ad68e699241e60e8ecb6a575ac5a76fe31165022b5",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5500gt": {
+      "url": "/static/img/parts/amd-ryzen-5-5500gt-eb10e4ee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-00258",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C3DRS2606270UWLNS24.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "eb10e4eefadee2a58e271c3d27676e897549252819d541c9c18713d8fa99a6fe",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5500x3d": {
+      "url": "/static/img/parts/amd-ryzen-5-5500x3d-ae12ac55.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-00255",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C3U3S2603040H66Z417.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae12ac55bbdf883a55e777e139ba97e30fd0f49f8e3e6863818d79b71fdff943",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5600": {
+      "url": "/static/img/parts/amd-ryzen-5-5600-89b10698.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-5000-series-ryzen-5-5600-vermeer-socket-am4-desktop-cpu-processor/p/N82E16819113736",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-736-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "89b1069864c40e3fcc699cf71e5f74141e756a84a23b15ff24db99c9a60140fc",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5600g": {
+      "url": "/static/img/parts/amd-ryzen-5-5600g-7e49af86.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-5000-g-series-ryzen-5-5600g-cezanne-socket-am4-desktop-cpu-processor/p/N82E16819113684",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-684-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7e49af8670d8022042f42ac9d23c2a7f8a57a60916bf4a03b5028a3d5b21c92c",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5600gt": {
+      "url": "/static/img/parts/amd-ryzen-5-5600gt-8c209b7d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-5600gt-ryzen-5-5000-series-cezanne-zen-3-socket-am4/p/N82E16819113816",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-816-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8c209b7dff2aba9551c1f3305b277de3cbfc73f9d823243bd5347121d52e7725",
+      "added_at": "2026-12-01T10:34:20+00:00"
+    },
+    "amd ryzen 5 5600x": {
+      "url": "/static/img/parts/amd-ryzen-5-5600x-8dda2950.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-5000-series-ryzen-5-5600x-vermeer-socket-am4-desktop-cpu-processor/p/N82E16819113666",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-666-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8dda29506c9f35ea9ebf5ff3138edf170562b30e2990aa1e17f3625f772c946b",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 5600xt": {
+      "url": "/static/img/parts/amd-ryzen-5-5600xt-ba66c5f6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-5000-series-ryzen-5-5600xt-vermeer-socket-am4-desktop-cpu-processor/p/N82E16819113878",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-878-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ba66c5f6bb0edb72e42ec5ff07a18aa86f2d6f86cfee5fbd02206205ad7a58ec",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 7500": {
+      "url": "/static/img/parts/amd-ryzen-5-7500-ef85df94.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-002F6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A0ZXD2610050HZP8SBE.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ef85df945309490bd7744f1f5cafdbb5fd2eab83d1df99c45c8cf91d0cc758f0",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 7500f": {
+      "url": "/static/img/parts/amd-ryzen-5-7500f-02d9e666.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16819113827",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-827-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "02d9e66686cb94cadc3ec9f0e91e7dc38db3ffac673089dbc4850ca9d8d66f99",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 7500x3d": {
+      "url": "/static/img/parts/amd-ryzen-5-7500x3d-3f3f8353.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-00250",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A2W0S2512090792LP88.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3f3f835360e0f62e78f946dd91243886674dbac3f4ffe477446fe6271ef1e279",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 5 7600": {
+      "url": "/static/img/parts/amd-ryzen-5-7600-47a3515d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-7600-ryzen-5-7000-series/p/N82E16819113798",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-798-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "47a3515d1ff054383ec844c0205f8581ba5400f5e70d323b3bc312622356965a",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 7600x": {
+      "url": "/static/img/parts/amd-ryzen-5-7600x-432a3681.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-7600x-ryzen-5-7000-series-raphael-zen-4-socket-am5/p/N82E16819113770",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-770-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "432a368160e87645855091a4bed91caae408f2d965224853b407060347ce9731",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 7600x3d": {
+      "url": "/static/img/parts/amd-ryzen-5-7600x3d-e0e4f654.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-00207",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ASGMS24092409N2ZTED.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e0e4f65491e061937b946dc13719e4f4642936b2da45da13e24839b738cfce73",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 8400f": {
+      "url": "/static/img/parts/amd-ryzen-5-8400f-16c6cd06.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-8400f-ryzen-5-8000-series-phoenix-zen-4-socket-am5/p/N82E16819113826",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-826-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "16c6cd06797eaa3d47466cd43ef4053cdb0b9252a56f459ee16db3e7069ff412",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 8500g": {
+      "url": "/static/img/parts/amd-ryzen-5-8500g-da176146.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-00C4-00142",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C5DJD2603010X55CTC7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "da17614641c3c599d9c6f18126755bbb5df58045b9e619378f7106562b95897d",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 8600g": {
+      "url": "/static/img/parts/amd-ryzen-5-8600g-c10a0954.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-8600g-ryzen-5-8000-g-series-phoenix-zen-4-socket-am5/p/N82E16819113814",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-814-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c10a0954d78143a31f0001412606fdb15318076b790494cdd8205b515772a7e1",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 5 9600x": {
+      "url": "/static/img/parts/amd-ryzen-5-9600x-0d4e54e1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-5-9000-series-ryzen-5-9600x-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113844",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-844-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0d4e54e129e679bc8471a5f465df4ec9f13fa5435fc8b79165c9cee74dc44fa1",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 7 1700x": {
+      "url": "/static/img/parts/amd-ryzen-7-1700x-cd8ba083.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-1st-gen-ryzen-7-1700x-summit-ridge-socket-am4-processors-desktops/p/274-000M-001C2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS200105tWjvx.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cd8ba083b431cd907ce752e6bcc9b0109c5c53e8c10943ecbf1bc9499c5a584c",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 7 1800x": {
+      "url": "/static/img/parts/amd-ryzen-7-1800x-61db2bfd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-1st-gen-ryzen-7-1800x-summit-ridge-socket-am4-processors-desktops/p/274-000M-001H7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/APHAS210401ptu3Q.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "61db2bfd8700d1654a7a478f2d22dd4e65360791e88c5bcd4de481e6916bbdf6",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 7 2700": {
+      "url": "/static/img/parts/amd-ryzen-7-2700-4ea035bf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-2nd-gen-ryzen-7-2700-pinnacle-ridge-socket-am4-desktop-cpu-processor/p/N82E16819113101",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V0M5D210103DBRXL.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4ea035bfcc9af89678f57ac165fe51cde850c1d6b3202f76a6e762b657146825",
+      "added_at": "2026-12-01T10:34:21+00:00"
+    },
+    "amd ryzen 7 2700x": {
+      "url": "/static/img/parts/amd-ryzen-7-2700x-88ff9ab3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-2nd-gen-ryzen-7-2700x-pinnacle-ridge-socket-am4-desktop-cpu-processor/p/N82E16819113531",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/APRGS2205030CI20D6D.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "88ff9ab3a027e368de054eecfb55918d56eae7956b1cfae402692c994fc960e0",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "amd ryzen 7 3700x": {
+      "url": "/static/img/parts/amd-ryzen-7-3700x-539ec72d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-3rd-gen-ryzen-7-3700x-matisse-socket-am4-processors-desktops/p/274-000M-001F3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS201109npH5Q.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "539ec72d29c649af6e4e9957e77eea9567bf6215ade271dfe545abfc0181b609",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 3800x": {
+      "url": "/static/img/parts/amd-ryzen-7-3800x-568f3f5e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-3rd-gen-ryzen-7-3800x-matisse-socket-am4-processors-desktops/p/274-000M-001F4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS201109Dab3k.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "568f3f5ee3dc441194c51e7ae61636af94aa4d300c00979b5f6cd5bcf325f7dd",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5700": {
+      "url": "/static/img/parts/amd-ryzen-7-5700-0dfd68bb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16819113939",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-939-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0dfd68bb76a94d051a06205b6f0db147bce4e28c9cdcbea96fa101b844e440c7",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5700g": {
+      "url": "/static/img/parts/amd-ryzen-7-5700g-daba1542.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-5000-g-series-ryzen-7-5700g-cezanne-socket-am4-desktop-cpu-processor/p/N82E16819113682",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-682-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "daba154260e990999f135b18da9c3bd4b9a7d7bffba20487b66d284660d0a6ee",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5700x": {
+      "url": "/static/img/parts/amd-ryzen-7-5700x-cb42560f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-5000-series-ryzen-7-5700x-vermeer-socket-am4-desktop-cpu-processor/p/N82E16819113735",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-735-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cb42560f3299f513d48ecc172d498053e5a6b773768274a18d76dd583d3fa0bc",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5700x3d": {
+      "url": "/static/img/parts/amd-ryzen-7-5700x3d-88bcb033.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-001Z9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ASGMS2408140H3E7D23.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "88bcb03343259f15acc19315dad9d4a385294f31dbaf045d55769d33290083b3",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5800x": {
+      "url": "/static/img/parts/amd-ryzen-7-5800x-3291a26b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-5800x/p/N82E16819113669",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-669-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3291a26b28568e0d62bf8097d427a3d5572191b7adf90edd1edc835dfdec41c2",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5800x3d": {
+      "url": "/static/img/parts/amd-ryzen-7-5800x3d-dc214dd1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-5800x3d-ryzen-7-5000-series/p/N82E16819113734",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-734-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "dc214dd1a4ee53d31771fd60eb8490e0b498d61bc53cc2b079dd985959152db9",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 5800xt": {
+      "url": "/static/img/parts/amd-ryzen-7-5800xt-fe2249b4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-5800xt-ryzen-7-5000-series-vermeer-zen-3-socket-am4-processors-desktops/p/274-000M-00257",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2606250DHVBG0F.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fe2249b4e8c4c34f76c5829a10a4caae6e692f34d24b3b5958f2d683d271d5cd",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 7700": {
+      "url": "/static/img/parts/amd-ryzen-7-7700-948d9378.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16819113908",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-908-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "948d9378697c966ca35cff00c9d1c0824f8cd39d6156215d029f827d4b7af1fd",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 7700x": {
+      "url": "/static/img/parts/amd-ryzen-7-7700x-ae59804d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-7700x-ryzen-7-7000-series-raphael-zen-4-socket-am5/p/N82E16819113768",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-768-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae59804de04dcc6d7817881af7303b86d55539a2277ee0e793b09297a11abe2b",
+      "added_at": "2026-12-01T10:34:22+00:00"
+    },
+    "amd ryzen 7 7700x3d": {
+      "url": "/static/img/parts/amd-ryzen-7-7700x3d-525d6c08.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/ryzen-7-7700x3d-ryzen-7000-series-raphael-zen-4-socket-am5-amd-cpu/p/N82E16819113941",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-941-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "525d6c0880286862223a6033d6da1a67e959bd0fa13d46a5be0a5ce002206136",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
     "amd ryzen 7 7800x3d": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-793-03.png",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/19-113-793"
+    },
+    "amd ryzen 7 8700f": {
+      "url": "/static/img/parts/amd-ryzen-7-8700f-0bc734b1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-8700f-ryzen-7-8000-series-phoenix-zen-4-socket-am5/p/N82E16819113825",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-825-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0bc734b154fa6ffd03c1415c52350b2d84cb6c57d6f9969fb7f6c584d25e86ab",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 7 8700g": {
+      "url": "/static/img/parts/amd-ryzen-7-8700g-3b76013d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000M-00243",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A2W0S2509231BGH865A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3b76013de9b993fdf3575828106a3228867ade8ac6b258f595723828c6067586",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 7 9700x": {
+      "url": "/static/img/parts/amd-ryzen-7-9700x-4a5d48f0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-9000-series-ryzen-7-9700x-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113843",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-843-09.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4a5d48f05027cea40614a0d49ddd3b5469b09205a7dc332d6f66fdc2e8d69494",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 7 9800x3d": {
+      "url": "/static/img/parts/amd-ryzen-7-9800x3d-f6f771d9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-9000-series-ryzen-7-9800x3d-granite-ridge-zen-5-socket-am5-desktop-cpu-processor/p/N82E16819113877",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-877-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f6f771d975a13bc8b002c5febd42d57e1c0a926c97dea1f5f07eb1d6348cdc05",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 7 9850x3d": {
+      "url": "/static/img/parts/amd-ryzen-7-9850x3d-f6f771d9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-7-9850x3d-ryzen-7-9000-series-granite-ridge-socket-am5-desktop-processor/p/N82E16819113934",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-934-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f6f771d975a13bc8b002c5febd42d57e1c0a926c97dea1f5f07eb1d6348cdc05",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 3900x": {
+      "url": "/static/img/parts/amd-ryzen-9-3900x-612ab9f0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-3rd-gen-ryzen-9-3900x-matisse-socket-am4-processors-desktops/p/274-000M-001Z6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4RES240724085J9ID0.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "612ab9f0b7f47bbf8b65d9b17b829034e3af9d1a3d4cf2b55bcb9fba5f17ebb3",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 3900xt": {
+      "url": "/static/img/parts/amd-ryzen-9-3900xt-e7c12bc8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-3900xt-ryzen-9-3rd-gen/p/N82E16819113654",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V1DSD210118T7AP7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e7c12bc8d6c5155a1f4104d4653e9ba0b7cf7cccbfb808bf70093d9179697006",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 3950x": {
+      "url": "/static/img/parts/amd-ryzen-9-3950x-59586972.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-3950x-ryzen-9-3rd-gen/p/N82E16819113633",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-633-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "59586972b52f23f7d0474969ca54d5666a28dc66d906b8316d459e8c006f767b",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 5900x": {
+      "url": "/static/img/parts/amd-ryzen-9-5900x-f63df69a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-5900x/p/N82E16819113668",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-668-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f63df69aedda0bdb47ce3e9b08902ce6c02454629de169b74c2556101cdacfbe",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 5950x": {
+      "url": "/static/img/parts/amd-ryzen-9-5950x-620f7560.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-5950x/p/N82E16819113667",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A1K6S220519SR7pL.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "620f7560dec13f112fbbf5c0bf80e9e6e291cf0cf57439f0af609b38e08defba",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 7900x": {
+      "url": "/static/img/parts/amd-ryzen-9-7900x-7b835cd1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-7900x-ryzen-9-7000-series/p/274-000M-001V2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/APBUS2210180J4F3Q5C.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7b835cd145a6150dedfc3bd9c9ea347d86d3508dcd1b206e2ee65b6584b7c6a3",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 7900x3d": {
+      "url": "/static/img/parts/amd-ryzen-9-7900x3d-ecfab048.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-7900x3d-ryzen-9-7000-series-raphael-zen-4-socket-am5/p/N82E16819113792",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-792-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ecfab048690fee2c8949bd4b18a5f1389e38ee344d4bb267056cca98408a3743",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 7950x": {
+      "url": "/static/img/parts/amd-ryzen-9-7950x-ad15bda6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-7950x-ryzen-9-7000-series/p/274-000M-001U5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AWKTS2209270HSX7Z20.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ad15bda6472fb4bf56eb132d02cd477755ec4311859d4cf309120c96db1b9391",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 7950x3d": {
+      "url": "/static/img/parts/amd-ryzen-9-7950x3d-ecfab048.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-7950x3d-ryzen-9-7000-series-raphael-zen-4-socket-am5/p/N82E16819113791",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-791-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ecfab048690fee2c8949bd4b18a5f1389e38ee344d4bb267056cca98408a3743",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 9900x": {
+      "url": "/static/img/parts/amd-ryzen-9-9900x-831684f8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-9000-series-ryzen-9-9900x-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113842",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-842-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "831684f8ce88695460fb522d60d59300f04cde7840ab4e67e511adfe6b5edc2f",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 9900x3d": {
+      "url": "/static/img/parts/amd-ryzen-9-9900x3d-f4960c1b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-9000-series-ryzen-9-9900x3d-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113886",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-886-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f4960c1bd10274b00e1ac42edd882a0f7c8de1265b2b5410eefb76cc1739a8c7",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 9950x": {
+      "url": "/static/img/parts/amd-ryzen-9-9950x-831684f8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-9000-series-ryzen-9-9950x-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113841",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-841-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "831684f8ce88695460fb522d60d59300f04cde7840ab4e67e511adfe6b5edc2f",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "amd ryzen 9 9950x3d": {
+      "url": "/static/img/parts/amd-ryzen-9-9950x3d-a66c59f0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/14U-008D-000T0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/VB99D2510290IZVQW13.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a66c59f0c0290997ae2fd5e5af77a6e35508daf8e164f83f6882d9cf3c68ace3",
+      "added_at": "2026-12-01T10:34:19+00:00"
+    },
+    "amd ryzen 9 9950x3d2": {
+      "url": "/static/img/parts/amd-ryzen-9-9950x3d2-97ca7545.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/amd-ryzen-9-9950x3d2-ryzen-9-9000-series-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113938",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-938-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "97ca75456ab3aa62b82aa809824f94a39bdabe914b1d7aff8016be1dcbc580c3",
+      "added_at": "2026-12-01T10:34:23+00:00"
     },
     "asrock challenger cl-750g": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C8E6D2611210VQMUXC5.jpg",
@@ -116,10 +826,1940 @@
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIB4VJKF17466"
     },
+    "intel core i3-10100f @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-10100f-3-60ghz-6ef9d43e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-10th-gen-core-i3-10100f-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118224",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-224-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6ef9d43e3696b9451ac13d977c4badf53b573f75ace03b814c1adb955f61185d",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-10105f @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i3-10105f-3-70ghz-10d006ba.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-10th-gen-core-i3-10105f-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118249",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-249-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "10d006ba39e0545827119e5483fbd46834921676fd823e259cf220b8881c79bb",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-10320 @ 3.80ghz": {
+      "url": "/static/img/parts/intel-core-i3-10320-3-80ghz-4d17efaf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-10th-gen-core-i3-10320-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118163",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-163-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4d17efaf70678c036064b97a09057eb4b9055a812f16a85c32f72eed8155bc8b",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-12100": {
+      "url": "/static/img/parts/intel-core-i3-12100-43bf2e6e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-12th-gen-core-i3-12100-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118370",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2203220DB6YE7D.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "43bf2e6ec21d1e2cf198e3a6c0cd5296d5532f46b7459af94eeab26df79b086a",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-12100f": {
+      "url": "/static/img/parts/intel-core-i3-12100f-d0dd3418.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-12th-gen-core-i3-12100f-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118357",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-357-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d0dd3418616f3ab6c8e6e0bf4f032fd1230a5cb2617c9438a00b3d9c83131990",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-14100": {
+      "url": "/static/img/parts/intel-core-i3-14100-d3b24ca0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-14th-gen-core-i3-14100-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118483",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-483-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d3b24ca0dd0125eae6c0fa6c21a6bd7363f849851a72d7b495f8d5c28c3469aa",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-14100f": {
+      "url": "/static/img/parts/intel-core-i3-14100f-0bbbcb82.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-14th-gen-core-i3-14100f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118492",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-492-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0bbbcb824cd97035d4572ca3c3ea8b15b636a3544b030177bc894a06a73bacf5",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-2100 @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i3-2100-3-10ghz-a134d75d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-2nd-gen-core-i3-2100-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115078",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-078-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a134d75dc2691b30d22a0b81087ccb4035a8345a4f00ce9882c77403b819b9ff",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-2120 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i3-2120-3-30ghz-4ea9f027.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-2nd-gen-core-i3-2120-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115077",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-077-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4ea9f0270e52250bb529b98cef52218239e1a3cb7966d6a4e094f04df1f83cd5",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-2120t @ 2.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-2120t-2-60ghz-b540d828.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-2nd-gen-core-i3-2120t-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115094",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-094-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b540d8286fa033805c0d8c66738ce1472e36413f3cc27c4ac5dd7fa6f0abcd1f",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-2130 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i3-2130-3-40ghz-a5021b13.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-2nd-gen-core-i3-2130-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115092",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-092-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a5021b13cde28018db66ca658cbb70cc8b127078b3849aaa6eb71dffc6fbd9eb",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-3220 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i3-3220-3-30ghz-ab7c1f21.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-3rd-gen-core-i3-3220-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116775",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-775-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ab7c1f2192968543fc473e25cd9da9ebb517e94040776406e28181b88ba1a25b",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-3225 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i3-3225-3-30ghz-d6c70ec5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-3rd-gen-core-i3-3225-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116774",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-774-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d6c70ec5046522d5b4094e8404340a9ff8720860634306b30678e2b6cceca7c4",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-3240 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i3-3240-3-40ghz-c1e808dd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-3rd-gen-core-i3-3240-ivy-bridge-lga-1155-desktop-processor/p/N82E16819117815",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-815-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c1e808ddb31c0a58a176e197fe424f777fce4458a9072e25e5bef60da456eab3",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i3-3245 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i3-3245-3-40ghz-2a8d5edf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-3rd-gen-core-i3-3245-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116923",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-923-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2a8d5edf45f7af6a60ec495d04f60310a4b9c48e98844c4c0b202266c06aee03",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4130 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i3-4130-3-40ghz-06c43388.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4130-haswell-lga-1150-desktop-processor/p/N82E16819116946",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-946-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "06c433882c60d47ddc6a12950abd2a290d644c35f69e61da873835d153800db5",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4160 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-4160-3-60ghz-99beb3a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4160-haswell-lga-1150-desktop-processor/p/N82E16819117447",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-447-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "99beb3a6a2bc4a0122c3df89d8e466b38b989f598f098ea4a4468ba69dd91003",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4170 @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i3-4170-3-70ghz-f5c1fbb0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4170-haswell-lga-1150-desktop-processor/p/N82E16819117543",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-543-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f5c1fbb0b290ca98934dea82a302cb8d6d938d9edb569cb6a6ede01be1a4d8ad",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4330 @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i3-4330-3-50ghz-b165a465.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4330-haswell-lga-1150-desktop-processor/p/N82E16819116945",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-945-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b165a465f766898d2b16673d716b60e14cc919eee8340f775cf3ab159110d243",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4340 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-4340-3-60ghz-e8c5a9d4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4340-haswell-lga-1150-desktop-processor/p/N82E16819116944",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-944-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e8c5a9d4f17a1101645b9071b22eefb54a97d96d4ea2dac16994a736d9deb5cc",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4350 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-4350-3-60ghz-9392a05e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4350-haswell-lga-1150-desktop-processor/p/N82E16819116994",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-994-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9392a05e084c78f079291b3c2ec3800b856e02a001cdd5168bbe5bc1110395c3",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-4360 @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i3-4360-3-70ghz-ba57c5f3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-4th-gen-core-i3-4360-haswell-lga-1150-desktop-processor/p/N82E16819116993",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-993-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ba57c5f36ed7d49c61611531bc558ab1fe46fb2fc64ab85aa89cbe4153cf3407",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-6100 @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i3-6100-3-70ghz-f59109e5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/2MN-0004-00870",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AKVHD2106047C5NA.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f59109e54be012b9ab42cdf85f9d5c1f7ae2e4519e9f2a2cc456c8a51fb5a957",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "intel core i3-6100t @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i3-6100t-3-20ghz-46b1eeca.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-6th-gen-core-i3-6100t-skylake-lga-1151-desktop-processor/p/N82E16819117640",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-640-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "46b1eecadb725fd64e08d9ce43cc4200f3562c0b291e83ccb929adaa7ab7185a",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i3-6300t @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i3-6300t-3-30ghz-820ab39f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-6th-gen-core-i3-6300t-skylake-lga-1151-desktop-processor/p/N82E16819117641",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A85V_1_20180206601406207.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "820ab39f6f812092e4876eb482be88f2c6ff6065ba74f14da9d785dcc8de2758",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-7100 @ 3.90ghz": {
+      "url": "/static/img/parts/intel-core-i3-7100-3-90ghz-e063f224.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-7th-gen-core-i3-7100-kaby-lake-lga-1151-desktop-cpu-processor/p/N82E16819117737",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AAYY_1_201806171239107762.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e063f22472a31943ecf27241c3aa778341dd128d766df4b1918d7122eece413a",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-7100t @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i3-7100t-3-40ghz-ea653c87.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-7th-gen-core-i3-7100t-kaby-lake-lga-1151-desktop-cpu-processor/p/N82E16819117738",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4M5_1_2019091322624149.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ea653c872e649dc0616e321167e48c0fa9cff87467cd3484dd29fff080a96e92",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-7320 @ 4.10ghz": {
+      "url": "/static/img/parts/intel-core-i3-7320-4-10ghz-8b4b5210.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-7th-gen-core-i3-7320-kaby-lake-lga-1151-desktop-cpu-processor/p/N82E16819117732",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-732-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8b4b5210778ea16e3688bc724fa7f600ef0a2b67a7fceacb5b88564fbc626954",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-7350k @ 4.20ghz": {
+      "url": "/static/img/parts/intel-core-i3-7350k-4-20ghz-de714d67.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-7th-gen-core-i3-7350k-kaby-lake-lga-1151-desktop-cpu-processor/p/N82E16819118119",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-119-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "de714d67fe554c8b1536dd5bf4cd273f7c118f9e69d9e4689113c03857a58978",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i3-8100 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-8100-3-60ghz-e056f5c1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01N89",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVD22032903BVT60F.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e056f5c179ce87e116518f76e34134958dd3dd2493dbeaf8da19b033e090df3d",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-8350k @ 4.00ghz": {
+      "url": "/static/img/parts/intel-core-i3-8350k-4-00ghz-6bb276ac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-8th-gen-core-i3-8350k-coffee-lake-lga-1151-processors-desktops/p/274-000A-01MG8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMY5S201209F9d6w.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6bb276ac1203a2aaeb515fc5ba6cacdd51274ec525c316653be4b30816b4addd",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i3-9100 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-9100-3-60ghz-8244694b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i3-9th-gen-core-i3-9100-coffee-lake-lga-1151-desktop-processor/p/N82E16819118030",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V06W_1_201908072109054100.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8244694ba6f6f33dfdab687ee3c12405f9dd2c7d2e238d4f10ea573918e75b98",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i3-9100f @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i3-9100f-3-60ghz-fdeef91d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NA1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS22032904R7HU07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fdeef91d43caa8668f7e1802fe996d426ea67a2b5435cb55488137eef354b84f",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i3-9350k @ 4.00ghz": {
+      "url": "/static/img/parts/intel-core-i3-9350k-4-00ghz-50d2a1d7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01P01",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BTZ7S2405050X9EF002.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "50d2a1d77b76628614a865668d23ce34e75a462b03aede62b94ab52a4fae1409",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-10400f @ 2.90ghz": {
+      "url": "/static/img/parts/intel-core-i5-10400f-2-90ghz-0b6120da.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-10th-gen-core-i5-10400f-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118160",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V0VWD210330V5OBV.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0b6120da214c94ea328915614bb7af3115489465a809ab2e13000071247f7d66",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-10600 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-10600-3-30ghz-36742d37.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-10600-core-i5-10th-gen-comet-lake-lga-1200-processors-desktops/p/274-000A-01PA8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BZW0S2606290GKJF49A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "36742d37a8eac2380d1f4aad4d4f07b8a001de86cc0d784ea536dcc59e301e66",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-10600kf @ 4.10ghz": {
+      "url": "/static/img/parts/intel-core-i5-10600kf-4-10ghz-34ddf851.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-10th-gen-core-i5-10600kf-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118157",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V0VWD210501BSS1N.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34ddf8515129ac5c61746639de971f064c4cc2d38c1e0ba1da49fbb6fff6391a",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-11400 @ 2.60ghz": {
+      "url": "/static/img/parts/intel-core-i5-11400-2-60ghz-481e0bb8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01N69",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVD2203210IOGLH56.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "481e0bb89b0561938b3c24635d030fe84907a2d58d43a2149fd514853b8ab1c5",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-11400f @ 2.60ghz": {
+      "url": "/static/img/parts/intel-core-i5-11400f-2-60ghz-9667bd37.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-11th-gen-core-i5-11400f-rocket-lake-lga-1200-desktop-cpu-processor/p/N82E16819118264",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-264-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9667bd37e435daf3f698709b07a41929b6b2629ba99f1479b163c2d430ee9ee8",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-11500 @ 2.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-11500-2-70ghz-d8fcc711.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-11th-gen-core-i5-11500-rocket-lake-lga-1200-desktop-cpu-processor/p/N82E16819118234",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS22040105VVHJA5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d8fcc711c67a0de72fe1ea58b5990caf9d87dddeae3ddecd98ce113d58e06b73",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-11600k @ 3.90ghz": {
+      "url": "/static/img/parts/intel-core-i5-11600k-3-90ghz-15d884e9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-11th-gen-core-i5-11600k-rocket-lake-lga-1200-desktop-processor/p/N82E16819118287",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-287-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "15d884e983f76f54a9cbe63d694bbaac5aa8b493f7b745c63a247c89974d661d",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-11600kf @ 3.90ghz": {
+      "url": "/static/img/parts/intel-core-i5-11600kf-3-90ghz-adae2df8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-11th-gen-core-i5-11600kf-rocket-lake-lga-1200-desktop-processor/p/N82E16819118399",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BMM4S2406130Y3LXJ7C.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "adae2df870fb16362ec109cfa08891f296090911c0b08cbe81c3af6aad8df40c",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-12400": {
+      "url": "/static/img/parts/intel-core-i5-12400-dca1834b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1WK-0040-00CS2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BDKWS2607031BM9L50D.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "dca1834bf73b107e65b4a6dd7651e5e36e5d40ba7ac1cf706fa913b7f6f6d0d0",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "intel core i5-12400f": {
+      "url": "/static/img/parts/intel-core-i5-12400f-0be62168.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12th-gen-core-i5-12400f-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118360",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-360-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0be62168fa7d6560acca6ec51f2d10b9c2c5af87669d562de52a740b47b53dd1",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-12490f": {
+      "url": "/static/img/parts/intel-core-i5-12490f-0aff88ba.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12490f-core-i5-12th-gen/p/274-000A-01ND4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BJ8WS230625047HIJ85.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0aff88ba2ef44e01c14f73957a64af03f333fe3c01bac40a019c782811d92fee",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-12500": {
+      "url": "/static/img/parts/intel-core-i5-12500-e2a06dc7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12th-gen-core-i5-12500-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118374",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-374-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e2a06dc7c65222d511426b11b26e1385dfe6b285fb33db9da2f22c47b3b20cdd",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-12600": {
+      "url": "/static/img/parts/intel-core-i5-12600-c7ee6054.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12th-gen-core-i5-12600-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118371",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-371-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c7ee6054c5047b1a7129ef8747dc8537146e1a22c11059a245eaf2e2fe27a6f6",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-12600k": {
+      "url": "/static/img/parts/intel-core-i5-12600k-06d4e599.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12th-gen-core-i5-12600k-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118347",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-347-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "06d4e599c4833bb539df7dbabcdb931933334f20d2a5b61f56c3c374faa06460",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-12600kf": {
+      "url": "/static/img/parts/intel-core-i5-12600kf-86fb1afa.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12th-gen-core-i5-12600kf-alder-lake-lga-1700-desktop-processor/p/N82E16819118402",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-402-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "86fb1afad84b73ee26241e1096897300dc2fd61ef81454f4eb7cd15035e1f455",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-13400f": {
+      "url": "/static/img/parts/intel-core-i5-13400f-cc8b358e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-13th-gen-core-i5-13400f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118431",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-431-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cc8b358e3dce1a17f31ce9c02dd2bcc1b07b322991d451746eb425a8c00f7c17",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-13490f": {
+      "url": "/static/img/parts/intel-core-i5-13490f-d0494da8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NJ5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS2303170FFOSL06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d0494da859a40ac70217c09fccb10790a2e7ad78bb49743d0285b3394ad2793c",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-13500t": {
+      "url": "/static/img/parts/intel-core-i5-13500t-242ed264.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NR4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AUNCS2307250IAA8R8C.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "242ed264516fafdfc14c34621bcc578f09f378011bd4d254b4eb20ba6d6f9699",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-13600kf": {
+      "url": "/static/img/parts/intel-core-i5-13600kf-bf3a609d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-13th-gen-core-i5-13600kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118417",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-417-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bf3a609dda2e33b45ddda40bbaa8c6b6e6ac5b9f7261daecf3e3791ea6273bec",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-14400": {
+      "url": "/static/img/parts/intel-core-i5-14400-bb6f6106.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01P76",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A8N2D25102218V1Q8EA.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bb6f61069d0ad73c58d60f46c238e45b249f443f0072b2f520f66eecf3d0893c",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-14400f": {
+      "url": "/static/img/parts/intel-core-i5-14400f-6ae9c810.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14400f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118489",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-489-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6ae9c8106387b9e8ad60ad43fb4ccf10b1523aee22c923732317ec4da3e4fb52",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-14500": {
+      "url": "/static/img/parts/intel-core-i5-14500-54489087.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-14500-core-i5-14th-gen-raptor-lake-lga-1700-processors-desktops/p/274-000A-01PB3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C3VJS2608190INTO2BA.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5448908775cedcb359dac3967c99b27651d23a0b3f07172c37d2fe0180d9d525",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-14600k": {
+      "url": "/static/img/parts/intel-core-i5-14600k-d17999e5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14600k-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118470",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-470-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d17999e5f8f530abbe2de56c639a0c4fc2c6b78b49c43221cddb24893a59adfe",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-14600kf": {
+      "url": "/static/img/parts/intel-core-i5-14600kf-107a42f7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14600kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118472",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-472-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "107a42f7cd0df1104ade5e975788ea1cbcafe24844c0cb8b1ef761081a2a0154",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-2320 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-2320-3-00ghz-14327d46.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-2nd-gen-core-i5-2320-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115091",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-091-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "14327d4676716d512a917ebc2d97b266d3417d0c1575b32f2d2d1fae3ab73d77",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-2400 @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i5-2400-3-10ghz-83aa90a8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-2nd-gen-core-i5-2400-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115074",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-074-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "83aa90a868af02478a207e70b55371c4cfe55d3f4e8503acaafd050596d3d83b",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-2400s @ 2.50ghz": {
+      "url": "/static/img/parts/intel-core-i5-2400s-2-50ghz-a0959440.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-2nd-gen-core-i5-2400s-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115075",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-075-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a0959440697c5a742a59be3e8b0a4ea0671dc46e45f8acafd35c03ac0ee093d5",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-2500 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-2500-3-30ghz-fe391d28.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-2nd-gen-core-i5-2500-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115073",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-073-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fe391d2897a2538b1447d81ec77fd602a57ae6d6064f18b2938a1be574a5a16c",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-2500k @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-2500k-3-30ghz-2d6f7418.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-2nd-gen-core-i5-2500k-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115072",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-072-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2d6f7418ff307980395d3d36f724e645ed3e8e053b56d2bc9b9ad3623fae3587",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-3330 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-3330-3-00ghz-fe56215b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3330/p/N82E16819117436",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AJZYS2001134TAeH.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fe56215bf8687d24be7dca24db99d573f551e2f51fc5735ce42b3b5bcf16194b",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-3330s @ 2.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-3330s-2-70ghz-601736ac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3330s-ivy-bridge-lga-1155-desktop-processor/p/N82E16819117810",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-810-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "601736ac2113a2f0e36723e145e8d9bf89e4f741ee062d1644fbfa52d2917c83",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-3450 @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i5-3450-3-10ghz-760bfeda.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3450-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116506",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-506-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "760bfeda02c448525d7e7bd283f897a8942315eb7301a773e105059494733f08",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-3450s @ 2.80ghz": {
+      "url": "/static/img/parts/intel-core-i5-3450s-2-80ghz-a77993f8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3450s-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116507",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-507-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a77993f8835050cf2811ceb29c2bec8e8ffabd252861a4d41d946a413fc51dba",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-3470 @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i5-3470-3-20ghz-238b4de7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3470-ivy-bridge-lga-1155-desktop-processor/p/N82E16819115234",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-234-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "238b4de7090ec3619222275e349c5663f7bac5f454242fdfbbd376bbba5a93f7",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-3550 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-3550-3-30ghz-bba878c1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3550-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116505",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-505-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bba878c1b4aa56456ac78789b24f6d16f68bc86e9a2541fc6d7b656b2de98265",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-3570 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i5-3570-3-40ghz-4ed30099.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3570-ivy-bridge-lga-1155-desktop-processor/p/N82E16819115233",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-233-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4ed30099d36e6bfffafaf06919ae98abfa95d8ebf5ec057876f9a18f58b4539d",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-3570k @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i5-3570k-3-40ghz-03d61d78.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-3rd-gen-core-i5-3570k-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116504",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-504-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "03d61d789a7a32785524bbf41cd62e951ad05f289e73c7de3aa10972cdaccbad",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-4430 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-4430-3-00ghz-f8b84554.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4430-haswell-lga-1150-desktop-processor/p/N82E16819116895",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-895-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f8b845549bd3e73c3ce20fc6e39517054b740f328888dd7c5a010ee9d972b9cf",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-4430s @ 2.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-4430s-2-70ghz-27738469.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4430s-haswell-lga-1150-desktop-processor/p/N82E16819117809",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-809-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "27738469fab36e3109151b6020cf5426b15e0e621625f4257ea0245b82eff821",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-4460 @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i5-4460-3-20ghz-e1ce446a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4460-haswell-lga-1150-desktop-processor/p/N82E16819117302",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-302-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e1ce446a0abcb59b6e068cd974abce2ae772055f9941117a54ba5b43251a0d4a",
+      "added_at": "2026-12-01T10:34:26+00:00"
+    },
+    "intel core i5-4570 @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i5-4570-3-20ghz-8ec24952.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4570-haswell-lga-1150-desktop-processor/p/N82E16819116896",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-896-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8ec24952aa7d3d27bf355d995f5f9b28e5b73676543cc571fff5368ddd1ff8f3",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-4590 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-4590-3-30ghz-2d8f7675.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4590-haswell-lga-1150-desktop-processor/p/N82E16819116991",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-991-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2d8f7675bc6df0b1bf30f70920830b7b8614d95dd44e47a2dbe17027bd8d6077",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-4590s @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-4590s-3-00ghz-3bcd4860.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4590s-haswell-lga-1150-desktop-processor/p/N82E16819116992",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-992-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3bcd4860cbdfda2cd7800e1985e442c4afcbaddb93f83ade2a93402931193f7c",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-4670 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i5-4670-3-40ghz-9b87ac92.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4670-haswell-lga-1150-desktop-processor/p/N82E16819116898",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-898-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9b87ac9261d47153f318ee52484b9f669a8c3d446f612530f140c5e5f2a779cb",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-4670k @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i5-4670k-3-40ghz-840db0ab.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4670k-haswell-lga-1150-desktop-processor/p/N82E16819116899",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-899-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "840db0ab96d9e44a6d935302fa6770f5aed6f0139070bfcd9e19410970029332",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i5-4670k cpt @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i5-4670k-cpt-3-40ghz-840db0ab.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4670k-haswell-lga-1150-desktop-processor/p/N82E16819116899",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-899-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "840db0ab96d9e44a6d935302fa6770f5aed6f0139070bfcd9e19410970029332",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i5-4690 @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i5-4690-3-50ghz-97d651de.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4690-haswell-lga-1150-desktop-processor/p/N82E16819116989",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-989-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "97d651de1194e886b545c642b158a765cefcb9db4049fb2492aa423890014840",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-4690k @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i5-4690k-3-50ghz-15d58c05.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-4th-gen-core-i5-4690k-devil-s-canyon-lga-1150-desktop-processor/p/N82E16819117372",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-372-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "15d58c0584d9b6ca456a0ecec49a3fc12d60f9c68d16acf4ac2af2aae69917f4",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-5675c @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i5-5675c-3-10ghz-71757156.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-5th-gen-core-i5-5675c-broadwell-lga-1150-desktop-processor/p/N82E16819117554",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-554-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "71757156afada78e6051138f18becae8756c49ef74670942421f41c68c3443cb",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-6400 @ 2.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-6400-2-70ghz-da1a9dfe.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-6th-gen-core-i5-6400-skylake-lga-1151-desktop-processor/p/N82E16819117564",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-564-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "da1a9dfe19a680ef0681160ecdcbab96e31e8bbd834c19a0fc7702154821165b",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-6500 @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i5-6500-3-20ghz-8b4cf10b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-6th-gen-core-i5-6500-skylake-lga-1151-desktop-processor/p/N82E16819117563",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-563-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8b4cf10bd0be743034285e97b900c859744a822d3cf7da65137552af3bb6a272",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-6600 @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-6600-3-30ghz-bfbcf157.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-6th-gen-core-i5-6600-skylake-lga-1151-desktop-processor/p/N82E16819117562",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-562-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bfbcf15791c48a7bc409de48192d61c54916fde8c50edf17162aa41e5cb14a7d",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-6600t @ 2.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-6600t-2-70ghz-6b770591.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-6th-gen-core-i5-6600t-skylake-lga-1151-desktop-cpu-processor/p/N82E16819117837",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-837-S04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6b7705915118ef93fb31b7be2a785f1b574d9b11bb4a44cd0f3562531a9794c8",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i5-7400 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-7400-3-00ghz-1a79cd31.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-7400-core-i5-7th-gen/p/274-000A-01NA3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS22032907X0OQ56.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1a79cd31c792596b462c2f88c284dbc8a351ad4efad883c04df81777da5e6753",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-7500 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i5-7500-3-40ghz-84a50029.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NC4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS2203290JVJ1ACF.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "84a500291951b6c98babe385db7ef9abc98bda99aec828135bad8636a2f11bf4",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-7600 @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i5-7600-3-50ghz-2accc258.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-7th-gen-core-i5-7600-kaby-lake-lga-1151-processors-desktops/p/274-000A-01ND1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS220427036GVUBB.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2accc25838ecdf5aad7a89b5e8d21a85093f310f7df51319dcad653378928350",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-7600k @ 3.80ghz": {
+      "url": "/static/img/parts/intel-core-i5-7600k-3-80ghz-4ae3e5da.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NB4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVD2203290IT8C72C.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4ae3e5dab61e5c1eb156706d48fd4642dcbe3900b19876003e5a730848c807dc",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-8400 @ 2.80ghz": {
+      "url": "/static/img/parts/intel-core-i5-8400-2-80ghz-9a3a7527.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-8th-gen-core-i5-8400-coffee-lake-lga-1151-desktop-cpu-processor/p/N82E16819117824",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-824-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9a3a7527856c36a00f1d88f45f38b9f71c15f92e7a89b679c3c9049f4ec00b2f",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-8500 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-8500-3-00ghz-72938141.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-8th-gen-core-i5-8500-coffee-lake-lga-1151-processors-desktops/p/274-000A-01NF4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS2208010HF3E34A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "729381418ce72b1ccf9d194d44d7546af4c67f3de750e83ecc44e275d935a461",
+      "added_at": "2026-12-01T10:34:25+00:00"
+    },
+    "intel core i5-8600 @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i5-8600-3-10ghz-61e644e9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-8th-gen-core-i5-8600-coffee-lake-lga-1151-processors-desktops/p/274-000A-01NE4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS2206270ID8XKC3.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "61e644e9352bd06c0a8e8badb6d288335e73c32686ba3736b52728057cfa2a3b",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-8600k @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i5-8600k-3-60ghz-190dc1ca.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NA7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS22042104XAJF95.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "190dc1caea0c2f1f4a4c77dc20e79dde12de93f1e2862ac890e57b31e1531faa",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i5-8600t @ 2.30ghz": {
+      "url": "/static/img/parts/intel-core-i5-8600t-2-30ghz-6f6a012d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-003P3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AKAC_1_201907101134214755.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6f6a012d8c923c4a3f142b4601052f66d82680763b3c39fb08f97bbc75f8ed48",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i5-9400 @ 2.90ghz": {
+      "url": "/static/img/parts/intel-core-i5-9400-2-90ghz-14c06eee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-9400-core-i5-9th-gen/p/274-000A-01N64",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVD2203180DQ9AID3.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "14c06eeef10da2e80fe5d4f991af7e3bb6c5630bec31c6e476e337d5a01ef303",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-9400f @ 2.90ghz": {
+      "url": "/static/img/parts/intel-core-i5-9400f-2-90ghz-de0a5839.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NB2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVD2203290ITEFCCA.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "de0a583978facc9b4f8818e3a4542fa0736eac1c254153b009b33ec5bebed8b5",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-9500 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i5-9500-3-00ghz-b6b1ec25.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-9th-gen-core-i5-9500/p/N82E16819118063",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-063-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b6b1ec256c4d080018849859429f84d1a16b48722039148449f384c6ec13a180",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-9600 @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i5-9600-3-10ghz-6dcac1b4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-9th-gen-core-i5-9600/p/N82E16819118061",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AUNCS23061608GSUP8C.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6dcac1b48170e772c8f2800b8b9bfb0f331df60267c921d9649a515818529649",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-9600k @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-9600k-3-70ghz-6a1ed813.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-9th-gen-core-i5-9600k-coffee-lake-lga-1151-desktop-processor/p/274-000A-007A4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/274-000A-007A4-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6a1ed8133d8b2f9111d50e097de5c72c6b00691da193094614c959f713219edc",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i5-9600kf @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i5-9600kf-3-70ghz-f06b36d4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NA8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVD2203290ITL2U2E.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f06b36d4a7d37e02f56b81eae3d064df268f4099f3795d8d401a7753d3945657",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-10700 @ 2.90ghz": {
+      "url": "/static/img/parts/intel-core-i7-10700-2-90ghz-ed9285e3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-10th-gen-core-i7-10700-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118126",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-126-V09.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ed9285e3a02c2ec6bd128984364c0f1baa3ffb5d471ac93b43eff7529a5a3f71",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-10700f @ 2.90ghz": {
+      "url": "/static/img/parts/intel-core-i7-10700f-2-90ghz-d8c139d8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-10th-gen-core-i7-10700f-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118131",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-131-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d8c139d8cfe22ec33c1f3c6701575b8138d9a463bd18d74e9ab221ecde8ddf09",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-10700k @ 3.80ghz": {
+      "url": "/static/img/parts/intel-core-i7-10700k-3-80ghz-db90ccc1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-10th-gen-core-i7-10700k-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118123",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-123-V03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "db90ccc1d97a835b72e95923cbc044196ef3e5bf1f52e27a080b40927ea7b626",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-10700kf @ 3.80ghz": {
+      "url": "/static/img/parts/intel-core-i7-10700kf-3-80ghz-c035e8d7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-10th-gen-core-i7-10700kf-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118128",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-128-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c035e8d7809a019e59559466340d69eb3a35642b6238635e89b65caa71e7f862",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-11700 @ 2.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-11700-2-50ghz-7a71f07c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-11th-gen-core-i7-11700-rocket-lake-lga-1200-desktop-cpu-processor/p/N82E16819118237",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-237-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7a71f07c252a81fe1ad2043a9f9afa099b8e960a2a4accfd66f08baeff3531bb",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-11700f @ 2.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-11700f-2-50ghz-e36ac4eb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-11th-gen-core-i7-11700f-rocket-lake-lga-1200-desktop-cpu-processor/p/N82E16819118245",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-245-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e36ac4eb88a62a447ec4be0d54418228227c0d734dd2677da876ef951459c4c2",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-11700k @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-11700k-3-60ghz-275f8151.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-11th-gen-core-i7-11700k-rocket-lake-lga-1200-desktop-processor/p/N82E16819118288",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-288-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "275f8151086ab491bda3ca815963ee12318b1d9dbeceaedd10c0c61833d3ce12",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-12700": {
+      "url": "/static/img/parts/intel-core-i7-12700-63a67c32.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118368",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-368-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "63a67c321dc0b5f772b20cb108a5ab80ca8e70c191fe8a33b305b226b4092e7b",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-12700f": {
+      "url": "/static/img/parts/intel-core-i7-12700f-fc84f3d2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700f-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118359",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-359-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fc84f3d208eff99989cee4c0aa24580f566fd2b459557f0151d84bafe9b88f49",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-12700k": {
+      "url": "/static/img/parts/intel-core-i7-12700k-961b5734.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700k-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118343",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-343-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "961b573440d8f700842b4f8df2a600300102cb4683f7d7ef38860c5ba447e74e",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-12700kf": {
+      "url": "/static/img/parts/intel-core-i7-12700kf-d29b4f7c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700kf-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118345",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-345-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d29b4f7ca55f5364a6c39709b36bb8d45da8373670c2e1a33276ab1290caf923",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-13790f": {
+      "url": "/static/img/parts/intel-core-i7-13790f-caad35a7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i5-12490f/p/274-000A-01NJ4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS2303170ELO3979.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "caad35a7f1c1b15f5874e733809234324ab9d63bea7681420559d992c6244c1a",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-14700": {
+      "url": "/static/img/parts/intel-core-i7-14700-e0021d1f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118476",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-476-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e0021d1f0e3e1b0707248602454c038e70939972b7600d0191cbb1998a4992a4",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-14700f": {
+      "url": "/static/img/parts/intel-core-i7-14700f-8a17d2fd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118487",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-487-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a17d2fd379cfe3109a7c2f2b08d9d8b608f832cfd15cc2b9799cc8d72fb6e92",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-14700k": {
+      "url": "/static/img/parts/intel-core-i7-14700k-0c3d52ce.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700k-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118466",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-466-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0c3d52ceb5fa011977db9fcf8c2bf67b3eb56805be91f021f9358002be456331",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-14700kf": {
+      "url": "/static/img/parts/intel-core-i7-14700kf-9b83b85b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118468",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-468-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9b83b85ba88ee62dcfb7fcc118af0d85e626f0fcc366c4d177818299d8ca6e51",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-14790f": {
+      "url": "/static/img/parts/intel-core-i7-14790f-10b9d972.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-008J-002X9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BMM4S2407140BJIPO5A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "10b9d97218d5136d77b0379440df2e0ab86437df2f8405ee0fe7bf908916b5b1",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-2600 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-2600-3-40ghz-3d1e9972.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-2nd-gen-core-i7-2600-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115071",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-071-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3d1e99720a48a00f88cd1ea5a255b03b09470e7ed379e71fafd42307f227b4a6",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-2600k @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-2600k-3-40ghz-74efe521.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-2nd-gen-core-i7-2600k-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115070",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-070-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "74efe521f99e3a6743b0743421127e9bddb92b700a4ba86055353960a21b66e9",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-2600s @ 2.80ghz": {
+      "url": "/static/img/parts/intel-core-i7-2600s-2-80ghz-d7bbd09f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-2nd-gen-core-i7-2600s-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115228",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-228-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d7bbd09f9ac3834ad5e5d5a4ee75c6073e4fc38dff4ef3dd3bafd0f6b9a279df",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-2700k @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-2700k-3-50ghz-74d48c41.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-2nd-gen-core-i7-2700k-sandy-bridge-lga-1155-desktop-processor/p/N82E16819115095",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-095-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "74d48c41d36a6b30bcdb618f628c185e586aa8cddb146a056be320f952573e77",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-3770 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-3770-3-40ghz-583f75e0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-3rd-gen-core-i7-3770-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116502",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-502-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "583f75e0032dbc3be16814c3a3e9b2e4e774a6d991a74fb3fb2bdeb6d94e469f",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-3770k @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-3770k-3-50ghz-d56cd95d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-3rd-gen-core-i7-3770k-ivy-bridge-lga-1155-desktop-processor/p/N82E16819116501",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-501-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d56cd95d1e5928a9769449b935dd208ce3561e104b54bc6433b6c8d4594d8efe",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-3820 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-3820-3-60ghz-1aae96c4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-3rd-gen-core-i7-3820-sandy-bridge-e-lga-2011-desktop-processor/p/N82E16819115229",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-115-229-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1aae96c4df3c59c5a91149c3760c57dd229ef68f849a3579326d34fd7d6db4fe",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i7-3930k @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i7-3930k-3-20ghz-cec9bfda.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-3rd-gen-core-i7-3930k-sandy-bridge-e-lga-2011-processors-desktops/p/274-000A-01KB7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZ_132180220514664048VOICnab6I5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cec9bfda691d811238f58ff2569791bbbdd644fdf35aef0809f46347dd8c8143",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i7-3960x @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i7-3960x-3-30ghz-115a457a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-extreme-edition-core-i7-3960x-extreme-edition-sandy-bridge-e-lga-2011-desktop-processor/p/N82E16819116491",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-491-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "115a457aa430e08798cba9d6ccdbde72d1f8a20a18e5d25d32461c391c0e8632",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-4770 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-4770-3-40ghz-4fdf9fa2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4770-haswell-lga-1150-desktop-processor/p/N82E16819116966",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A1N8_1_20161001221968727.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4fdf9fa20774cc7c7eb1216afceae02eb4b8c7a1554c116c639cb30ef4f1f18c",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4770k @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-4770k-3-50ghz-39cdb31a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4770k-haswell-lga-1150-desktop-processor/p/N82E16819116901",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-901-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "39cdb31a9cb7877147f1066e850afa641becd97b7dab353ac10bd01fa94fdac3",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4770s @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i7-4770s-3-10ghz-aa05b192.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4770s-haswell-lga-1150-desktop-processor/p/N82E16819116902",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-902-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aa05b19272ce119e93e2f871492ad65f037520a1f42aeb42734358ea945ff275",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4770t @ 2.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-4770t-2-50ghz-2eca0ee7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4770t-haswell-lga-1150-desktop-processor/p/N82E16819117820",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-820-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2eca0ee70a93bbf8e92f5743bce87f8c8cb9215befa943716e93b041defb29f7",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i7-4771 @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-4771-3-50ghz-4e489a01.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4771-haswell-lga-1150-desktop-processor/p/N82E16819116941",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-941-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4e489a01637f7fbc434d2648ec2b9ba799403ff3dab05caac5f6d576e1715622",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i7-4790 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-4790-3-60ghz-d44cd37f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4790-haswell-lga-1150-desktop-processor/p/N82E16819116987",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-987-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d44cd37fd6e60b4f79720ed4ea887412194fbcade0b90a06028f916c70132251",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4790k @ 4.00ghz": {
+      "url": "/static/img/parts/intel-core-i7-4790k-4-00ghz-fa5b3781.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4790k-devil-s-canyon-lga-1150-desktop-processor/p/N82E16819117369",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-369-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fa5b37811cc2f515d38ac840df4d81f8cfa2a61c51d520ba2b6352b9c6c3bfce",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4790s @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i7-4790s-3-20ghz-e6503fbf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4790s-haswell-lga-1150-desktop-processor/p/N82E16819116988",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-988-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e6503fbf7a9c96d147a1fd5430731ae733b1de42bdc8ec4fcc2bc509ba7f82d0",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4820k @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i7-4820k-3-70ghz-2fc7e02f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4820k-ivy-bridge-e-lga-2011-desktop-processor/p/N82E16819116940",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-940-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2fc7e02f7b9f4ed241c52f049f5079ea39d4072b5b7ead2fe571e9e72e20f5ac",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4930k @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-4930k-3-40ghz-3789f211.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4930k-ivy-bridge-e-lga-2011-desktop-processor/p/N82E16819116939",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-939-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3789f211d38982224a0a91871c82796b44517420f8aac1f1591190c856fdd570",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-4960x @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-4960x-3-60ghz-1f12c4f7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-4960x-ivy-bridge-e-lga-2011-desktop-processor/p/N82E16819116938",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-116-938-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1f12c4f7d3e0bd7aa3117cea07a9ee65101b9a4552741a3fff9f791d17e73c17",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-5775c @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i7-5775c-3-30ghz-97feb720.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-5th-gen-core-i7-5775c-broadwell-lga-1150-desktop-processor/p/N82E16819117553",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-553-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "97feb720f7f19e20613aac882b8ffd392a7fda4ab984668bb3ad530c3f45e661",
+      "added_at": "2026-12-01T10:34:32+00:00"
+    },
+    "intel core i7-5820k @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i7-5820k-3-30ghz-53a7e286.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-5820k-haswell-e-lga-2011-v3-desktop-processor/p/N82E16819117402",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-402-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "53a7e286d189019c1128cab461a8cbdb18dcfbafe502e88ff6a6f2477d71271a",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-5930k @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-5930k-3-50ghz-2b6e0eea.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-5th-gen-core-i7-5930k-haswell-e-lga-2011-v3-processors-desktops/p/274-000A-01MZ3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS211011B343A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2b6e0eead905b7d2352c91be316e5cb0fd197a65aca14234a5090f70926407e7",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i7-5960x @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i7-5960x-3-00ghz-db15423b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-4th-gen-core-i7-5960x-haswell-e-lga-2011-v3-desktop-processor/p/N82E16819117404",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-404-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "db15423b4249be9afde4c35a4350a43b8f1b11f6a35f15c237f47a479b20896a",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-6700 @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-6700-3-40ghz-8bdd5c46.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-6th-gen-core-i7-6700-skylake-lga-1151-desktop-processor/p/N82E16819117560",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-560-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8bdd5c463b613bf7b3700ebed245b55e6de30e8b738948ea022e7ea39f470cbd",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-6700k @ 4.00ghz": {
+      "url": "/static/img/parts/intel-core-i7-6700k-4-00ghz-32644d82.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-6th-gen-core-i7-6700k-skylake-lga-1151-desktop-processor/p/N82E16819117559",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-559-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "32644d827053c0c3fa441ab95a30012f5fb45b14e2ac0430099a2f30d90b609c",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-6800k @ 3.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-6800k-3-40ghz-cc293469.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-6th-gen-core-i7-6800k-broadwell-e-lga-2011-v3-processors-desktops/p/274-000A-01M88",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ADDZS200302Cj0rc.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cc2934690e00ad283cb86c291bc75879caef9222440265977a5986abbc286ab0",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-6900k @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i7-6900k-3-20ghz-6190add0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-6th-gen-core-i7-6900k-broadwell-e-lga-2011-v3-desktop-processor/p/N82E16819117646",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A0ZX_1_20170510602594021.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6190add0e4b7d169894707c053c1f48f2f50e0987094d64e226208e42aea8de7",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-6950x @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i7-6950x-3-00ghz-21480a5e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-6th-gen-core-i7-6950x-broadwell-e-lga-2011-v3-desktop-processor/p/N82E16819117643",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-643-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "21480a5eda189d2d10039925af098a5a910543423949ef915ae9cb0138f5b654",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-7700 @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-7700-3-60ghz-492972f5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-7th-gen-core-i7-7700-kaby-lake-lga-1151-desktop-cpu-processor/p/N82E16819117727",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-727-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "492972f5e2ec5a255a0b8b85fcde7b2be5b1ba0069684cc57a0945609593c6d1",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-7700k @ 4.20ghz": {
+      "url": "/static/img/parts/intel-core-i7-7700k-4-20ghz-84bebdf0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-7th-gen-core-i7-7700k-kaby-lake-lga-1151-desktop-cpu-processor/p/N82E16819117726",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-726-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "84bebdf0f1a8e5607c619fc7dba29bb7e0d734eedd0feecd88449033725428b0",
+      "added_at": "2026-12-01T10:34:27+00:00"
+    },
+    "intel core i7-7700t @ 2.90ghz": {
+      "url": "/static/img/parts/intel-core-i7-7700t-2-90ghz-ae71b19f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-7th-gen-core-i7-7700t-kaby-lake-lga-1151-desktop-processor/p/274-000A-000F4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A1N8_1_20170504248946598.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae71b19fd1621d007c116a24e4e720281fbaa461715dd59ec8f005673d0db350",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i7-7740x @ 4.30ghz": {
+      "url": "/static/img/parts/intel-core-i7-7740x-4-30ghz-4a0a227a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-x-series-core-i7-7740x-kaby-lake-x-lga-2066-desktop-cpu-processor/p/N82E16819117792",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-792-S05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4a0a227ae34c200384ad99494d255e363e4a7b3ce9192d88ae1f6d951accd5b1",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-7800x @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i7-7800x-3-50ghz-2ab1a2f9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-x-series-core-i7-7800x-skylake-x-lga-2066-desktop-processor/p/N82E16819117960",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-960-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2ab1a2f9ed121aff67d89bd1247259e3ffb739f6a17932ccf7cdb8e4d433aa79",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-7820x @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-7820x-3-60ghz-e9c36165.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1AC-00GV-00004",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A19P_1_2019071722674611.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e9c361650d3933e54d8cf502c3cd325460ed5a393bd103dd3ef3e4f1ecc97846",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i7-8700 @ 3.20ghz": {
+      "url": "/static/img/parts/intel-core-i7-8700-3-20ghz-125d7b36.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-8th-gen-core-i7-8700-coffee-lake-lga-1151-desktop-cpu-processor/p/N82E16819117839",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-839-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "125d7b36015bd85c85e303b7546fe0658aec2aad7472e7194022ef2f37d9daf7",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-8700k @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i7-8700k-3-70ghz-e9f87a50.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-8th-gen-core-i7-8700k-coffee-lake-lga-1151-desktop-cpu-processor/p/N82E16819117827",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-827-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e9f87a50fecac25fd2c8da0ba9c32ce6390b1631c9370e096465ad6b69e2b66c",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-8700t @ 2.40ghz": {
+      "url": "/static/img/parts/intel-core-i7-8700t-2-40ghz-76576b89.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-003M4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AAYY_1_201806172109955206.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "76576b890ccfa620942865ce550e418d8ced7a1fdb8893b3930251d8ca47fe20",
+      "added_at": "2026-12-01T10:34:24+00:00"
+    },
+    "intel core i7-9700 @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i7-9700-3-00ghz-b4b2aa7c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-9th-gen-core-i7-9700-coffee-lake-lga-1151-desktop-cpu-processor/p/N82E16819118024",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-024-V07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b4b2aa7cbe8850742a8a19f9ecd97117a208fa8637c1779923a7ea494cca4f8e",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-9700f @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i7-9700f-3-00ghz-a08acc94.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-9th-gen-core-i7-9700f-coffee-lake-lga-1151-desktop-cpu-processor/p/N82E16819118058",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-058-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a08acc9416523668b9147f961179f5139e3c5eebefe795bc26541eea20db046d",
+      "added_at": "2026-12-01T10:34:28+00:00"
+    },
+    "intel core i7-9700k @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i7-9700k-3-60ghz-9340c17a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i7-9th-gen-core-i7-9700k-coffee-lake-lga-1151-processors-desktops/p/274-000A-01NH4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS22110705JD8J72.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9340c17a92ab5eceab99db69ca5a2b7c8c4de372adcce5dccf698b5a6c2240a8",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-10850k @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i9-10850k-3-60ghz-8c3febaf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-10th-gen-core-i9-10850k-comet-lake-lga-1200-desktop-cpu-processor/p/N82E16819118177",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-177-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8c3febaf4fd0d09be756bccf972c6d298114b1ca4247c723304017dee30764fb",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-10900 @ 2.80ghz": {
+      "url": "/static/img/parts/intel-core-i9-10900-2-80ghz-0ad974ca.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-10th-gen-core-i9-10900-comet-lake-lga-1200-desktop-processor/p/N82E16819118273",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V1DSD201027LQGO7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0ad974cabfa0e1df6c67eb1d8db310461a4dd7cc60f6c2b9ce4a201a2986fe1a",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-10900k @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i9-10900k-3-70ghz-e5a84be1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/2MN-0004-00888",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AKVHD2201300WIRW9E9.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e5a84be165061ea4d802f94726d31ab4ff056bd8073d15374a30413e8147c12c",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-10900kf @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i9-10900kf-3-70ghz-ac77709e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/2MN-0004-00850",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AKVHD22013008UMB86E.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ac77709e676f67754844e77daa7f3f37e965cc8d55ed46010e109f20a5e9b90e",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-10900x @ 3.70ghz": {
+      "url": "/static/img/parts/intel-core-i9-10900x-3-70ghz-31fde2eb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-10th-gen-core-i9-10900x-cascade-lake-lga-2066-desktop-processor/p/N82E16819118111",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-111-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "31fde2ebe91c7ed1db24b78baceba1fd0165168ab097ea34d8902db174ecf685",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-10920x @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i9-10920x-3-50ghz-d2d89162.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-10th-gen-core-i9-10920x-cascade-lake-lga-2066-desktop-processor/p/N82E16819118110",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-110-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d2d89162a5d30d0f013d1f1e33c03d93d0093e4294d648ca5b1f6a4fccfae652",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-10940x @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i9-10940x-3-30ghz-f0c84a0f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-10th-gen-core-i9-10940x-cascade-lake-lga-2066-desktop-processor/p/N82E16819118109",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-109-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f0c84a0f5e7f59754f0e8306cd8191817d58100cbf50bbe751aa2886126b722b",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-10980xe @ 3.00ghz": {
+      "url": "/static/img/parts/intel-core-i9-10980xe-3-00ghz-c9966057.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-10th-gen-core-i9-10980xe-cascade-lake-lga-2066-desktop-cpu-processor/p/N82E16819118112",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-112-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c9966057141a8cb4fda9f5fd4464f65b472f8ddb37b6fbd6374710a90e9943da",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-11900f @ 2.50ghz": {
+      "url": "/static/img/parts/intel-core-i9-11900f-2-50ghz-be371c42.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-11th-gen-core-i9-11900f-rocket-lake-lga-1200-desktop-cpu-processor/p/N82E16819118244",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYTVS22122608J7S04A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "be371c422f2e4d9ff7fc860d329479db456b154cd450572f8cf0bbf0a84dd3ac",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-11900k @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i9-11900k-3-50ghz-aedcb311.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-11th-gen-core-i9-11900k-rocket-lake-lga-1200-desktop-processor/p/N82E16819118356",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-356-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedcb311474b2fa38f739611b8d4ea2b7936d9dfcf7cae4b563c3bb1d7194ff8",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-11900kf @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i9-11900kf-3-50ghz-717985b3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-11th-gen-core-i9-11900kf-rocket-lake-lga-1200-desktop-cpu-processor/p/N82E16819118259",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-259-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "717985b3c44ccc4b36a0301f7b28e32e137019d10381b0bb872bd9b9a54f4d9f",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-12900": {
+      "url": "/static/img/parts/intel-core-i9-12900-ef5250c3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118366",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2203110EQRUQC1.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ef5250c33a5787739ab517ea33f055109ff0ceacfec6d4ae78bb67aa8c554ce7",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-12900f": {
+      "url": "/static/img/parts/intel-core-i9-12900f-f2888c2a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900f-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118373",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-373-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f2888c2aaf68d9a7fdbdcec2e727959c46535b6ecd6fddd892edfb96ef75c92a",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-12900k": {
+      "url": "/static/img/parts/intel-core-i9-12900k-19b50a0d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900k-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118339",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-339-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "19b50a0d2ae641e838dbca3fa50b9d8a5b2ce4f49793c946805cdfed7a89e6ee",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-12900kf": {
+      "url": "/static/img/parts/intel-core-i9-12900kf-40a8fcb6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900kf-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118341",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-341-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "40a8fcb67d38a440b7e46e09966950a1e1a12b1225d55b91e28c56c4ffbdf3e7",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-12900ks": {
+      "url": "/static/img/parts/intel-core-i9-12900ks-b28858fe.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900ks-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118392",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-392-V07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b28858fee7dbd37ca9ece35682802d47274e8d2d21b5f558f2878027ae96ac82",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-13900ks": {
+      "url": "/static/img/parts/intel-core-i9-13900ks-f7e11cdd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-13th-gen-core-i9-13900ks-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118446T",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-446-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f7e11cdd822d13236abf0d9799179b94dafcaddee788c70424520d2ac8055dbf",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i9-14900": {
+      "url": "/static/img/parts/intel-core-i9-14900-f0eced1c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118474",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-474-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f0eced1cbe4f72f689194a0cf63d98c5faebfe4ee0b6abe742efe95b187e4437",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-14900f": {
+      "url": "/static/img/parts/intel-core-i9-14900f-378e74ee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118485",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A0ZXD2510200HJH7672.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "378e74eea998677fa126b11efd55292fc295532d05cebc6e5110829a0b5bfd8b",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-14900k": {
+      "url": "/static/img/parts/intel-core-i9-14900k-8e316265.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1WK-0040-00CS6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BDKWS2607221C8JYVBE.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8e316265dab37a42755c9ca3a09c77d1228991de63a02ea0ba47543b1cbb90df",
+      "added_at": "2026-12-01T10:34:23+00:00"
+    },
+    "intel core i9-14900kf": {
+      "url": "/static/img/parts/intel-core-i9-14900kf-9f552513.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118464",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-464-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9f5525134ad676fd7e9af6a883b5b948290459627d6c1d7353af2afb57c67565",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-14900ks": {
+      "url": "/static/img/parts/intel-core-i9-14900ks-fd3f6e49.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900ks-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118496",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-496-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fd3f6e49cc7f266e31fb34e1a8f33ba296dc70de5f3a101b43140eb6427da169",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-7900x @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i9-7900x-3-30ghz-c438dd64.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-x-series-core-i9-7900x-skylake-x-lga-2066-desktop-cpu-processor/p/N82E16819117795",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-795-S05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c438dd64e338bf56188824bde8ee836da0df998eaf581ffe62cde175680f6b2b",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-9820x @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i9-9820x-3-30ghz-50c7e475.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-x-series-core-i9-9820x-skylake-x-lga-2066-desktop-cpu-processor/p/N82E16819117332",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-332-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "50c7e475d545947b5646616982b67701e7ac1ecc60bb299ce3e0faa05bfb31b3",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-9900 @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i9-9900-3-10ghz-12400417.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01MP2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AKVHD210604W20WC.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "12400417cee9faa89b7e0b2c76f19e77eb80b8249705dd8462773aa0c0f8ab8a",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-9900k @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i9-9900k-3-60ghz-28ec6d74.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-9th-gen-core-i9-9900k-coffee-lake-lga-1151-desktop-cpu-processor/p/N82E16819118147",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-147-V06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "28ec6d74e3272a0cc2bd30083a7d5ff8cda0c7694df001449b6ec2efb79d27be",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-9900kf @ 3.60ghz": {
+      "url": "/static/img/parts/intel-core-i9-9900kf-3-60ghz-92c2ea9c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-9th-gen-core-i9-9900kf-coffee-lake-lga-1151-desktop-processor/p/N82E16819117992",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-992-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "92c2ea9ceb43d5869bdd2987573ac6b0004caadf8c6b6de169fe76ee0d8b9d8d",
+      "added_at": "2026-12-01T10:34:29+00:00"
+    },
+    "intel core i9-9900ks @ 4.00ghz": {
+      "url": "/static/img/parts/intel-core-i9-9900ks-4-00ghz-d719f2d7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01NY5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BTZ7S2403070YPGI573.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d719f2d7334596c2107d78f4e28810ef80b6e6fb663e4909e5030edc99765308",
+      "added_at": "2026-12-01T10:34:31+00:00"
+    },
+    "intel core i9-9900x @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i9-9900x-3-50ghz-5d6db327.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-x-series-core-i9-9900x-skylake-x-lga-2066-desktop-processor/p/N82E16819117975",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-975-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5d6db327e8042d28f98af846763adac9f84e91c0809a965b0d0c273e68a19da4",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-9920x @ 3.50ghz": {
+      "url": "/static/img/parts/intel-core-i9-9920x-3-50ghz-fda66007.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-x-series-core-i9-9920x-skylake-x-lga-2066-desktop-processor/p/N82E16819117976",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-976-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fda66007ccf6b11de0a6cc2b0293ba9feeec9fa66e7da4a0aa9a92bcb420f636",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-9940x @ 3.30ghz": {
+      "url": "/static/img/parts/intel-core-i9-9940x-3-30ghz-50b0ecd3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-i9-x-series-core-i9-9940x-skylake-x-lga-2066-desktop-processor/p/N82E16819117977",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-977-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "50b0ecd3e69bd220fb0bc61ccf268d75bb8a6a41a72a84835bce4bf1beb33ca4",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core i9-9960x @ 3.10ghz": {
+      "url": "/static/img/parts/intel-core-i9-9960x-3-10ghz-040b38ae.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/core-i9-9th-gen-intel-core-i9-9960x/p/N82E16819117978",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-117-978-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "040b38ae65c0e010f784cd51cce8e4169565a2060e2942de7dd34e403c14365e",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
     "intel core ultra 5 225f": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-577-01.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIA24GKFG5951"
+    },
+    "intel core ultra 5 235": {
+      "url": "/static/img/parts/intel-core-ultra-5-235-0143b5e3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-ultra-5-235-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118584",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-584-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0143b5e3b2ec919d296c82b5e17198b49d267ea856c0dbf9394df270aef60676",
+      "added_at": "2026-12-01T10:34:30+00:00"
     },
     "intel core ultra 5 245k": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-508-15.jpg",
@@ -141,10 +2781,70 @@
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/19-118-630"
     },
+    "intel core ultra 7 265": {
+      "url": "/static/img/parts/intel-core-ultra-7-265-26e27e86.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-ultra-7-265-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118575",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-575-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "26e27e865e283fa2f21f5cbf903b808eb98115f3a1a1453cfb1c89c546a0904c",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core ultra 7 265f": {
+      "url": "/static/img/parts/intel-core-ultra-7-265f-1dab8049.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01P74",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/274-000A-01P74-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1dab80498a5b24b896a61eb71a903663b457cf6a3008e87e36ecd7ceb9476a40",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core ultra 7 265k": {
+      "url": "/static/img/parts/intel-core-ultra-7-265k-eed05b34.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-ultra-7-265k-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118506",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-506-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "eed05b348991c888dbb6f565122dd11817ab2b028ad4954223d7cdf3456e1142",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core ultra 7 265kf": {
+      "url": "/static/img/parts/intel-core-ultra-7-265kf-a9a3a2f4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-ultra-7-265kf-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118507",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-507-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a9a3a2f4b1ea4c4656859ac2b826535ba359980b16b31193b3befe21d69d5d56",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
     "intel core ultra 7 270k plus": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-628-01.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/19-118-628"
+    },
+    "intel core ultra 9 285": {
+      "url": "/static/img/parts/intel-core-ultra-9-285-c96c42d5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/274-000A-01P71",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/274-000A-01P71-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c96c42d50043c97a8437a3194ab0b679cc67147d4bfe4129164feeb569d0cd54",
+      "added_at": "2026-12-01T10:34:30+00:00"
+    },
+    "intel core ultra 9 285k": {
+      "url": "/static/img/parts/intel-core-ultra-9-285k-4bd738c1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/intel-core-ultra-9-285k-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118505",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/19-118-505-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4bd738c1ead3380706836ccba748267f0822479914682f89fc6fa2460c5b3128",
+      "added_at": "2026-12-01T10:34:30+00:00"
     },
     "samsung 990 pro": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-147-861-01.jpg",
