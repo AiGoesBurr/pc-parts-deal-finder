@@ -1,6 +1,26 @@
 {
   "version": 1,
   "images": {
+    "adata xpg core reactor ii": {
+      "url": "/static/img/parts/adata-xpg-core-reactor-ii-b19438ed.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-00ZF-00056",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2412180EC9X4DE.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b19438edf051650b15462d462aa8b80fe985c3e2ff589d07d2b29b4e971fd22b",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "adata xpg core reactor ii ve": {
+      "url": "/static/img/parts/adata-xpg-core-reactor-ii-ve-b19438ed.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-00ZF-00056",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2412180EC9X4DE.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b19438edf051650b15462d462aa8b80fe985c3e2ff589d07d2b29b4e971fd22b",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
     "amd ryzen 3 1300x": {
       "url": "/static/img/parts/amd-ryzen-3-1300x-f5b337b5.jpg",
       "source": "Newegg",
@@ -716,6 +736,56 @@
       "sha256": "97ca75456ab3aa62b82aa809824f94a39bdabe914b1d7aff8016be1dcbc580c3",
       "added_at": "2026-12-01T10:34:23+00:00"
     },
+    "apevia atx-pr600w-wh prestige 600w 80+ gold certified, rohs compliance, active pfc atx gaming power supply white": {
+      "url": "/static/img/parts/apevia-atx-pr600w-wh-prestige-600w-80-gold-certified-rohs-compli-b6fc00fb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-00TT-00CR3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BT4YD2407070Q3CAKF4.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b6fc00fb76432064386d959e937ecaba89c7cb21ecb72fb6ec359e83e0c94967",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "asrock challenger cl-550b": {
+      "url": "/static/img/parts/asrock-challenger-cl-550b-95132bad.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-550-w-80-plus-bronze-certified-power-supplies-black-cl-550b/p/N82E16817955019",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-019-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "95132badb799f9607b6113e7c31fa56ab15556900825c36645bb6a4480715a7e",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "asrock challenger cl-550b 550w 80 plus bronze certified non-modular power supply, 5 years warranty": {
+      "url": "/static/img/parts/asrock-challenger-cl-550b-550w-80-plus-bronze-certified-non-modu-95132bad.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-550-w-80-plus-bronze-certified-power-supplies-black-cl-550b/p/N82E16817955019",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-019-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "95132badb799f9607b6113e7c31fa56ab15556900825c36645bb6a4480715a7e",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "asrock challenger cl-650b 650w 80 plus bronze certified non-modular power supply, 5 years warranty": {
+      "url": "/static/img/parts/asrock-challenger-cl-650b-650w-80-plus-bronze-certified-non-modu-1a904265.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-650-w-80-plus-bronze-certified-power-supplies-black-cl-650b/p/N82E16817955018",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-018-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1a904265ecd58367a397e83472b064d2e5565d6fa68f3f34848363e308438248",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "asrock challenger cl-650g 650w 80 plus gold certified non-modular power supply, atx3.1 ready, 5 years warranty": {
+      "url": "/static/img/parts/asrock-challenger-cl-650g-650w-80-plus-gold-certified-non-modula-0e301227.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-650-w-80-plus-gold-certified-power-supply-black-cl-650g/p/N82E16817955016",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-016-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0e3012278406c2d677d3481134a0b35dbf05c5ee180fc5975698b46eeb8651ae",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
     "asrock challenger cl-750g": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C8E6D2611210VQMUXC5.jpg",
       "source": "Newegg",
@@ -742,6 +812,36 @@
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-037-01.png",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/17-955-037"
+    },
+    "asrock pro pro-m1000g 1000 w atx 3.1 80 plus gold certified power supplies": {
+      "url": "/static/img/parts/asrock-pro-pro-m1000g-1000-w-atx-3-1-80-plus-gold-certified-powe-db9e97a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-1000-w-80-plus-gold-certified-power-supplies-pro-m1000g/p/N82E16817955033",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-033-18.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "db9e97a6aaf80c9711561f066df3e253be70a96f27d309904e3eaa8fa45b74e6",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "asrock pro pro-m750g 750 w atx 3.1 80 plus gold certified power supplies": {
+      "url": "/static/img/parts/asrock-pro-pro-m750g-750-w-atx-3-1-80-plus-gold-certified-power-89a2032a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-750-w-80-plus-gold-certified-power-supplies-pro-m750g/p/N82E16817955035",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-035-18.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "89a2032a14f03da76cbf224aed90e215d6af95999db3a2818c86a48c6228ed81",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "asrock pro pro-m850g 850 w atx 3.1 80 plus gold certified power supplies": {
+      "url": "/static/img/parts/asrock-pro-pro-m850g-850-w-atx-3-1-80-plus-gold-certified-power-a2846e22.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-850-w-80-plus-gold-certified-power-supplies-pro-m850g/p/N82E16817955034",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-034-18.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a2846e22c97a1e8e699723bb2a2d8c22771bfaa6cfb61b85f57ee23a22697f30",
+      "added_at": "2026-12-01T11:21:01+00:00"
     },
     "asrock pro series pro-650g 650 w atx 3.1 compatible 80 plus gold certified power supply": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-024-01.png",
@@ -776,10 +876,420 @@
       "source_page": "https://www.newegg.com/p/17-955-022",
       "alias_of": "asrock pro series pro-850g 850 w atx 3.1 compatible 80 plus gold certified power supply"
     },
+    "asrock pro-m1000g": {
+      "url": "/static/img/parts/asrock-pro-m1000g-db9e97a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-1000-w-80-plus-gold-certified-power-supplies-pro-m1000g/p/N82E16817955033",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-033-18.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "db9e97a6aaf80c9711561f066df3e253be70a96f27d309904e3eaa8fa45b74e6",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "asrock pro-m750g": {
+      "url": "/static/img/parts/asrock-pro-m750g-89a2032a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-750-w-80-plus-gold-certified-power-supplies-pro-m750g/p/N82E16817955035",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-035-18.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "89a2032a14f03da76cbf224aed90e215d6af95999db3a2818c86a48c6228ed81",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "asrock pro-m850g": {
+      "url": "/static/img/parts/asrock-pro-m850g-a2846e22.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asrock-atx-3-1-850-w-80-plus-gold-certified-power-supplies-pro-m850g/p/N82E16817955034",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-955-034-18.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a2846e22c97a1e8e699723bb2a2d8c22771bfaa6cfb61b85f57ee23a22697f30",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "asus rog strix 1000w gold aura edition (fully modular power supply, 80+ gold certified, atx 3.0, cybenetics lambda a+ certification , pcie gen 5.0 ready, axial-tech fan, aura sync)": {
+      "url": "/static/img/parts/asus-rog-strix-1000w-gold-aura-edition-fully-modular-power-suppl-10ad5011.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx12v-1000-w-80-plus-gold-certified-power-supply-rog-strix-1000g-aura-gaming/p/N82E16817320038",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-038-12.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "10ad5011628f3be4bebf71617bb1a251166fa9281c336a18c804a03a4f44acf8",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "asus rog strix 1000w gold aura white edition (fully modular power supply, 80+ gold certified, atx 3.0, cybenetics lambda a+ certification , pcie gen 5.0 ready, aura sync, 10-year warranty)": {
+      "url": "/static/img/parts/asus-rog-strix-1000w-gold-aura-white-edition-fully-modular-power-a5c0a2a4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx12v-1000-w-80-plus-gold-certified-power-supply-rog-strix-1000g-aura-white-gaming/p/N82E16817320048",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-048-11.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a5c0a2a49d0c09942cc40b120e8ee7b4d4691027ad03168dd162c754f2303424",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "asus rog strix 1000w platinum (fully modular power supply, 80 plus platinum certified, atx 3.1, cybenetics lambda a+, gan mosfet, gpu-first intelligent voltage stabilizer, 10-year warranty)": {
+      "url": "/static/img/parts/asus-rog-strix-1000w-platinum-fully-modular-power-supply-80-plus-87370581.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx-3-1-1000-w-80-plus-platinum-certified-power-supply-black/p/N82E16817320054",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-054-11.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "87370581687fa63cf7c447b4a732183bf8761333009f9a00002e371481904b3d",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "asus rog strix 1200w platinum (fully modular power supply, 80 plus platinum certified, atx 3.1, gan mosfet, gpu-first intelligent voltage stabilizer, 10-year warranty)": {
+      "url": "/static/img/parts/asus-rog-strix-1200w-platinum-fully-modular-power-supply-80-plus-1055b363.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx-3-1-1200-w-80-plus-platinum-certified-power-supply-black/p/N82E16817320053",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-053-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1055b3638159ca8d00c2f5588f5df5ee5df7765680ef48aa1debfcac44bf399d",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "asus rog strix 650 full modular 80 plus gold 650w atx power supply with 0db axial tech fan and 10 year warranty": {
+      "url": "/static/img/parts/asus-rog-strix-650-full-modular-80-plus-gold-650w-atx-power-supp-45a15573.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-rog-strix-atx12v-650-w-80-plus-gold-certified-power-supply-rog-strix-650g/p/N82E16817320004",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-004-V07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "45a1557358dc7319922cb84cbfe171ccb7a23611183b5632f4fb215afebe93ab",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "asus rog strix 850w platinum (fully modular power supply, 80 plus platinum certified, atx 3.1, cybenetics lambda a+, gan mosfet, gpu-first intelligent voltage stabilizer, 10-year warranty)": {
+      "url": "/static/img/parts/asus-rog-strix-850w-platinum-fully-modular-power-supply-80-plus-75334e30.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-009B-001R2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C4WSS2604080GMPV2B3.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "75334e3078304863cabc910b4717de5d27804d35e1e220c9e0b5d76f69096460",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "asus rog strix aura edition": {
+      "url": "/static/img/parts/asus-rog-strix-aura-edition-10ad5011.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx12v-1000-w-80-plus-gold-certified-power-supply-rog-strix-1000g-aura-gaming/p/N82E16817320038",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-038-12.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "10ad5011628f3be4bebf71617bb1a251166fa9281c336a18c804a03a4f44acf8",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "asus tuf gaming 550w bronze psu, power supply, axial-tech fan design, dual ball fan bearings, 0db technology, 80 plus bronze certification, 80cm 8-pin cpu connector, 6-year warranty": {
+      "url": "/static/img/parts/asus-tuf-gaming-550w-bronze-psu-power-supply-axial-tech-fan-desi-8e1ed3e9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx12v-550-w-80-plus-bronze-certified-power-supply-black-tuf-gaming-550b/p/N82E16817320010",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-010-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8e1ed3e914d40a43d742e672746a014bc97408e5bf0a4ad50d42409a81c47927",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "asus tuf gaming b": {
+      "url": "/static/img/parts/asus-tuf-gaming-b-8e1ed3e9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/asus-atx12v-550-w-80-plus-bronze-certified-power-supply-black-tuf-gaming-550b/p/N82E16817320010",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-010-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8e1ed3e914d40a43d742e672746a014bc97408e5bf0a4ad50d42409a81c47927",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "be quiet! bn660 dark power 13 850w atx 3.0 power supply | 80 plus titanium efficiency | pcie 5.0 | full digital control | fully modular | 10 year warranty": {
+      "url": "/static/img/parts/be-quiet-bn660-dark-power-13-850w-atx-3-0-power-supply-80-plus-t-19216f2e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-atx-3-0-compatible-850-w-80-plus-titanium-certified-power-supplies-black/p/1HU-004H-000R9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A68VS23012716ZPU29A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "19216f2eef8c438865792bad49bb95d38c08dc33fbc84cfdddfd0342c23e1f22",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "be quiet! dark power 13 750w atx 3.0 power supply | 80 plus titanium efficiency | pcie 5.0 | fully digital control | fully modular | overclocking switches | bn659": {
+      "url": "/static/img/parts/be-quiet-dark-power-13-750w-atx-3-0-power-supply-80-plus-titaniu-19216f2e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-004H-000S0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A68VS23012717G4PR9A.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "19216f2eef8c438865792bad49bb95d38c08dc33fbc84cfdddfd0342c23e1f22",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "be quiet! dark power 14 1000w atx 3.1 power supply | 80 plus titanium efficiency | pcie 5.1 | modular | 10 year warranty | bp020us": {
+      "url": "/static/img/parts/be-quiet-dark-power-14-1000w-atx-3-1-power-supply-80-plus-titani-f1e404ac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817222048",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-048-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f1e404ac24a6711494b142cef74a39e93558c9f0192e07ac7df5b394bcf11bf4",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "be quiet! dark power 14 1200w atx 3.1 power supply | 80 plus titanium efficiency | pcie 5.1 | modular | 10 year warranty | bp021us": {
+      "url": "/static/img/parts/be-quiet-dark-power-14-1200w-atx-3-1-power-supply-80-plus-titani-f1e404ac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817222049",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-049-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f1e404ac24a6711494b142cef74a39e93558c9f0192e07ac7df5b394bcf11bf4",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "be quiet! dark power pro 13 1600w atx 3.0 power supply | 80 plus titanium efficiency | pcie 5 | modular | overclocking support | 10 year warranty | bn501": {
+      "url": "/static/img/parts/be-quiet-dark-power-pro-13-1600w-atx-3-0-power-supply-80-plus-ti-ca7c44fd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-atx-3-0-compatible-1600-w-80-plus-titanium-certified-power-supplies-black/p/1HU-004H-000S8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A68VS2305100XB4ALC9.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ca7c44fdc2449fcaee074dd8d698bab590dbe8f3e6381b7f6778312efae171e7",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "be quiet! dark power pro 14 1300w atx 3.1 power supply | 80 plus titanium | cybenetics titanium | pcie 5.1 gpus | modular | bp022us": {
+      "url": "/static/img/parts/be-quiet-dark-power-pro-14-1300w-atx-3-1-power-supply-80-plus-ti-61db7000.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-atx-3-1-1600-w-80-plus-titanium-certified-power-supplies-black-dark-power-pro-14-1600w/p/N82E16817222053",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-053-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "61db70001b49066af164b3f4c6fdb30c2c0ca8f7ea7c8c2d1d3f368d75ca73eb",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "be quiet! dark power pro 14 1600w atx 3.1 power supply | 80 plus titanium | cybenetics titanium | pcie 5.1 gpus | modular | bp023us": {
+      "url": "/static/img/parts/be-quiet-dark-power-pro-14-1600w-atx-3-1-power-supply-80-plus-ti-61db7000.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-atx-3-1-1300-w-80-plus-titanium-certified-power-supplies-black-dark-power-pro-14-1300w/p/N82E16817222052",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-052-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "61db70001b49066af164b3f4c6fdb30c2c0ca8f7ea7c8c2d1d3f368d75ca73eb",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "be quiet! pure power 13 m 1000w atx 3.1 power supply | 80 plus gold efficiency | pcie 5.1 gpus | modular | bp028us": {
+      "url": "/static/img/parts/be-quiet-pure-power-13-m-1000w-atx-3-1-power-supply-80-plus-gold-62a05aac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-temperature-controlled-quality-fan-1000-w-80-plus-gold-certified-power-supply-black-bp028eu/p/N82E16817222042",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-042-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62a05aace5f6996590b24bb39adc30c2861a7b13851eb45d24cf453607b51951",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "be quiet! pure power 13 m 750w atx 3.1 power supply | 80 plus gold efficiency | pcie 5.1 gpus | modular | bp026us": {
+      "url": "/static/img/parts/be-quiet-pure-power-13-m-750w-atx-3-1-power-supply-80-plus-gold-62a05aac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-temperature-controlled-quality-fan-750-w-80-plus-gold-certified-power-supply-black-bp026eu/p/N82E16817222044",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-044-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62a05aace5f6996590b24bb39adc30c2861a7b13851eb45d24cf453607b51951",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "be quiet! pure power 13 m 850w atx 3.1 power supply | 80 plus gold efficiency | pcie 5.1 | modular | bp027us": {
+      "url": "/static/img/parts/be-quiet-pure-power-13-m-850w-atx-3-1-power-supply-80-plus-gold-62a05aac.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/be-quiet-temperature-controlled-quality-fan-850-w-80-plus-gold-certified-power-supply-black-bp027eu/p/N82E16817222043",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-222-043-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62a05aace5f6996590b24bb39adc30c2861a7b13851eb45d24cf453607b51951",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "cooler master mwe gold 1050 v2 atx3.0 fully modular, 1050w, 80+ gold efficiency, quiet 140mm fdb fan, 2 eps connectors, high temperature resilience, (mpe-a501-afcag-3us)": {
+      "url": "/static/img/parts/cooler-master-mwe-gold-1050-v2-atx3-0-fully-modular-1050w-80-gol-68f196dd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/cooler-master-mwe-gold-v2-atx-atx-3-0-compatible-1050-w-80-plus-gold-certified-power-supply-black-mpe-a501-afcag-3us/p/N82E16817171233",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-171-233-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "68f196dd7697cb4afb7a3b44a071f5638b5314448c0540f7534598a5e2736b3d",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "cooler master mwe gold 1250 v2 atx3.0 fully modular, 1250w, 80+ gold efficiency, quiet 140mm fdb fan, 2 eps connectors, high temperature resilience, (mpe-c501-afcag-3us)": {
+      "url": "/static/img/parts/cooler-master-mwe-gold-1250-v2-atx3-0-fully-modular-1250w-80-gol-2878cd86.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/cooler-master-mwe-gold-v2-atx-atx-3-0-compatible-1250-w-80-plus-gold-certified-power-supply-black-mpe-c501-afcag-3us/p/N82E16817171232",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-171-232-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2878cd867f8620fbf60650e9ecd425fa79af4550a18f95e1bddc3875655be5f8",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "cooler master v650 sfx gold full modular, 650w, 80+ gold efficiency, atx bracket included, quiet fdb fan, sfx form factor, 10 year warranty": {
+      "url": "/static/img/parts/cooler-master-v650-sfx-gold-full-modular-650w-80-gold-efficiency-1a0a43c5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/cooler-master-v650-sfx-gold-sfx-12v-ver-3-42-650-w-80-plus-gold-certified-power-supply-mpy-6501-sfhagv-us/p/N82E16817171172",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-171-172-V33.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1a0a43c5400f7ea821123aa6d25a42b89c7fbe2c8b99fc7d4a980fe6ca3bd6ff",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "cooler master v850 sfx gold full modular, 850w, 80+ gold efficiency, atx bracket included, quiet fdb fan, sfx form factor, 10 year warranty": {
+      "url": "/static/img/parts/cooler-master-v850-sfx-gold-full-modular-850w-80-gold-efficiency-3f952561.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/cooler-master-v850-sfx-gold-sfx-12v-ver-3-42-850-w-80-plus-gold-certified-power-supply-mpy-8501-sfhagv-us/p/N82E16817171170",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-171-170-V33.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3f9525615419ad0e45ec330697a29b36e23bb33c43ac629fe15342db331c24e7",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "corsair rm1000x": {
+      "url": "/static/img/parts/corsair-rm1000x-38ab1dc6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-rmx-series-atx-3-1-compatible-1000-w-cybenetics-gold-power-supply-black-rm1000x/p/N82E16817139334",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-334-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "38ab1dc681eb68e7b1090632e3d8a402e8e633348737ea2bf5f40d46731a63a2",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair rm1000x shift": {
+      "url": "/static/img/parts/corsair-rm1000x-shift-04204861.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817139350",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-350-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0420486190317eb0678b1a41a70c36a512b5edf4f99400150b0acd0f1a8081d0",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair rm750e": {
+      "url": "/static/img/parts/corsair-rm750e-e75023e1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-rmx-series-atx-3-1-compatible-750-w-cybenetics-gold-power-supply-white-rm750e/p/N82E16817139340",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-340-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e75023e1c81549ad4d4312a964757b16d34bea981946260ab362dca458876ead",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair rm750e 750 w fully modular low-noise atx power supply - atx 3.1 & pcie 5.1 compliant - 105°c-rated capacitors - cybenetics gold efficiency": {
+      "url": "/static/img/parts/corsair-rm750e-750-w-fully-modular-low-noise-atx-power-supply-at-e75023e1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-rmx-series-atx-3-1-compatible-750-w-cybenetics-gold-power-supply-white-rm750e/p/N82E16817139340",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-340-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e75023e1c81549ad4d4312a964757b16d34bea981946260ab362dca458876ead",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "corsair rm750x": {
+      "url": "/static/img/parts/corsair-rm750x-aa9ca4b1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-rmx-series-atx-3-1-compatible-750-w-cybenetics-gold-power-supply-black-rm750x/p/N82E16817139335",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-335-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aa9ca4b17032873fffb7005a6fc58e60f9869cf44cf8283aa2e91d740ae78247",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair rm850e": {
+      "url": "/static/img/parts/corsair-rm850e-ee9d1453.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-rmx-series-atx-3-1-compatible-850-w-cybenetics-gold-power-supply-white-rm850e/p/N82E16817139341",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-341-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ee9d14539eb3dba4435baee9a34e1fe728ee28c3ea8344c0a5140564a970f5bc",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair rm850e (2025) 850 w fully modular low-noise atx power supply - atx 3.1 & pcie 5.1 compliant - 105°c-rated capacitors - cybenetics gold efficiency": {
+      "url": "/static/img/parts/corsair-rm850e-2025-850-w-fully-modular-low-noise-atx-power-supp-ee9d1453.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-rmx-series-atx-3-1-compatible-850-w-cybenetics-gold-power-supply-white-rm850e/p/N82E16817139341",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-341-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ee9d14539eb3dba4435baee9a34e1fe728ee28c3ea8344c0a5140564a970f5bc",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
     "corsair rm850x": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-333-04.png",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/17-139-333"
+    },
+    "corsair rmx shift": {
+      "url": "/static/img/parts/corsair-rmx-shift-04204861.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817139350",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-350-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0420486190317eb0678b1a41a70c36a512b5edf4f99400150b0acd0f1a8081d0",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "corsair rmx shift series rm1000x 1000 w fully modular atx power supply - 80 plus gold certified - modular side interface - atx 3.1 & pcie 5.1 compliant - cp-9020300-na": {
+      "url": "/static/img/parts/corsair-rmx-shift-series-rm1000x-1000-w-fully-modular-atx-power-04204861.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817139350",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-350-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0420486190317eb0678b1a41a70c36a512b5edf4f99400150b0acd0f1a8081d0",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "corsair sf series (2024) sf1000, 1000 w, 80 plus platinum, fully modular sfx power supply, atx 3.1, pcie 5.1, cp-9020257-na": {
+      "url": "/static/img/parts/corsair-sf-series-2024-sf1000-1000-w-80-plus-platinum-fully-modu-e6110118.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-sf-series-sfx-1000-w-80-plus-platinum-certified-power-supply-cp-9020257-na/p/N82E16817139332",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-332-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e61101181021f4e10a1e4dd335c55c0cd730122001cb12e8f1c309136dfcc821",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "corsair sf series (2024) sf750, 750 w, 80 plus platinum, fully modular sfx power supply, atx 3.0, pcie 5.0, cp-9020284-na": {
+      "url": "/static/img/parts/corsair-sf-series-2024-sf750-750-w-80-plus-platinum-fully-modula-d247de84.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-sf-series-sfx-750-w-80-plus-platinum-certified-power-supply-cp-9020284-na/p/N82E16817139330",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-330-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d247de842b79d5ed7ce8b108334a2ed14982908a5a6be339f58a0a96fa335852",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "corsair sf series (2024) sf850, 850 w, 80 plus platinum, fully modular sfx power supply, atx 3.1, pcie 5.1, cp-9020256-na": {
+      "url": "/static/img/parts/corsair-sf-series-2024-sf850-850-w-80-plus-platinum-fully-modula-f05d7c5c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-sf-series-sfx-850-w-80-plus-platinum-certified-power-supply-cp-9020256-na/p/N82E16817139331",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-331-09.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f05d7c5cc519e6dac1eae208887543c1d6edda0a53a60599fe275aedd1d02f1b",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "corsair sf1000": {
+      "url": "/static/img/parts/corsair-sf1000-e6110118.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-sf-series-sfx-1000-w-80-plus-platinum-certified-power-supply-cp-9020257-na/p/N82E16817139332",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-332-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e61101181021f4e10a1e4dd335c55c0cd730122001cb12e8f1c309136dfcc821",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair sf750": {
+      "url": "/static/img/parts/corsair-sf750-d247de84.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-sf-series-sfx-750-w-80-plus-platinum-certified-power-supply-cp-9020284-na/p/N82E16817139330",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-330-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d247de842b79d5ed7ce8b108334a2ed14982908a5a6be339f58a0a96fa335852",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "corsair sf850": {
+      "url": "/static/img/parts/corsair-sf850-f05d7c5c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-sf-series-sfx-850-w-80-plus-platinum-certified-power-supply-cp-9020256-na/p/N82E16817139331",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-139-331-09.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f05d7c5cc519e6dac1eae208887543c1d6edda0a53a60599fe275aedd1d02f1b",
+      "added_at": "2026-12-01T11:21:05+00:00"
     },
     "crucial e100": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A12KS2507161CEUFT46.jpg",
@@ -790,6 +1300,146 @@
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A12KS2507161CEUFT46.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/0D9-000E-00346"
+    },
+    "evga 100-br-0500-k1 500 br, 80+ bronze 500w, 3 year warranty, power supply": {
+      "url": "/static/img/parts/evga-100-br-0500-k1-500-br-80-bronze-500w-3-year-warranty-power-1fdfec00.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-014U-00287",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C0CPD2603010XWH5JC5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1fdfec006ae0dcbcadbf6495d842359c4ecc0f3ba5d240f81df1629c83db72ce",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "evga 100-n1-0550-l1": {
+      "url": "/static/img/parts/evga-100-n1-0550-l1-5cb28921.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-028C-000E6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AR12S21122607FH2MD5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5cb2892190322dce8ab0a158b196011cb039f4f38ca98cf26921fdeea491b53f",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "evga 1000gq 210-gq-1000-v1 gq 80 plus gold, 1000w eco mode semi modular power supply": {
+      "url": "/static/img/parts/evga-1000gq-210-gq-1000-v1-gq-80-plus-gold-1000w-eco-mode-semi-m-960c4556.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-1000gq-atx12v-eps12v-1000-w-80-plus-gold-certified-power-supply-210-gq-1000-v1/p/N82E16817438062",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-438-062-10.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "960c4556a31e1b21080ca1fd56797c2b0cbf470a72d92f0a27bd4e57e57d3883",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "evga 210-gq-1000-v1": {
+      "url": "/static/img/parts/evga-210-gq-1000-v1-960c4556.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-1000gq-atx12v-eps12v-1000-w-80-plus-gold-certified-power-supply-210-gq-1000-v1/p/N82E16817438062",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-438-062-10.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "960c4556a31e1b21080ca1fd56797c2b0cbf470a72d92f0a27bd4e57e57d3883",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "evga 220-p2-0650-x1 supernova 650 p2, 80+ platinum 650w , fully modular , evga eco mode, 10 year warranty , includes free power on self tester, power supply ,black": {
+      "url": "/static/img/parts/evga-220-p2-0650-x1-supernova-650-p2-80-platinum-650w-fully-modu-f7b69ba9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-014U-002C4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C4GSD2609230MHYLIFD.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f7b69ba9286064c4c6e35f13e4acca2e83eb02bade45ba95ad5684a54ed07063",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "evga 610 bp": {
+      "url": "/static/img/parts/evga-610-bp-7ea3b8dc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-bp-series-atx12v-eps12v-610-w-80-plus-bronze-certified-power-supply-100-bp-0610-k1/p/N82E16817438210",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-438-210-V09.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ea3b8dc59991f645388b497f5a17045cd5bdb4eb197dd90a2cf31a74160268b",
+      "added_at": "2026-12-01T11:21:07+00:00"
+    },
+    "evga 610 bp, 80+ bronze 610w, 3 year warranty, power supply 100-bp-0610-k1": {
+      "url": "/static/img/parts/evga-610-bp-80-bronze-610w-3-year-warranty-power-supply-100-bp-0-7ea3b8dc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-bp-series-atx12v-eps12v-610-w-80-plus-bronze-certified-power-supply-100-bp-0610-k1/p/N82E16817438210",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-438-210-V09.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ea3b8dc59991f645388b497f5a17045cd5bdb4eb197dd90a2cf31a74160268b",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "evga 650 bq": {
+      "url": "/static/img/parts/evga-650-bq-399b83fc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-014U-001J8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BT4YD2407020NLP7I39.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "399b83fca1a5a5494b7fba177cf4dd3c0c9afde07e37241df01465d35aaefced",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "evga 650 bq, 80+ bronze 650w, semi modular, 5 year warranty, includes free power on self tester, power supply 110-bq-0650-v1": {
+      "url": "/static/img/parts/evga-650-bq-80-bronze-650w-semi-modular-5-year-warranty-includes-399b83fc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-014U-001J8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BT4YD2407020NLP7I39.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "399b83fca1a5a5494b7fba177cf4dd3c0c9afde07e37241df01465d35aaefced",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "evga 850 b5, 80 plus bronze 850w, fully modular, evga eco mode, 5 year warranty, compact 150mm size, power supply 220-b5-0850-v1": {
+      "url": "/static/img/parts/evga-850-b5-80-plus-bronze-850w-fully-modular-evga-eco-mode-5-ye-5e0beafc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-01S2-00509",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BRESD2507010JERALAA.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5e0beafc700d5c90bc143bead1d5e7d147036beb7a430ed580bc5612a26ef777",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "evga p2": {
+      "url": "/static/img/parts/evga-p2-f7b69ba9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-014U-002C4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/C4GSD2609230MHYLIFD.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f7b69ba9286064c4c6e35f13e4acca2e83eb02bade45ba95ad5684a54ed07063",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "evga supernova 750 ga, 80 plus gold 750w, fully modular, eco mode, 10 year warranty, includes power on self tester, compact 150mm size, power supply 220-ga-0750-x1": {
+      "url": "/static/img/parts/evga-supernova-750-ga-80-plus-gold-750w-fully-modular-eco-mode-1-f2084823.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/evga-supernova-750-ga-atx12v-750-w-80-plus-gold-certified-power-supplies-220-ga-0750-x1/p/1HU-00J7-004V2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/1HU-00J7-004V2-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f20848233a13a5fdb0f103da86c8573bc793b52a4ae6387a3f37aaf0004e8801",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "fsp group hydro ti pro,gen 5": {
+      "url": "/static/img/parts/fsp-group-hydro-ti-pro-gen-5-0c267acb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/fsp-atx-3-1-compatible-1000-w-80-plus-titanium-certified-power-supplies-black-1000w/p/1HU-0095-00115",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ABP9S26041405CUUNDD.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0c267acba5349c2f9d058b9835d1bb60b2015e6071dbb7bf4e03b9b140a497a5",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "fsp hydro ti pro 1000w power supply, 80 plus titanium, atx3.1/pcie 5.1, full modular (hti-1000m-gen5)": {
+      "url": "/static/img/parts/fsp-hydro-ti-pro-1000w-power-supply-80-plus-titanium-atx3-1-pcie-0c267acb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/fsp-atx-3-1-compatible-1000-w-80-plus-titanium-certified-power-supplies-black-1000w/p/1HU-0095-00115",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ABP9S26041405CUUNDD.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0c267acba5349c2f9d058b9835d1bb60b2015e6071dbb7bf4e03b9b140a497a5",
+      "added_at": "2026-12-01T11:21:02+00:00"
     },
     "geforce gtx 1050": {
       "url": "/static/img/parts/geforce-gtx-1050-400a8235.jpg",
@@ -1251,10 +1901,150 @@
       "sha256": "9ea2c468e9f9aaf19ac9b68a1c5bc8f4a8fd472dc7c1ccbc4bab151cca9089d4",
       "added_at": "2026-12-01T10:50:43+00:00"
     },
+    "gigabyte aorus elite ice psu - 1000w 80 plus platinum certified - pcie5.1 ready - atx3.1 - fully modular power supply (gp-ae1000pm pg5 ice)": {
+      "url": "/static/img/parts/gigabyte-aorus-elite-ice-psu-1000w-80-plus-platinum-certified-pc-30b14635.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx-3-1-compatible-1000-w-80-plus-platinum-certified-power-supply-white-gp-ae1000pm-pg5-ice/p/N82E16817233045",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-045-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "30b146355f1168e63efc041d477ba946788640fad25ea187db0761d4760ffe49",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
     "gigabyte aorus gen4 5000e m.2 2280 1tb pci-express 4.0 x4 3d nand tlc internal solid state drive (ssd)": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-009-039-04.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIBTK0K9D2927"
+    },
+    "gigabyte gp-ud1000gm pg5 ice 1000 w 80 plus gold certified active pfc power supply": {
+      "url": "/static/img/parts/gigabyte-gp-ud1000gm-pg5-ice-1000-w-80-plus-gold-certified-activ-b6c25c5f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817233052",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-052-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b6c25c5f11828ab3b66c399cf9c889b52c711e0d5e6a9f630923630404c9dce0",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "gigabyte gp-ud1000gm pg5 rev2.0 - pcie5.0 ready - atx3.0 - 1000w 80 plus gold certified - fully modular power supply": {
+      "url": "/static/img/parts/gigabyte-gp-ud1000gm-pg5-rev2-0-pcie5-0-ready-atx3-0-1000w-80-pl-3512872d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-1000-w-80-plus-gold-certified-power-supply-gp-ud1000gm-pg5-rev2-0/p/N82E16817233039",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-039-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3512872d4cdbe18be80feb20fa906e451eb4ba59a077bb470214adb0196f05c1",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "gigabyte gp-ud1300gm pg5 1300w 80 plus gold certified fully modular power supply": {
+      "url": "/static/img/parts/gigabyte-gp-ud1300gm-pg5-1300w-80-plus-gold-certified-fully-modu-3fd2ed05.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-1300-w-80-plus-gold-certified-power-supply-gp-ud1300gm-pg5/p/N82E16817233042",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-042-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3fd2ed05998c661df18b8d406d3cfac16407548a51a01c154368109070568139",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "gigabyte gp-ud750gm pg5 v2 750 w 80 plus gold certified active pfc power supply": {
+      "url": "/static/img/parts/gigabyte-gp-ud750gm-pg5-v2-750-w-80-plus-gold-certified-active-p-8df3c228.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817233057",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-057-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8df3c2284212982f477ff7d1c644ebf88633386f4358ccdff331cd2ad582cd96",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "gigabyte gp-ud850gm pg5 rev2.0 - pcie5.0 ready - atx3.0 - 850w 80 plus gold certified - fully modular power supply": {
+      "url": "/static/img/parts/gigabyte-gp-ud850gm-pg5-rev2-0-pcie5-0-ready-atx3-0-850w-80-plus-86657480.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-850w-80-plus-gold-certified-power-supply-gp-ud850gm-pg5-rev2-0/p/N82E16817233040",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-040-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "86657480bf7a07c62cc2ae3406073e3c6bf2248e07911d62a2e90c2bc389dd1b",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "gigabyte gp-ud850gm pg5 v2 850 w 80 plus gold certified active pfc power supply": {
+      "url": "/static/img/parts/gigabyte-gp-ud850gm-pg5-v2-850-w-80-plus-gold-certified-active-p-f8b6ffe2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817233055",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-055-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f8b6ffe276670af574cf3ca2097d9ab41dfc563b8f2ecdb2d13a1908e207bd67",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "gigabyte p650g 650w 80 plus gold certified power supply": {
+      "url": "/static/img/parts/gigabyte-p650g-650w-80-plus-gold-certified-power-supply-6743d977.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-650-w-80-plus-gold-certified-power-supplies/p/N82E16817233064",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-064-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6743d977e66c479b771da286cdc63e2bb97befe13ba6dd0490bd6956618601ce",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "gigabyte p650g pg5 - atx 3.1 & pcie 5.1 ready - 650w 80 plus gold certified power supply": {
+      "url": "/static/img/parts/gigabyte-p650g-pg5-atx-3-1-pcie-5-1-ready-650w-80-plus-gold-cert-6743d977.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-650-w-80-plus-gold-certified-power-supplies/p/N82E16817233064",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-064-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6743d977e66c479b771da286cdc63e2bb97befe13ba6dd0490bd6956618601ce",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "gigabyte ud1000gm pg5 (rev. 2.0)": {
+      "url": "/static/img/parts/gigabyte-ud1000gm-pg5-rev-2-0-3512872d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-1000-w-80-plus-gold-certified-power-supply-gp-ud1000gm-pg5-rev2-0/p/N82E16817233039",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-039-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3512872d4cdbe18be80feb20fa906e451eb4ba59a077bb470214adb0196f05c1",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "gigabyte ud750gm": {
+      "url": "/static/img/parts/gigabyte-ud750gm-8df3c228.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817233057",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-057-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8df3c2284212982f477ff7d1c644ebf88633386f4358ccdff331cd2ad582cd96",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "gigabyte ud750gm pg5 v2": {
+      "url": "/static/img/parts/gigabyte-ud750gm-pg5-v2-8df3c228.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817233057",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-057-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8df3c2284212982f477ff7d1c644ebf88633386f4358ccdff331cd2ad582cd96",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "gigabyte ud850gm": {
+      "url": "/static/img/parts/gigabyte-ud850gm-86657480.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/gigabyte-atx12v-850w-80-plus-gold-certified-power-supply-gp-ud850gm-pg5-rev2-0/p/N82E16817233040",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-040-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "86657480bf7a07c62cc2ae3406073e3c6bf2248e07911d62a2e90c2bc389dd1b",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "gigabyte ud850gm pg5 v2": {
+      "url": "/static/img/parts/gigabyte-ud850gm-pg5-v2-f8b6ffe2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817233055",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-233-055-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f8b6ffe276670af574cf3ca2097d9ab41dfc563b8f2ecdb2d13a1908e207bd67",
+      "added_at": "2026-12-01T11:21:05+00:00"
     },
     "intel arc a380": {
       "url": "/static/img/parts/intel-arc-a380-2bb75fe8.jpg",
@@ -3306,6 +4096,256 @@
       "sha256": "4bd738c1ead3380706836ccba748267f0822479914682f89fc6fa2460c5b3128",
       "added_at": "2026-12-01T10:34:30+00:00"
     },
+    "lian li edge gold 1000 v2 1000w power supply - black (eg1000c.bh)": {
+      "url": "/static/img/parts/lian-li-edge-gold-1000-v2-1000w-power-supply-black-eg1000c-bh-1e50e357.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-01PP-00053",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFSTS2609140CGF6AF3.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1e50e357c990873070e87b231836b792c955ca9ce72ef06231532734c59da0d1",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "lian li edge platinum 1200 v2 1200w power supply - white (eg1200p.wh)": {
+      "url": "/static/img/parts/lian-li-edge-platinum-1200-v2-1200w-power-supply-white-eg1200p-w-aea62abc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-01PP-00051",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFSTS2609100JV3AG98.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aea62abc83e2bb3ba3163e5ee3ced5c1881a13eebd90193c55ead1965ca4bfcb",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "lian li edge series-1000w full modular power supply (fan hub included) - gold-atx 3.0, 3.1-pcie 5.1-l-shape design for dual chamber case-120mm fdb fan-supports up to 4 usb device - black --eg1000g.bh": {
+      "url": "/static/img/parts/lian-li-edge-series-1000w-full-modular-power-supply-fan-hub-incl-2da8755b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/lian-li-atx12v-version-v3-1-1000-w-80-plus-gold-certified-power-supplies-black-eg1000g-bh/p/1HU-01PP-00014",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFSTS250210e1kl3.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2da8755bff2f3025542aaf5767cb96aba68ff0a16894245be1b15e5a10d7d645",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "lian li edge series-1200w full modular power supply (fan hub included) - gold-atx 3.0, 3.1-pcie 5.1-l-shape design for dual chamber case-120mm fdb fan-supports up to 4 usb device - white - eg1200g.wh": {
+      "url": "/static/img/parts/lian-li-edge-series-1200w-full-modular-power-supply-fan-hub-incl-463ef405.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/lian-li-atx-3-1-compatible-1200-w-80-plus-gold-certified-power-supplies-white-eg1200g-wh/p/1HU-01PP-00018",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFSTS241229887oG.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "463ef405742164cf1ddda2e372a26bfb26481d3ec87c5e10071277cbeaadaea3",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "lian li rb 550w power supply, 80 plus bronze, atx 3.1, pcie 5.1 ready, 135mm low-noise fan, built-in cable management, 5-year warranty, non-modular - black (rb550b)": {
+      "url": "/static/img/parts/lian-li-rb-550w-power-supply-80-plus-bronze-atx-3-1-pcie-5-1-rea-3a9bb0c4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/lian-li-rb-series-atx-atx-3-1-compatible-550-w-80-plus-bronze-certified-power-supplies-black/p/1HU-01PP-00026",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFSTS2510020FO31T57.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3a9bb0c4655a6c94a2a77fbd5b62d9a9cd1e5e3b6df20e6dc1d8915fc3fd1b3d",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "montech beta 2 550w power supply, atx 3.1 ready, 80+ bronze certified, dc-to-dc stability, industrial japanese main capacitor, full protection suite (beta2550w)": {
+      "url": "/static/img/parts/montech-beta-2-550w-power-supply-atx-3-1-ready-80-bronze-certifi-5df4c73a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/montech-atx-550-w-80-plus-bronze-certified-power-supplies-black-beta-2-550w/p/N82E16817959015",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-959-015-13.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5df4c73a6a862bee66f7c5d2d36762db1679710453ce6c57c3675f8f4eeda346",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "montech beta 2 650w power supply, atx 3.1 ready, 80+ bronze certified, dc-to-dc stability, industrial japanese main capacitor, full protection suite (beta2650w)": {
+      "url": "/static/img/parts/montech-beta-2-650w-power-supply-atx-3-1-ready-80-bronze-certifi-7695d4c5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/montech-atx-650-w-80-plus-bronze-certified-power-supplies-beta-2-650w/p/N82E16817959016",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-959-016-09.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7695d4c5a3d5eeb91613d76760301545f6eb632ed0914620e798633b77d1383f",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "montech beta 2 750w power supply, atx 3.1 ready, 80+ bronze certified, dc-to-dc stability, industrial japanese main capacitor, full protection suite (beta2750w)": {
+      "url": "/static/img/parts/montech-beta-2-750w-power-supply-atx-3-1-ready-80-bronze-certifi-7695d4c5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/montech-atx-750-w-80-plus-bronze-certified-power-supplies-beta-2-750w/p/N82E16817959017",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-959-017-09.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7695d4c5a3d5eeb91613d76760301545f6eb632ed0914620e798633b77d1383f",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "montech century ii - 550w high-end atx gaming power supply - 80 plus gold efficiency - fully modular - atx 3.1 ready - zero rpm low - 10 years warranty": {
+      "url": "/static/img/parts/montech-century-ii-550w-high-end-atx-gaming-power-supply-80-plus-1e774f4f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/montech-atx-3-1-550-w-80-plus-gold-certified-power-supplies-silver-century-ii-550w/p/N82E16817959019",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-959-019-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1e774f4fe883dafca2ee3f7af9537ef360d3cc9087954b5641e04ee23aafd05e",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "msi - mpg a850gf pcie 5.0, 80 gold full modular gaming psu, japanese electrolytic capacitor, 850w atx power supply": {
+      "url": "/static/img/parts/msi-mpg-a850gf-pcie-5-0-80-gold-full-modular-gaming-psu-japanese-f22cbbd0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-atx-850-w-80-plus-gold-certified-power-supply-mpg-a850gf/p/N82E16817701009",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-701-009-V15.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f22cbbd0e414223659bc41a1d4b6808b08ed1bb6ba392d82707cd9589d70839f",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "msi mag a650bn pcie5 iii, non-modular compact gaming 650w power supply, 80+ bronze, atx 3.1 & pcie 5.1 ready, low-noise fan, embossed jacket cables, 5 year warranty": {
+      "url": "/static/img/parts/msi-mag-a650bn-pcie5-iii-non-modular-compact-gaming-650w-power-s-acdceb73.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817701041",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-701-041-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "acdceb73acc6905fb1f5dee3503a161fffd726693e6201f71798cf0470b66d9d",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "msi mag a650gl": {
+      "url": "/static/img/parts/msi-mag-a650gl-7c118641.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-atx12v-650-w-80-plus-gold-certified-power-supply-black-mag-a650gl/p/N82E16817701023",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-701-023-16.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7c118641a7729aa64f498b99d9e23f74654614d0baa7b01365ee4134046c2c76",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "msi mag a650gl, fully modular compact gaming 650w power supply, 80+ gold, atx psu, 10 year warranty": {
+      "url": "/static/img/parts/msi-mag-a650gl-fully-modular-compact-gaming-650w-power-supply-80-7c118641.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-atx12v-650-w-80-plus-gold-certified-power-supply-black-mag-a650gl/p/N82E16817701023",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-701-023-16.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7c118641a7729aa64f498b99d9e23f74654614d0baa7b01365ee4134046c2c76",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "msi mag a750bn pcie5 iii, non-modular compact gaming 750w power supply, 80+ bronze, atx 3.1 & pcie 5.1 ready, low-noise fan, embossed jacket cables, 5 year warranty": {
+      "url": "/static/img/parts/msi-mag-a750bn-pcie5-iii-non-modular-compact-gaming-750w-power-s-4bf024e1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/N82E16817701040",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-701-040-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4bf024e119aceedb9a3a9258c5b1802ed336fc3e9aa66a886aee056b0a9f8981",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "msi mag a850gl pcie5": {
+      "url": "/static/img/parts/msi-mag-a850gl-pcie5-e5d49af7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/msi-306-7zp8a11-ce0/p/1HU-001W-000E3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFYUD2404091844CFDF.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e5d49af70deee57e521808adf49152930db3a04cf130dd0c41335dd8cd37a51e",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "phanteks amp gh": {
+      "url": "/static/img/parts/phanteks-amp-gh-ec95b6bb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-850-w-80-plus-platinum-certified-power-supply-black-ph-p850gh-bk01/p/N82E16817987027",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-027-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ec95b6bb9a3f58e25a0e3b356efac4c885ce0be48e127b0d06a48e86e9f6bbdc",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "phanteks amp gh 1000w platinum power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fanless mode, black.": {
+      "url": "/static/img/parts/phanteks-amp-gh-1000w-platinum-power-supply-atx-3-1-and-pcie-5-1-5bd0dd4b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-750-w-80-plus-platinum-certified-power-supply-white-ph-p750gh-bk01/p/N82E16817987029",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-029-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5bd0dd4ba2a5548619a0725f4668be9418fac8814ed6193ab0853accce1da697",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "phanteks amp gh 1000w platinum power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fanless mode, white.": {
+      "url": "/static/img/parts/phanteks-amp-gh-1000w-platinum-power-supply-atx-3-1-and-pcie-5-1-8a0a1616.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-750-w-80-plus-platinum-certified-power-supply-white-ph-p750gh-bk01/p/N82E16817987030",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-030-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a0a161602e3690d16b2180918edf59c4a0cdf8eaf9cf133fd6388791ffd21a6",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "phanteks amp gh 1200w platinum power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fanless mode, black.": {
+      "url": "/static/img/parts/phanteks-amp-gh-1200w-platinum-power-supply-atx-3-1-and-pcie-5-1-5bd0dd4b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-750-w-80-plus-platinum-certified-power-supply-white-ph-p750gh-bk01/p/N82E16817987031",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-031-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5bd0dd4ba2a5548619a0725f4668be9418fac8814ed6193ab0853accce1da697",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "phanteks amp gh 1200w platinum power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fanless mode, white.": {
+      "url": "/static/img/parts/phanteks-amp-gh-1200w-platinum-power-supply-atx-3-1-and-pcie-5-1-8a0a1616.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-750-w-80-plus-platinum-certified-power-supply-white-ph-p750gh-bk01/p/N82E16817987032",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-032-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a0a161602e3690d16b2180918edf59c4a0cdf8eaf9cf133fd6388791ffd21a6",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "phanteks amp gh 750w gold power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fan less mode, black.": {
+      "url": "/static/img/parts/phanteks-amp-gh-750w-gold-power-supply-atx-3-1-and-pcie-5-1-plat-ec95b6bb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-750-w-80-plus-platinum-certified-power-supply-black-ph-p750gh-bk01/p/N82E16817987025",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-025-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ec95b6bb9a3f58e25a0e3b356efac4c885ce0be48e127b0d06a48e86e9f6bbdc",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "phanteks amp gh 850w gold power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fanless mode, black.": {
+      "url": "/static/img/parts/phanteks-amp-gh-850w-gold-power-supply-atx-3-1-and-pcie-5-1-plat-ec95b6bb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-850-w-80-plus-platinum-certified-power-supply-black-ph-p850gh-bk01/p/N82E16817987027",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-027-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ec95b6bb9a3f58e25a0e3b356efac4c885ce0be48e127b0d06a48e86e9f6bbdc",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "phanteks amp gh 850w gold power supply, atx 3.1 and pcie 5.1 platform, fully modular individual cables, silent fanless mode, white.": {
+      "url": "/static/img/parts/phanteks-amp-gh-850w-gold-power-supply-atx-3-1-and-pcie-5-1-plat-fb919445.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-intel-atx-3-1-pcie-gen5-1-850-w-80-plus-platinum-certified-power-supply-white-ph-p850gh-wt01/p/N82E16817987028",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-028-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fb919445761515edbd1e5f81c6f7bddcf5d86a14c251e41736ad96ad553f7f49",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "phanteks amp series 750w 80plus gold, atx power supply, fully modular, hybrid mode, silent fan, revolt pro link certified": {
+      "url": "/static/img/parts/phanteks-amp-series-750w-80plus-gold-atx-power-supply-fully-modu-3023e5de.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-amp-series-intel-atx-12v-750-w-80-plus-gold-certified-power-supply-ph-p750g-us01/p/N82E16817987010",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-010-V12.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3023e5de90ae2325c3c096ad935b086298a99e86116be4fe5c7cb9b8aa18ed96",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "phanteks revolt sfx 850w 80plus platinum, super compact sfx form factor, atx 3.0, pcie 5.0 power supply, fully modular, platinum-rated efficiency, silent fan, black": {
+      "url": "/static/img/parts/phanteks-revolt-sfx-850w-80plus-platinum-super-compact-sfx-form-4853cddb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/phanteks-revolt-sfx-850-w-80-plus-platinum-certified-power-supply-black-ph-p850psf-02/p/N82E16817987017",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-987-017-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4853cddb66c3f6202395a3420a80089d2136b80858770ef46db8ade2c4569820",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
     "radeon rx 5500 xt": {
       "url": "/static/img/parts/radeon-rx-5500-xt-693158bc.jpg",
       "source": "Newegg",
@@ -3601,10 +4641,360 @@
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIAG5BK741417"
     },
+    "seasonic core atx 3 (2024) gx-650 650 w atx 3.1 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-core-atx-3-2024-gx-650-650-w-atx-3-1-80-plus-gold-certi-d82d5c45.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-core-atx-3-atx-3-1-650-w-80-plus-gold-certified-power-supplies-black-gx-650/p/N82E16817151280",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-280-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d82d5c4583e4e16ce2184729448273921bc4713408a7df576a3ca036181a7a8e",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "seasonic core atx 3 (2024) gx-750 750 w atx 3.1 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-core-atx-3-2024-gx-750-750-w-atx-3-1-80-plus-gold-certi-d82d5c45.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-core-atx-3-atx-3-1-750-w-80-plus-gold-certified-power-supplies-black-gx-750/p/N82E16817151281",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-281-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d82d5c4583e4e16ce2184729448273921bc4713408a7df576a3ca036181a7a8e",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "seasonic core gx-1000 atx3 1000 w atx 3.1 80 plus gold certified full modular power supply": {
+      "url": "/static/img/parts/seasonic-core-gx-1000-atx3-1000-w-atx-3-1-80-plus-gold-certified-7a2b10ab.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-3-1-1000-w-80-plus-gold-certified-power-supply-core-gx-1000-atx3/p/N82E16817151283",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-283-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7a2b10abf75e13579dd035a0032e016746637b1e68696fc82290f474bd1ee271",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "seasonic core gx-650 atx3 650 w atx fully modular 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-core-gx-650-atx3-650-w-atx-fully-modular-80-plus-gold-c-69994f82.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-fully-modular-650-w-80-plus-gold-certified-power-supplies-core-gx-650-atx3/p/N82E16817151276",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-276-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "69994f8226a147c3ff5ecc30a8965baeaaf6117ca6e2b8fd5c96964605845584",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "seasonic core gx-750 atx3 750 w atx fully modular 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-core-gx-750-atx3-750-w-atx-fully-modular-80-plus-gold-c-ce40e17b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-fully-modular-750-w-80-plus-gold-certified-power-supplies-core-gx-750-atx3/p/N82E16817151277",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-277-11.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ce40e17b1d653f5640a539ebc81ac72dd5188868995bbf94bd5fec0b4689ac4f",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "seasonic electronics vertex gx-1200 1200w 80 plus gold atx fully modular power supply": {
+      "url": "/static/img/parts/seasonic-electronics-vertex-gx-1200-1200w-80-plus-gold-atx-fully-924f5277.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-00V6-011S3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BZ6KD251105131FGSEC.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "924f52774b6269819e495064587da6c20cf11d1019d19cfa6ddf2321ce108c49",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "seasonic focus gm-650, 650w 80+ gold, semi-modular, fits all atx systems, fan control in silent and cooling mode, 7 year warranty, perfect power supply for gaming and various application, ssr-650fm": {
+      "url": "/static/img/parts/seasonic-focus-gm-650-650w-80-gold-semi-modular-fits-all-atx-sys-77d3531f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gm-series-intel-atx-12-v-650-w-80-plus-gold-certified-power-supply-focus-gm-650/p/N82E16817151202",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-202-S09.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "77d3531f9763f78894049e72bd237ec990a1bdaf6e96594b4da7ababf6edb2b5",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "seasonic focus gx": {
+      "url": "/static/img/parts/seasonic-focus-gx-7060f2a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-750-w-80-plus-gold-certified-power-supplies-gx-750/p/N82E16817151272",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-272-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7060f2a622cce14e736ac30057d36b2c40a0e493129046d99a390aeba9d6c186",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "seasonic focus gx atx 3 (2024) gx-1000 1000 w atx 3.1 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-focus-gx-atx-3-2024-gx-1000-1000-w-atx-3-1-80-plus-gold-7060f2a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-1000-w-80-plus-gold-certified-power-supplies-gx-1000/p/N82E16817151270",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-270-45.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7060f2a622cce14e736ac30057d36b2c40a0e493129046d99a390aeba9d6c186",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "seasonic focus gx atx 3 (2024) gx-1000 white 1000 w atx 3.1 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-focus-gx-atx-3-2024-gx-1000-white-1000-w-atx-3-1-80-plu-a4c4130f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-80-plus-gold-certified-power-supplies-gx-1000-white/p/N82E16817151275",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-275-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a4c4130f3322e9ebf8dcf6778ec3ee192f9ac98c209cc3996a3ed89a8466f969",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "seasonic focus gx atx 3 (2024) gx-750 750 w atx3.1 80 plus gold nvidia rtx 40 super/50 certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-focus-gx-atx-3-2024-gx-750-750-w-atx3-1-80-plus-gold-nv-7060f2a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-750-w-80-plus-gold-certified-power-supplies-gx-750/p/N82E16817151272",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-272-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7060f2a622cce14e736ac30057d36b2c40a0e493129046d99a390aeba9d6c186",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "seasonic focus gx atx 3 (2024) gx-750 white 750 w atx 3.1 80 plus gold certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-focus-gx-atx-3-2024-gx-750-white-750-w-atx-3-1-80-plus-a4c4130f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-80-plus-gold-certified-power-supplies-gx-750-white/p/N82E16817151273",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-273-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a4c4130f3322e9ebf8dcf6778ec3ee192f9ac98c209cc3996a3ed89a8466f969",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "seasonic focus gx atx 3 (2024) gx-850 850 w atx3.1 80 plus gold nvidia rtx 40 super/50 certified full modular power supplies": {
+      "url": "/static/img/parts/seasonic-focus-gx-atx-3-2024-gx-850-850-w-atx3-1-80-plus-gold-nv-7060f2a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-850-w-80-plus-gold-certified-power-supplies-gx-850/p/N82E16817151271",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-271-12.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7060f2a622cce14e736ac30057d36b2c40a0e493129046d99a390aeba9d6c186",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "seasonic focus gx-750 atx 3.0": {
+      "url": "/static/img/parts/seasonic-focus-gx-750-atx-3-0-7060f2a6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-focus-gx-atx-3-atx-3-1-750-w-80-plus-gold-certified-power-supplies-gx-750/p/N82E16817151272",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-272-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7060f2a622cce14e736ac30057d36b2c40a0e493129046d99a390aeba9d6c186",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "seasonic prime px-1600 atx 3.0": {
+      "url": "/static/img/parts/seasonic-prime-px-1600-atx-3-0-b73c4fc5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx12v-1600-w-80-plus-platinum-certified-power-supply-prime-px-1600/p/N82E16817151257",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-257-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b73c4fc5560e00d1c7895d1bf9cc7b11660f53f3ea9378057470d37b95e84824",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "seasonic prime px-1600, 1600w 80+ platinum, full modular, fan control in fanless, silent, and cooling mode, perfect power supply for gaming and high-performance systems, ssr-1600pd": {
+      "url": "/static/img/parts/seasonic-prime-px-1600-1600w-80-platinum-full-modular-fan-contro-b73c4fc5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx12v-1600-w-80-plus-platinum-certified-power-supply-prime-px-1600/p/N82E16817151257",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-151-257-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b73c4fc5560e00d1c7895d1bf9cc7b11660f53f3ea9378057470d37b95e84824",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "seasonic prime px-2200 atx 3": {
+      "url": "/static/img/parts/seasonic-prime-px-2200-atx-3-47287f9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx3-1-atx3-0-compatible-2200w-80-plus-platinum-certified-power-supplies/p/1HU-0019-003B4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BZW0S2605240OGNOV66.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "47287f9f1b812991ab2fd4181c197cada3365db0c17dbb970755c43eb9fc74f7",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "seasonic prime px-2200, 2200w 80+ platinum, atx 3.1 & pcie 5.1 ready, full modular, fan control in fanless, silent, and cooling mode, perfect power supply for gaming and high-performance systems": {
+      "url": "/static/img/parts/seasonic-prime-px-2200-2200w-80-platinum-atx-3-1-pcie-5-1-ready-47287f9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx3-1-atx3-0-compatible-2200w-80-plus-platinum-certified-power-supplies/p/1HU-0019-003B4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BZW0S2605240OGNOV66.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "47287f9f1b812991ab2fd4181c197cada3365db0c17dbb970755c43eb9fc74f7",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "seasonic vertex px-1000": {
+      "url": "/static/img/parts/seasonic-vertex-px-1000-8a1fb33e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-atx-3-0-compatible-1000-w-80-plus-platinum-certified-power-supplies-vertex-px-1000/p/N82E16817320024",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-024-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a1fb33ec14daa4a563b161d6baa196937d93be0667e75fe4dcbb83cb79805b7",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "seasonic vertex px-1000, 1000w 80+ platinum, atx 3.0 / pcie 5.0 compliant, full modular, fan control in fanless, silent, and cooling mode, 10 years warranty": {
+      "url": "/static/img/parts/seasonic-vertex-px-1000-1000w-80-platinum-atx-3-0-pcie-5-0-compl-8a1fb33e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-atx-3-0-compatible-1000-w-80-plus-platinum-certified-power-supplies-vertex-px-1000/p/N82E16817320024",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-024-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a1fb33ec14daa4a563b161d6baa196937d93be0667e75fe4dcbb83cb79805b7",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
+    "seasonic vertex px-1200": {
+      "url": "/static/img/parts/seasonic-vertex-px-1200-218c7ebf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-atx-3-0-compatible-1200-w-80-plus-platinum-certified-power-supplies-vertex-px-1200/p/N82E16817320025",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-025-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "218c7ebf99d67d83138960370470a5159b77184431d103777e21c02ba2032515",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "seasonic vertex px-1200, 1200w 80+ platinum, atx 3.0 / pcie 5.0 compliant, full modular, fan control in fanless, silent, and cooling mode, 10 years warranty": {
+      "url": "/static/img/parts/seasonic-vertex-px-1200-1200w-80-platinum-atx-3-0-pcie-5-0-compl-218c7ebf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/seasonic-usa-atx-atx-3-0-compatible-1200-w-80-plus-platinum-certified-power-supplies-vertex-px-1200/p/N82E16817320025",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-320-025-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "218c7ebf99d67d83138960370470a5159b77184431d103777e21c02ba2032515",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "segotep 650w 80 plus gold power supply non-modular with 6+2 pin connectors pfc protection and rohs compliance 120mm silent fan gaming psu black (5 years warranty)": {
+      "url": "/static/img/parts/segotep-650w-80-plus-gold-power-supply-non-modular-with-6-2-pin-d1effc9b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-00Z0-000U1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/1HU-00Z0-000U1-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d1effc9be10230e8b437d04614ad91ba1c5544428e21a58acbf46a64473f89a0",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "segotep 850w power supply 2025 pcie 5.1 & atx 3.1 gaming psu 80 plus gold full modular support nvidia rtx 20/30/40 series & amd gpu, 120mm silent fdb fan, 5 year warranty": {
+      "url": "/static/img/parts/segotep-850w-power-supply-2025-pcie-5-1-atx-3-1-gaming-psu-80-pl-a2007dfc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-00Z0-000U0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BGX1S25012008RE35FF.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a2007dfcba85fc4c57ce49c92269836cb9bb5c8b42140d1c5a0b923d688c149b",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "segotep gm": {
+      "url": "/static/img/parts/segotep-gm-7f355ba0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-018V-00PY6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/B5ZAD250729127XWFB7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7f355ba07651995ca220b0651b7c2b7f4ef4f1775a9943e9194ace56a2cd911a",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "segotep gm850 power supply 850w, pcie 5.1 & atx 3.1 full modular 80 plus gold certified gaming psu for nvidia rtx 20/30/40/50 series and amd graphics cards": {
+      "url": "/static/img/parts/segotep-gm850-power-supply-850w-pcie-5-1-atx-3-1-full-modular-80-7f355ba0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/3C6-018V-00PY6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/B5ZAD250729127XWFB7.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7f355ba07651995ca220b0651b7c2b7f4ef4f1775a9943e9194ace56a2cd911a",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
     "silicon power xpower storm rgb 32 gb": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BR2DD2606121CBZZW88.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIBR2DKZ29166"
+    },
+    "silverstone hela 1200r": {
+      "url": "/static/img/parts/silverstone-hela-1200r-2de9015d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/silverstone-technology-atx-3-0-compatible-1200-w-cybenetics-platinum-power-supplies/p/1HU-00RG-00278",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A62VS2211230GAFJ632.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2de9015def5e8fcbe449d4ff5042f589be1999eef1d26d7bb2ca79ea033dfc9d",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "silverstone hela 1300r": {
+      "url": "/static/img/parts/silverstone-hela-1300r-842b7f5f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/silverstone-technology-atx-3-0-compatible-1300-w-cybenetics-platinum-cases-black-hela-1300r-platinum/p/2AM-006F-001F1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A62VD2303080TIABS02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "842b7f5ff0b734a7ec130fb3b26275a535c9a09c96152785b1c93071ea310bb4",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "silverstone hela 850r": {
+      "url": "/static/img/parts/silverstone-hela-850r-5e998160.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/2S7-05S9-00095",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BF8AD2507110NODVBC0.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5e9981604ee1e711079b7cfb0cb16e82769d56af20248bcebc6c4b5aa12f0fa8",
+      "added_at": "2026-12-01T11:21:06+00:00"
+    },
+    "silverstone sst-st45sf-g 450w sfx/atx modular power supply": {
+      "url": "/static/img/parts/silverstone-sst-st45sf-g-450w-sfx-atx-modular-power-supply-4229a8e9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-001G-000D6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/V19B_1_201903051736237620.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4229a8e9af6d05532f1f5ce057cc9a53f8c4a76d82a4b7e177f30ee8c386e2ef",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "silverstone sx700-pt": {
+      "url": "/static/img/parts/silverstone-sx700-pt-28ea2483.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-00RG-001C0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BA1GD2203110BHAWV7D.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "28ea24837dd866d3a01eaf735735eabe76b2435c659df781654ee18a08bb71d7",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "super flower leadex iii ge gold atx 3.1 850w, cybenetics gold, 80+ gold, 10 years warranty, eco semi-fanless mode, fdb fan with copper shaft, full modular power supply, sf-850f14ge, black": {
+      "url": "/static/img/parts/super-flower-leadex-iii-ge-gold-atx-3-1-850w-cybenetics-gold-80-fd355283.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/super-flower-leadex-iii-atx-3-1-atx-3-1-compatible-850-w-cybenetics-gold-power-supplies-850w/p/1HU-024C-00080",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMNPD240703061S0YB9.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "fd3552833f8f07701c9bbfa79677140b422c075d7a35957ca2ef43d8f551ef9f",
+      "added_at": "2026-12-01T11:21:03+00:00"
+    },
+    "super flower leadex iii pe platinum atx 3.1 1000w, cybenetics platinum, 10 years warranty, eco semi-fanless mode, fdb fan, full modular power supply, sf-1000f14pe, black": {
+      "url": "/static/img/parts/super-flower-leadex-iii-pe-platinum-atx-3-1-1000w-cybenetics-pla-365ae705.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/super-flower-leadex-iii-atx-3-1-atx-3-1-compatible-1000-w-cybenetics-platinum-power-supplies-1000w/p/1HU-024C-000B4",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMNPD2601130AVQGM4F.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "365ae7059444bbe612e9c2eda724ce798e6f2851f8ce62057e630692d6037216",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "super flower leadex iii pe platinum atx 3.1 1300w, cybenetics platinum, 10 years warranty, eco semi-fanless mode, fdb fan, full modular power supply, sf-1300f14pe, black": {
+      "url": "/static/img/parts/super-flower-leadex-iii-pe-platinum-atx-3-1-1300w-cybenetics-pla-365ae705.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/super-flower-leadex-iii-atx-3-1-atx-3-1-compatible-1300-w-cybenetics-platinum-power-supplies-1300w/p/1HU-024C-000B5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMNPD2601130AVQGM4F.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "365ae7059444bbe612e9c2eda724ce798e6f2851f8ce62057e630692d6037216",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "super flower leadex iii pe platinum atx 3.1 850w, cybenetics platinum, 10 years warranty, eco semi-fanless mode, fdb fan, full modular power supply, sf-850f14pe, black": {
+      "url": "/static/img/parts/super-flower-leadex-iii-pe-platinum-atx-3-1-850w-cybenetics-plat-365ae705.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/super-flower-leadex-iii-atx-3-1-atx-3-1-compatible-850-w-cybenetics-platinum-power-supplies-850w/p/1HU-024C-000B6",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMNPD2601130AVQGM4F.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "365ae7059444bbe612e9c2eda724ce798e6f2851f8ce62057e630692d6037216",
+      "added_at": "2026-12-01T11:21:02+00:00"
     },
     "team group t-force g50 evo m.2 2280 4tb pcie gen4.0 x4 with nvme internal ssd (tm8fgq004t0c129)": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-406-06.jpg",
@@ -3622,6 +5012,136 @@
       "source_page": "https://www.newegg.com/p/20-985-406",
       "alias_of": "team group t-force g50 evo m.2 2280 4tb pcie gen4.0 x4 with nvme internal ssd (tm8fgq004t0c129)"
     },
+    "thermaltake gf1 (2024) fully modular atx 750w power supply - 80 plus gold - ultra quiet - zero rpm, ps-tpd-0750fnfagu-p": {
+      "url": "/static/img/parts/thermaltake-gf1-2024-fully-modular-atx-750w-power-supply-80-plus-aa2643ee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-toughpower-gf1-2024-series-atx-12v-v2-4-eps-v2-92-750-w-80-plus-gold-certified-power-supplies-ps-tpd-0750fnfagu-p/p/N82E16817153461",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-461-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aa2643ee6d5e842fc99ad09c8cdadaa545127f8f18719ea3a8c8ff380642b131",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "thermaltake gf1 (2024) fully modular atx 850w power supply - 80 plus gold - ultra quiet - zero rpm, ps-tpd-0850fnfagu-p": {
+      "url": "/static/img/parts/thermaltake-gf1-2024-fully-modular-atx-850w-power-supply-80-plus-e9cbdcef.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-toughpower-gf1-2024-series-atx-12v-v2-4-eps-v2-92-850-w-80-plus-gold-certified-power-supplies-ps-tpd-0850fnfagu-p/p/N82E16817153460",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-460-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e9cbdcef9322e2364c17705c9b3766ed3c970545bcb56cf0df4ce68183e862ae",
+      "added_at": "2026-12-01T11:21:00+00:00"
+    },
+    "thermaltake smart bm3": {
+      "url": "/static/img/parts/thermaltake-smart-bm3-8cea0351.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-atx-3-0-compatible-650-w-meet-80-plus-bronze-at-115vac-input-power-supply-spd-650ah2clb/p/N82E16817153456",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-456-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8cea0351336b60067e33977a8c05a718106671d047761feda071ea2c2d5efca3",
+      "added_at": "2026-12-01T11:21:05+00:00"
+    },
+    "thermaltake smart bm3 650w 80plus bronze atx 3.0 & pcie 5.0 ready semi-modular power supply; 105°c/221°f japanese capacitor; 5 year warranty; ps-spd-0650mnfabu-3": {
+      "url": "/static/img/parts/thermaltake-smart-bm3-650w-80plus-bronze-atx-3-0-pcie-5-0-ready-8cea0351.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-atx-3-0-compatible-650-w-meet-80-plus-bronze-at-115vac-input-power-supply-spd-650ah2clb/p/N82E16817153456",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-456-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8cea0351336b60067e33977a8c05a718106671d047761feda071ea2c2d5efca3",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "thermaltake smart bm3 750w 80plus bronze atx 3.0 & pcie 5.0 ready semi-modular power supply; 105°c/221°f japanese capacitor; 5 year warranty; ps-spd-0750mnfabu-3": {
+      "url": "/static/img/parts/thermaltake-smart-bm3-750w-80plus-bronze-atx-3-0-pcie-5-0-ready-2729b05b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-atx-3-0-compatible-750-w-meet-80-plus-bronze-at-115vac-input-power-supply-spd-750ah2clb/p/N82E16817153455",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-455-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2729b05bf2c6e7f425c8eacce5f680e9939c2b9012539b7bad9a57d322a6b68f",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "thermaltake smart bm3 850w 80plus bronze atx 3.0 & pcie 5.0 ready semi-modular power supply; 105°c/221°f japanese capacitor; 5 year warranty; ps-spd-0850mnfabu-3": {
+      "url": "/static/img/parts/thermaltake-smart-bm3-850w-80plus-bronze-atx-3-0-pcie-5-0-ready-379ddcdd.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-atx-3-0-compatible-850-w-meet-80-plus-bronze-at-115vac-input-power-supply-spd-850ah2clb/p/N82E16817153454",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-454-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "379ddcddfe621da0656fd9090a4e48bbc3c620d97d22cb3c24c156627ef352e9",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "thermaltake smart bx3 750w 80plus bronze atx 3.1 standard power supply; non-modular; ps-spd-0750nnfabu-3; 5 year warranty": {
+      "url": "/static/img/parts/thermaltake-smart-bx3-750w-80plus-bronze-atx-3-1-standard-power-2a004bc7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-smart-bx3-atx-3-1-750-w-meet-80-plus-bronze-at-115vac-input-power-supply-black-ps-spd-0750nnfabu-3/p/N82E16817153464",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-464-21.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2a004bc7f480a68f67c50de307fa7bea342fb1563662fe866838d3a5bedd23c1",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "thermaltake toughpower": {
+      "url": "/static/img/parts/thermaltake-toughpower-227fa184.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-0014-006X2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A8EFS24101511HZXY07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "227fa184b4955f429a5ebd1a83bb7835140dc7673da9b2a57f638826704699cc",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "thermaltake toughpower gf1 650w 80+ gold sli/crossfire ready ultra quiet 140mm hydraulic bearing smart zero fan full modular power supply 10 year warranty - ps-tpd-0650fnfagu-1": {
+      "url": "/static/img/parts/thermaltake-toughpower-gf1-650w-80-gold-sli-crossfire-ready-ultr-2c935b31.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-toughpower-gf1-tt-premium-edition-atx12v-650-w-80-plus-gold-certified-power-supply-black-ps-tpd-0650fnfaga-1/p/N82E16817153396",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-396-V10.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2c935b310724e0f827acb998b5ddae2f3a746e635473dcf41e5dfbe1be792554",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "thermaltake toughpower gold": {
+      "url": "/static/img/parts/thermaltake-toughpower-gold-227fa184.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-0014-006X2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A8EFS24101511HZXY07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "227fa184b4955f429a5ebd1a83bb7835140dc7673da9b2a57f638826704699cc",
+      "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "thermaltake toughpower gt 750w atx 3.1 snow standard power supply; 80 plus gold efficiency; smart zero fan; native 300w pcie 5.1 connector; ps-tpt-0750fnfagu-w": {
+      "url": "/static/img/parts/thermaltake-toughpower-gt-750w-atx-3-1-snow-standard-power-suppl-3944b867.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/thermaltake-atx-3-1-compatible-750-w-meet-80-plus-gold-at-115vac-input-power-supply-white-ps-tpt-0750fnfagu-w/p/N82E16817153474",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-153-474-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3944b8672582d1e43eddbfacbb6c8321009886b5bacb540ca5df8a46c8d0e9b7",
+      "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "thermaltake toughpower gt 750w atx 3.1 standard power supply 80 plus gold efficiency smart zero fan native 300w pcie 5.1 connector ps-tpt-0750fnfagu-3": {
+      "url": "/static/img/parts/thermaltake-toughpower-gt-750w-atx-3-1-standard-power-supply-80-227fa184.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-0014-006X2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A8EFS24101511HZXY07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "227fa184b4955f429a5ebd1a83bb7835140dc7673da9b2a57f638826704699cc",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "thermaltake toughpower gt 750w atx 3.1 standard power supply; 80 plus gold efficiency; smart zero fan; native 300w pcie 5.1 connector; ps-tpt-0750fnfagu-3": {
+      "url": "/static/img/parts/thermaltake-toughpower-gt-750w-atx-3-1-standard-power-supply-80-227fa184.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/1HU-0014-006X2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A8EFS24101511HZXY07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "227fa184b4955f429a5ebd1a83bb7835140dc7673da9b2a57f638826704699cc",
+      "added_at": "2026-12-01T11:21:01+00:00"
+    },
     "v-color manta xsky rgb 32 gb": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMCMS2507240G8VR7D3.jpg",
       "source": "Newegg",
@@ -3631,6 +5151,26 @@
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-250-266-01.png",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/9SIA2W0KF13307"
+    },
+    "xpg corereactorii 1000w pcie 5 & atx 3.0 power supply - full modular - 80 plus and cybenetics gold certified - 100% japanese 105°c capacitors (corereactorii1000g-bkcus)": {
+      "url": "/static/img/parts/xpg-corereactorii-1000w-pcie-5-atx-3-0-power-supply-full-modular-e8f2c9f4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/xpg-intel-atx-12v-v3-0-1000-w-80-plus-gold-certified-power-supplies-corereactorii1000g-bkcus/p/N82E16817478008",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-478-008-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e8f2c9f4d5a220ca8f934089e31e2efc38d631b6dab59cf3a34e5018e0e3d027",
+      "added_at": "2026-12-01T11:21:04+00:00"
+    },
+    "xpg corereactorii 850w pcie 5 & atx 3.0 power supply - full modular - 80 plus and cybenetics gold certified - 100% japanese 105°c capacitors (corereactorii850g-bkcus)": {
+      "url": "/static/img/parts/xpg-corereactorii-850w-pcie-5-atx-3-0-power-supply-full-modular-e1032c59.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/xpg-intel-atx-12v-v3-0-850-w-80-plus-gold-certified-power-supplies-corereactorii850g-bkcus/p/N82E16817478006",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/17-478-006-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e1032c59e704724bcbbcf893a71a4fb6053fc13d06605010014ea9db7792f26d",
+      "added_at": "2026-12-01T11:21:03+00:00"
     }
   }
 }

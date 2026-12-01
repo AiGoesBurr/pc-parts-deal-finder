@@ -234,6 +234,15 @@ It matches the exact chipset suffix (`Ti`, `Ti Super`, `Super`, `XT`, `XTX`),
 requires matching memory when the cache name specifies it, prefers
 Founders/Reference photos, and skips water-cooled, refurbished or shared photos.
 
+PSU images use brand, wattage, efficiency, modularity, form factor and model
+tokens. Because cache names repeat across wattages, one image is promoted per
+part name (the main variant shown on the page):
+
+```powershell
+py -3.11 scripts\promote_psu_images.py --dry-run
+py -3.11 scripts\promote_psu_images.py
+```
+
 In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 

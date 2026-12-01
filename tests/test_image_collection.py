@@ -8,13 +8,22 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import images
-from scripts import collect_images, collect_inbox, promote_gpu_images
+from scripts import collect_images, collect_inbox, promote_gpu_images, promote_psu_images
 
 
 def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
     return buffer.getvalue()
+
+
+def test_psu_brand_wattage_and_model_tokens():
+    assert promote_psu_images.brand_of("be quiet! Pure Power 13 M 1000W") == "bequiet"
+    assert promote_psu_images.brand_of("XPG Core Reactor II 850W") == "adata"
+    assert promote_psu_images.wattage("Corsair RM850x 850W") == 850
+    assert promote_psu_images.wattage_consistent("Corsair RM850x 850W", 850)
+    assert not promote_psu_images.wattage_consistent("Antec GSK850 V2 750W", 750)
+    assert "rm850x" in promote_psu_images.model_tokens("Corsair RM850x", 850, "corsair")
 
 
 def test_gpu_variant_keys_keep_ti_super_and_memory():
