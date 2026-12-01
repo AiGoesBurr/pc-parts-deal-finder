@@ -8,13 +8,28 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import images
-from scripts import collect_images
+from scripts import collect_images, collect_inbox
 
 
 def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
     return buffer.getvalue()
+
+
+def test_infer_label_for_common_categories():
+    cases = [
+        ("AMD Ryzen 7 9800X3D Desktop Processor", "cpu"),
+        ("Corsair Vengeance 32GB DDR5 6000 Memory Kit", "memory"),
+        ("ASUS B650E-F Gaming WiFi AM5 Motherboard", "motherboard"),
+        ("NVIDIA GeForce RTX 5070 Ti Graphics Card", "gpu"),
+        ("Lian Li Lancool 216 Mid-Tower Chassis", "case"),
+        ("Corsair RM850x 850W Power Supply 80+ Gold", "psu"),
+        ("Samsung 990 PRO 2TB NVMe SSD", "storage"),
+        ("Samsung T9 Portable SSD 1TB External Drive", "external"),
+    ]
+    for name, expected in cases:
+        assert collect_inbox.infer_label([{"name": name}]) == expected
 
 
 def test_read_csv_rows_accepts_collector_headers(tmp_path):

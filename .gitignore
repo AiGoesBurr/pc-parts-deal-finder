@@ -6,6 +6,9 @@ __pycache__/
 # Generated data (caches, price history, image lookups) - rebuilt by the app
 data/
 
+# Local image-collector CSV drop folder
+inbox/
+
 # Runtime logs
 run.log
 run.err

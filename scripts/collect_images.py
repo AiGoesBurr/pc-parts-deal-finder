@@ -267,15 +267,24 @@ def _write_manifest(out_dir, images):
     return images
 
 
-def _promote_command(entry):
-    file_path = "data/image_candidates/oneclick/" + str(entry.get("file") or "").replace("\\", "/")
-    argv = ["python", "scripts/collect_images.py", "promote",
+def _relative_to_root(path):
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return Path(path).resolve().as_posix()
+
+
+def _promote_command(entry, base):
+    rel = str(entry.get("file") or "").replace("\\", "/")
+    file_path = f"{base}/{rel}"
+    argv = [sys.executable, "scripts/collect_images.py", "promote",
             "--name", str(entry.get("name") or ""), "--file", file_path]
     return subprocess.list2cmdline(argv)
 
 
 def render_review(out_dir, images):
     """Build a self-contained contact sheet for visually sorting candidates."""
+    base = _relative_to_root(out_dir)
     grouped = OrderedDict()
     for entry in images:
         grouped.setdefault(norm_name(entry.get("name")), []).append(entry)
@@ -285,9 +294,9 @@ def render_review(out_dir, images):
         figures = []
         for entry in group:
             rel = str(entry.get("file") or "").replace("\\", "/")
-            file_path = "data/image_candidates/oneclick/" + rel
+            file_path = f"{base}/{rel}"
             size_kb = max(1, round((entry.get("bytes") or 0) / 1024))
-            command = html.escape(_promote_command(entry), quote=True)
+            command = html.escape(_promote_command(entry, base), quote=True)
             source_link = html.escape(entry.get("source_page") or "", quote=True)
             image_link = html.escape(entry.get("image_url") or "", quote=True)
             name_value = html.escape(first.get("name") or "", quote=True)

@@ -200,7 +200,20 @@ The collector downloads each URL into `data/image_candidates/oneclick/<product>/
 rejects non-images, tiny images, duplicates and oversized files, strips metadata,
 and writes `manifest.csv`, `manifest.json` and a visual `review.html`. Each
 product folder also gets a `contact-sheet.jpg` grid so all candidates can be
-compared in one image. In `review.html`, select one photo per product and
+compared in one image.
+
+For a multi-category drop, put the CSVs in `inbox/` and run:
+
+```powershell
+py -3.11 scripts\collect_inbox.py --workers 4
+```
+
+It groups files into CPU, memory, motherboard, GPU, case, PSU, storage and
+external-storage batches under `data/image_candidates/inbox/`, writes one
+review page per category, and creates an index at
+`data/image_candidates/inbox/index.html`.
+
+In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 
 ```bash
