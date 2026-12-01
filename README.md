@@ -188,8 +188,12 @@ starts a clean batch (after confirming if the queue already has rows) and
 expires after 30 minutes if left running. Newegg search and category pages are
 both supported.
 
-```bash
-python scripts/collect_images.py "path/to/images_*.csv"
+Run this from the repository root (the folder containing `app.py`), not from
+`Downloads`:
+
+```powershell
+cd "D:\deal finder"
+py -3.11 scripts\collect_images.py "$HOME\Downloads\images_*.csv"
 ```
 
 The collector downloads each URL into `data/image_candidates/oneclick/<product>/`,
