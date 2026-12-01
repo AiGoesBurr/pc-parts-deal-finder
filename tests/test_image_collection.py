@@ -8,13 +8,25 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import images
-from scripts import collect_images, collect_inbox, promote_gpu_images, promote_psu_images
+from scripts import (collect_images, collect_inbox, promote_gpu_images,
+                     promote_psu_images, promote_storage_images)
 
 
 def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
     return buffer.getvalue()
+
+
+def test_storage_capacity_and_model_tokens():
+    assert promote_storage_images.capacity_gb("Samsung 970 EVO Plus 2TB") == 2000
+    assert promote_storage_images.capacity_gb("Kingston KC600 512 GB") == 512
+    tokens = promote_storage_images.model_tokens("Samsung 750 EVO", 250, "samsung")
+    assert "750" in tokens and "evo" in tokens
+    assert promote_storage_images.storage_type("Seagate 4TB Hard Drive") == "HDD"
+    assert promote_storage_images.storage_type("Samsung 990 PRO 2TB NVMe") == "SSD"
+    assert promote_storage_images.interface_type("Samsung 990 PRO M.2 NVMe") == "M2"
+    assert promote_storage_images.form_type("Samsung 990 PRO M.2 2280") == "M2-2280"
 
 
 def test_psu_brand_wattage_and_model_tokens():

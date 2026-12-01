@@ -243,6 +243,15 @@ py -3.11 scripts\promote_psu_images.py --dry-run
 py -3.11 scripts\promote_psu_images.py
 ```
 
+Storage uses the two inbox SSD/HDD batches and matches brand, model, capacity,
+storage type, interface and form factor. SAS/server and refurbished drives are
+skipped:
+
+```powershell
+py -3.11 scripts\promote_storage_images.py --dry-run
+py -3.11 scripts\promote_storage_images.py
+```
+
 In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 
