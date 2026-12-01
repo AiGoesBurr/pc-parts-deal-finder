@@ -39,6 +39,18 @@ def test_api_data():
     assert isinstance(j["rows"], list)
 
 
+def test_api_data_ignores_malformed_rows(monkeypatch):
+    monkeypatch.setattr(app_module, "get_data", lambda region="us": {
+        "cpus": [{"name": "Test CPU", "price": 100}, "bad row", None],
+    })
+    c = app.test_client()
+    r = c.get("/api/data/cpu?q=test")
+    assert r.status_code == 200
+    payload = r.get_json()
+    assert payload["total"] == 1
+    assert payload["rows"][0]["name"] == "Test CPU"
+
+
 def test_trust_fixes():
     c = app.test_client()
     home = c.get("/").get_data(as_text=True)
@@ -653,6 +665,7 @@ def test_price_history_uses_category_key(monkeypatch):
 def test_part_slug_is_stable():
     assert app_module.part_slug("AMD Ryzen 7 9800X3D") == "amd-ryzen-7-9800x3d"
     assert app_module.part_slug("Intel Arc B580") == "intel-arc-b580"
+    assert app_module.part_slug("A" * 100 + "\ud800").startswith("a" * 72)
 
 
 def test_deal_price_parser_skips_savings():

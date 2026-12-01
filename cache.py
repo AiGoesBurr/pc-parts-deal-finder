@@ -52,9 +52,45 @@ def _fx_rate(region):
 def _ensure_dir():
     os.makedirs(os.path.dirname(_cache_path()), exist_ok=True)
 
+
+def _clean_cache(data):
+    """Drop malformed rows so one bad scrape cannot 500 every consumer."""
+    if not isinstance(data, dict):
+        return data
+    dropped = 0
+    for key in DATA_KEYS:
+        rows = data.get(key)
+        if not isinstance(rows, list):
+            continue
+        good = [row for row in rows if isinstance(row, dict)]
+        if len(good) != len(rows):
+            dropped += len(rows) - len(good)
+            data[key] = good
+    if dropped:
+        logger.warning("dropped %d malformed cache rows", dropped)
+    return data
+
+
 _mem_cache = {}
+_cache_locks = {}
+_cache_locks_guard = threading.Lock()
+
+
+def _region_lock(region):
+    with _cache_locks_guard:
+        lock = _cache_locks.get(region)
+        if lock is None:
+            lock = _cache_locks[region] = threading.Lock()
+        return lock
+
+
 def load_cache(region="us"):
     region = _valid_region(region)
+    with _region_lock(region):
+        return _load_cache(region)
+
+
+def _load_cache(region):
     p = _cache_path(region)
     candidates = []
     for path, is_gz in ((p, False), (p + ".gz", True)):
@@ -80,6 +116,10 @@ def load_cache(region="us"):
             else:
                 with open(path, "r", encoding="utf-8") as f:
                     data = json.load(f)
+            if not isinstance(data, dict):
+                logger.warning("cache %s is not a JSON object", path)
+                continue
+            data = _clean_cache(data)
             _mem_cache[region] = (mtime, data, path)
             return data
         except Exception as exc:
@@ -89,7 +129,13 @@ def load_cache(region="us"):
 
 def save_cache(payload, region="us"):
     region = _valid_region(region)
+    with _region_lock(region):
+        _save_cache(payload, region)
+
+
+def _save_cache(payload, region):
     _ensure_dir()
+    payload = _clean_cache(payload)
     payload["_saved_at"] = time.time()
     payload["_saved_at_iso"] = datetime.now().isoformat(timespec="seconds")
     payload["_region"] = region

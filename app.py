@@ -96,7 +96,8 @@ def part_slug(name):
     text = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode("ascii")
     slug = _re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     if len(slug) > 80:
-        slug = slug[:72].rstrip("-") + "-" + hashlib.sha1(str(name).encode("utf-8")).hexdigest()[:6]
+        digest = hashlib.sha1(str(name).encode("utf-8", "surrogatepass")).hexdigest()[:6]
+        slug = slug[:72].rstrip("-") + "-" + digest
     return slug or "part"
 
 
@@ -374,7 +375,12 @@ def _rows(cat):
     if not cache:
         return []
     key = CATS[cat]["key"]
-    return cache.get(key, []) if isinstance(cache.get(key), list) else []
+    rows = cache.get(key, [])
+    if not isinstance(rows, list):
+        return []
+    # Cache files are scraped data. A single malformed entry must not take
+    # down /api/data, /search or CSV export for the whole category.
+    return [row for row in rows if isinstance(row, dict)]
 
 @app.route("/")
 def index():
