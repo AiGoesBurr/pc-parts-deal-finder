@@ -25,10 +25,16 @@ DEFAULT_CACHE = ROOT / "data" / "cache_us.json.gz"
 
 BAD_RE = re.compile(
     r"\b(?:laptop|notebook|mobile|max-q|egpu|external|water\s*block|waterblock|waterforce|"
-    r"liquid\s*cooled|hybrid\s*cooling|wb|"
+    r"liquid\s*cooled|hybrid\s*cooling|wb|embedded|oem|anniversary|50th|le|"
     r"backplate|support\s*bracket|gpu\s*support|vertical\s*mount|riser|adapter|"
     r"cable|dock|enclosure|bundle|combo|prebuilt|pre-built|desktop\s*pc|"
-    r"workstation\s*pc|server|tesla|quadro|firepro|grid)\b",
+    r"workstation\s*pc|server|tesla|quadro|firepro|grid|"
+    r"rx\s*\d{3,4}\s*[ms]|rtx\s*\d{3,4}\s*[ms]|gtx\s*\d{3,4}\s*[ms]|\d{4}e)\b",
+    re.I,
+)
+CACHE_SKIP_RE = re.compile(
+    r"\b(?:laptop|notebook|mobile|embedded|oem|anniversary|50th|le)\b|"
+    r"\b(?:rx|rtx|gtx)\s*\d{3,4}\s*[ms]\b|\b\d{4}e\b",
     re.I,
 )
 REF_RE = re.compile(r"\b(?:founders?\s*edition|reference|fe)\b", re.I)
@@ -185,7 +191,7 @@ def main(argv=None):
             continue
         for cache_row in cache_rows:
             name = (cache_row.get("name") or "").strip()
-            if not name:
+            if not name or CACHE_SKIP_RE.search(name):
                 continue
             required_memory = memory_gb(name)
             candidate = choose_candidate(by_key, hash_keys, key, required_memory)

@@ -991,16 +991,6 @@
       "sha256": "c792efae66a2bade101c7084549ecd26c63dffa5be3826d91bc7d7f5b0c8d29e",
       "added_at": "2026-12-01T10:50:47+00:00"
     },
-    "geforce rtx 3050 oem": {
-      "url": "/static/img/parts/geforce-rtx-3050-oem-c01ae7c2.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asus-dual-rtx3050-o6g-geforce-rtx-3050-6gb-graphics-card-double-fans/p/N82E16814126708",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-708-06.png",
-      "width": 1280,
-      "height": 960,
-      "sha256": "c01ae7c2316e8c24cdf7a153cd27fa897e5762f15a143242a857f2a00f2d4fc8",
-      "added_at": "2026-12-01T10:50:47+00:00"
-    },
     "geforce rtx 3060": {
       "url": "/static/img/parts/geforce-rtx-3060-d8d39701.jpg",
       "source": "Newegg",
@@ -3356,26 +3346,6 @@
       "sha256": "99c406b0106563c79a3244f9d996e3d8eb970fdb80be562c280b4a4aff925f06",
       "added_at": "2026-12-01T10:50:46+00:00"
     },
-    "radeon rx 5700 xt 50th anniversary": {
-      "url": "/static/img/parts/radeon-rx-5700-xt-50th-anniversary-99c406b0.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx5700xt-pgd-8go-radeon-rx-5700-xt-8gb-graphics-card-triple-fans/p/N82E16814930023",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-023-V01.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "99c406b0106563c79a3244f9d996e3d8eb970fdb80be562c280b4a4aff925f06",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "radeon rx 5700m 8gb 256 bit ryzen 5 5600u": {
-      "url": "/static/img/parts/radeon-rx-5700m-8gb-256-bit-ryzen-5-5600u-7bdd650e.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asus-rog-strix-rog-strix-rx5700-o8g-gaming-radeon-rx-5700-8gb-graphics-card-triple-fans/p/N82E16814126345",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-126-345-V01.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "7bdd650e713124c16176fe75013ad88231da35c5b320c6300feb8d0b9795f601",
-      "added_at": "2026-12-01T10:50:47+00:00"
-    },
     "radeon rx 6400": {
       "url": "/static/img/parts/radeon-rx-6400-1513e6be.jpg",
       "source": "Newegg",
@@ -3406,16 +3376,6 @@
       "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
       "added_at": "2026-12-01T10:50:46+00:00"
     },
-    "radeon rx 6600 le": {
-      "url": "/static/img/parts/radeon-rx-6600-le-a8ecb8e4.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
     "radeon rx 6600 xt": {
       "url": "/static/img/parts/radeon-rx-6600-xt-9bc1b69c.jpg",
       "source": "Newegg",
@@ -3425,26 +3385,6 @@
       "height": 960,
       "sha256": "9bc1b69cb6c2e057f3cafa509c5452427ba7cfff7a89f1f1215a60d7caabf4f1",
       "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "radeon rx 6600m": {
-      "url": "/static/img/parts/radeon-rx-6600m-a8ecb8e4.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "radeon rx 6600s": {
-      "url": "/static/img/parts/radeon-rx-6600s-a8ecb8e4.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-rx6600-cld-8g-radeon-rx-6600-8gb-graphics-card-double-fans/p/N82E16814930066",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-066-07.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "a8ecb8e471249d00afd1e45f097497f786c0461af6df4ccf4a7ab0ce61d5ea41",
-      "added_at": "2026-12-01T10:50:47+00:00"
     },
     "radeon rx 6650 xt": {
       "url": "/static/img/parts/radeon-rx-6650-xt-12e83d20.jpg",
@@ -3496,26 +3436,6 @@
       "sha256": "01c7b1c3ccb3d5fc91a57156d7cec7ef7d9601a52ca098d20b9d5d03274117a1",
       "added_at": "2026-12-01T10:50:44+00:00"
     },
-    "radeon rx 6800m": {
-      "url": "/static/img/parts/radeon-rx-6800m-639b5cc7.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx6800-pgd-16go-radeon-rx-6800-16gb-graphics-card-triple-fans/p/N82E16814930048",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-048-02.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "639b5cc76a0fba94fd4d04490a71c514c8c0e479383c8fe017dad38ae109bac6",
-      "added_at": "2026-12-01T10:50:45+00:00"
-    },
-    "radeon rx 6800s": {
-      "url": "/static/img/parts/radeon-rx-6800s-639b5cc7.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-phantom-gaming-d-rx6800-pgd-16go-radeon-rx-6800-16gb-graphics-card-triple-fans/p/N82E16814930048",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-048-02.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "639b5cc76a0fba94fd4d04490a71c514c8c0e479383c8fe017dad38ae109bac6",
-      "added_at": "2026-12-01T10:50:45+00:00"
-    },
     "radeon rx 6900 xt": {
       "url": "/static/img/parts/radeon-rx-6900-xt-c34153d4.jpg",
       "source": "Newegg",
@@ -3545,36 +3465,6 @@
       "height": 960,
       "sha256": "52ee3e1142c4561033f2e1d107122c6f4121ccb00edfb9e406a2be368ecfa914",
       "added_at": "2026-12-01T10:50:45+00:00"
-    },
-    "radeon rx 7600m": {
-      "url": "/static/img/parts/radeon-rx-7600m-8c0d0400.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "radeon rx 7600m xt": {
-      "url": "/static/img/parts/radeon-rx-7600m-xt-8c0d0400.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "radeon rx 7600s": {
-      "url": "/static/img/parts/radeon-rx-7600s-8c0d0400.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/asrock-challenger-rx7600-cl-8go-radeon-rx-7600-8gb-graphics-card-double-fans/p/N82E16814930093",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/14-930-093-V03.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "8c0d0400959dcc4c4a8c40c2dc2af5799f1e685e40e331f8cb1e0e36efbaba9b",
-      "added_at": "2026-12-01T10:50:46+00:00"
     },
     "radeon rx 7700 xt": {
       "url": "/static/img/parts/radeon-rx-7700-xt-981934c0.jpg",
@@ -3688,26 +3578,6 @@
     },
     "rtx 2000 ada generation": {
       "url": "/static/img/parts/rtx-2000-ada-generation-25994917.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/p/1FT-0004-00903",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506050IIGAF28.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "25994917a65635b8f713d86051736afc1bd0845b622c1d68a567c0da20415873",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "rtx 2000 ada generation embedded gpu": {
-      "url": "/static/img/parts/rtx-2000-ada-generation-embedded-gpu-25994917.jpg",
-      "source": "Newegg",
-      "source_page": "https://www.newegg.com/p/1FT-0004-00903",
-      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506050IIGAF28.jpg",
-      "width": 1280,
-      "height": 960,
-      "sha256": "25994917a65635b8f713d86051736afc1bd0845b622c1d68a567c0da20415873",
-      "added_at": "2026-12-01T10:50:46+00:00"
-    },
-    "rtx 2000e ada generation": {
-      "url": "/static/img/parts/rtx-2000e-ada-generation-25994917.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/1FT-0004-00903",
       "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BP4YS2506050IIGAF28.jpg",
