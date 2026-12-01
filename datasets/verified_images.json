@@ -101,6 +101,16 @@
       "sha256": "029d3065f174a827e89d5ac0bd937827d862d7324a4df5983d48ed7b05909b87",
       "added_at": "2026-12-01T11:28:04+00:00"
     },
+    "adata xpg lancer blade rgb 16 gb": {
+      "url": "/static/img/parts/adata-xpg-lancer-blade-rgb-16-gb-91cdbff3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0RN-00KG-00233",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AGBAS2602221AY8EB2E.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "91cdbff36259490333d11632534549f9244c90aad92c9d24d3e788a011b09c46",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
     "agi ai808 m.2 2280 1tb pci-express 4.0 x4 3d nand internal solid state drive (ssd) agi1t0g80ai808-cb": {
       "url": "/static/img/parts/agi-ai808-m-2-2280-1tb-pci-express-4-0-x4-3d-nand-internal-solid-3e223eed.jpg",
       "source": "Newegg",
@@ -1226,6 +1236,16 @@
       "sha256": "3f9525615419ad0e45ec330697a29b36e23bb33c43ac629fe15342db331c24e7",
       "added_at": "2026-12-01T11:21:01+00:00"
     },
+    "corsair dominator titanium 64gb (4 x 16gb) ddr5 6000 (pc5 48000) cl36 desktop memory intel xmp 3.0 model cmp64gx5m4b6000c36": {
+      "url": "/static/img/parts/corsair-dominator-titanium-64gb-4-x-16gb-ddr5-6000-pc5-48000-cl3-a8e802c3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-dominator-titanium-64gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820982099",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-088-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a8e802c33f09f3cf25972c76ff0c22f31030e1f32a7dda7e335c1f52231bbea1",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
     "corsair mp600 core xt m.2 2280 1tb pci-express 4.0 x4 3d qlc internal solid state drive (ssd) cssd-f1000gbmp600cxtr4": {
       "url": "/static/img/parts/corsair-mp600-core-xt-m-2-2280-1tb-pci-express-4-0-x4-3d-qlc-int-f0fc1148.jpg",
       "source": "Newegg",
@@ -1431,6 +1451,326 @@
       "sha256": "f05d7c5cc519e6dac1eae208887543c1d6edda0a53a60599fe275aedd1d02f1b",
       "added_at": "2026-12-01T11:21:05+00:00"
     },
+    "corsair vengeance 16gb (2 x 8gb) 288-pin pc ram ddr5 5200 (pc5 41600) desktop memory model cmk16gx5m2e5200z44": {
+      "url": "/static/img/parts/corsair-vengeance-16gb-2-x-8gb-288-pin-pc-ram-ddr5-5200-pc5-4160-7ce9c753.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-16gb-2-x-8gb-ddr5-5200-pc5-41600-cas-latency-cl44-desktop-memory-gray/p/N82E16820982364",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-364-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ce9c753d7e09e421ff1e8b0070a48c9827a0aad035ebdb11d6f019902cab73e",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 4800 (pc5 38400) cl40 desktop memory intel xmp 3.0 and amd expo black model cmk32gx5m2a4800c40": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-4800-pc5-384-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-4800-cas-latency-cl40-desktop-memory-black/p/N82E16820236826",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-826-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl28 desktop memory amd expo intel xmp 3.0 model cmk32gx5m2b6000z28": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-480-7ea41aa9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-6000-cas-latency-cl28-desktop-memory-gray/p/N82E16820982208",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-208-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ea41aa9c1c28f095d61d727f0f5d2cd580892717240a61228052cec8d9c74b0",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl38 desktop memory amd expo intel xmp 3.0 gray model cmk32gx5m2d6000z38": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-480-7ea41aa9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl38-desktop-memory-gray/p/N82E16820982346",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-346-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ea41aa9c1c28f095d61d727f0f5d2cd580892717240a61228052cec8d9c74b0",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory model cmk32gx5m2f6000c36": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-480-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820982284",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-848-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 6400 (pc5 51200) desktop memory model cmk32gx5m2b6400z32w": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6400-pc5-512-f0b7b79a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-6400-cas-latency-cl32-desktop-memory-white/p/N82E16820982264",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-264-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f0b7b79a681ab0da495633d1d6279fb167bb168ad4690d67d4148a0e5b7d571a",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 7000 (pc5 56000) desktop memory model cmk32gx5m2x7000c34": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-7000-pc5-560-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-7000-cas-latency-cl34-desktop-memory-black/p/N82E16820236931",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-931-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) 288-pin pc ram ddr5 7200 (pc5 57600) cl34 desktop memory intel xmp 3.0 model cmk32gx5m2x7200c34": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-288-pin-pc-ram-ddr5-7200-pc5-576-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-7200-cas-latency-cl34-desktop-memory-black/p/N82E16820236932",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-932-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) ddr5 5200 (pc5 41600) cl40 288-pin pc ram desktop memory intel xmp 3.0 and amd expo model cmk32gx5m2b5200c40": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-ddr5-5200-pc5-41600-cl40-288-pin-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820236827",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-827-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "corsair vengeance 32gb (2 x 16gb) ddr5 5600 (pc5 44800) cl40 288-pin pc ram intel xmp 3.0 and amd expo model cmk32gx5m2b5600c40": {
+      "url": "/static/img/parts/corsair-vengeance-32gb-2-x-16gb-ddr5-5600-pc5-44800-cl40-288-pin-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-32gb-ddr5-5600-cas-latency-cl40-desktop-memory-black/p/N82E16820982069",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-828-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "corsair vengeance 64gb (2 x 32gb) 288-pin pc ram ddr5 4800 (pc5 38400) cl40 desktop memory intel xmp 3.0 model cmk64gx5m2a4800c40": {
+      "url": "/static/img/parts/corsair-vengeance-64gb-2-x-32gb-288-pin-pc-ram-ddr5-4800-pc5-384-34bb27c6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-64gb-ddr5-4800-cas-latency-cl40-desktop-memory-black/p/N82E16820236875",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-875-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "34bb27c62a986253b9f27e42149bd9b44dedb2f81c500fd01c2104f6fa0ad4da",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "corsair vengeance 64gb (2 x 32gb) 288-pin pc ram ddr5 5600 (pc5 44800) cl40 amd expo intel xmp 3.0 model cmk64gx5m2d5600z40": {
+      "url": "/static/img/parts/corsair-vengeance-64gb-2-x-32gb-288-pin-pc-ram-ddr5-5600-pc5-448-7ea41aa9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-64gb-2-x-32gb-ddr5-5600-pc5-44800-cas-latency-cl40-desktop-memory-gray/p/N82E16820982302",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-302-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ea41aa9c1c28f095d61d727f0f5d2cd580892717240a61228052cec8d9c74b0",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "corsair vengeance 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl40 desktop memory amd expo intel xmp 3.0 model cmk64gx5m2d6000z40": {
+      "url": "/static/img/parts/corsair-vengeance-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-pc5-480-7ea41aa9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-64gb-2-x-32gb-ddr5-6000-pc5-48000-cas-latency-cl40-desktop-memory-gray/p/N82E16820982288",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-288-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7ea41aa9c1c28f095d61d727f0f5d2cd580892717240a61228052cec8d9c74b0",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "corsair vengeance lpx (amd ryzen ready) 16gb (2 x 8gb) 288-pin ddr4 3600 (pc4 28800) amd optimized desktop memory model cmk16gx4m2z3600c18": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-amd-ryzen-ready-16gb-2-x-8gb-288-pin-ddr4-d25d7a20.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-16gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820236432",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-432-V06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d25d7a20b264fb0995f1537d41e3495d0de1cfec6652c4f4ac3cea7c13719826",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "corsair vengeance lpx (amd ryzen ready) 16gb (2 x 8gb) ddr4 2400 (pc4 19200) desktop memory model cmk16gx4m2z2400c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-amd-ryzen-ready-16gb-2-x-8gb-ddr4-2400-pc4-c06757f5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-16gb-ddr4-2400-cas-latency-cl16-desktop-memory-black/p/N82E16820236164",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-164-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c06757f5a138a171aeab63196945f3aa77c746a91f4c788f856ffe1a90909f54",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "corsair vengeance lpx (amd ryzen ready) 32gb (2 x 16gb) 288-pin ddr4 3200 (pc4 25600) desktop memory model cmk32gx4m2z3200c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-amd-ryzen-ready-32gb-2-x-16gb-288-pin-ddr4-c8a94d62.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820236545",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-545-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8a94d6218f575c2472486941dc645879d3f373baab6c885c16538fa8b6abf88",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "corsair vengeance lpx 16gb (2 x 8gb) 288-pin pc ram ddr4 3000 (pc4 24000) desktop memory model cmk16gx4m2d3000c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-16gb-2-x-8gb-288-pin-pc-ram-ddr4-3000-pc4-11f848d6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-16gb-ddr4-3000-cas-latency-cl16-desktop-memory-black/p/N82E16820236345",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-345-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "11f848d6aed48551618e503569b320cc434d0a9416ef499fe4979e3dae02e200",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "corsair vengeance lpx 16gb (2 x 8gb) ddr4 3200 (pc4 25600) cl16 288-pin pc ram intel xmp 2.0 model cmk16gx4m2e3200c16w": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-16gb-2-x-8gb-ddr4-3200-pc4-25600-cl16-288-c0382152.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-16gb-ddr4-3200-cas-latency-cl16-desktop-memory-white/p/N82E16820236736",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-736-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c0382152dd0ad23dbb81ec58daccec4dd402dbee3552cdc28160cb6d8f8e9009",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "corsair vengeance lpx 16gb (2 x 8gb) ddr4 3200 (pc4 25600) desktop memory model cmk16gx4m2d3200c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-16gb-2-x-8gb-ddr4-3200-pc4-25600-desktop-m-8b291387.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-16gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820236196",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-196-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8b291387f617b809b6af0775f0153e542b30ce8487cf520cd9fc358f0dd650d7",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "corsair vengeance lpx 32gb (2 x 16gb) 288-pin pc ram ddr4 2666 (pc4 21300) cl16 memory kit intel xmp 2.0 model cmk32gx4m2a2666c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-32gb-2-x-16gb-288-pin-pc-ram-ddr4-2666-pc4-96ef88a3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-32gb-ddr4-2666-cas-latency-cl16-memory-kit-black/p/N82E16820233853",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-233-853-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "96ef88a397fa6eab55c36cea14d3dbad56fdf2c524019cf8db525af98970bd3f",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "corsair vengeance lpx 32gb (2 x 16gb) 288-pin pc ram ddr4 3600 (pc4 28800) desktop memory model cmk32gx4m2z3600c18": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-32gb-2-x-16gb-288-pin-pc-ram-ddr4-3600-pc4-3cd87f80.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-32gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820236608",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-608-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3cd87f80baa155695d22b78c3f9860bd62419f01cfbd8801201db81a2737cfbf",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "corsair vengeance lpx 32gb (2 x 16gb) ddr4 3200 (pc4 25600) cl16 288-pin desktop memory intel xmp 2.0 model cmk32gx4m2e3200c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-32gb-2-x-16gb-ddr4-3200-pc4-25600-cl16-288-c8a94d62.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820236541",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-541-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8a94d6218f575c2472486941dc645879d3f373baab6c885c16538fa8b6abf88",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "corsair vengeance lpx 32gb (2 x 16gb) ddr4 3600 (pc4 28800) cl18 288-pin pc ram desktop memory intel xmp 2.0 model cmk32gx4m2d3600c18": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-32gb-2-x-16gb-ddr4-3600-pc4-28800-cl18-288-c8a94d62.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-32gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820236596",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-596-S02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8a94d6218f575c2472486941dc645879d3f373baab6c885c16538fa8b6abf88",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "corsair vengeance lpx 64gb (2 x 32gb) 288-pin pc ram ddr4 3600 (pc4 28800) desktop memory model cmk64gx4m2d3600c18": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-64gb-2-x-32gb-288-pin-pc-ram-ddr4-3600-pc4-6718a59d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-64gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820236592",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-592-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6718a59dbcd8c933ec1601ccbd3f184c133839619387f9c2684c1196290edc17",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "corsair vengeance lpx 64gb (2 x 32gb) ddr4 3200 (pc4 25600) cl16 288-pin pc ram desktop memory intel xmp 2.0 black model cmk64gx4m2e3200c16": {
+      "url": "/static/img/parts/corsair-vengeance-lpx-64gb-2-x-32gb-ddr4-3200-pc4-25600-cl16-288-c8a94d62.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-lpx-64gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820236586",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-586-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8a94d6218f575c2472486941dc645879d3f373baab6c885c16538fa8b6abf88",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "corsair vengeance rgb 16gb 288-pin pc ram ddr5 6000 (pc5 48000) cl38 desktop memory amd expo intel xmp 3.0 gray model cmh16gx5m1d6000z38": {
+      "url": "/static/img/parts/corsair-vengeance-rgb-16gb-288-pin-pc-ram-ddr5-6000-pc5-48000-cl-8183b490.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-rgb-16gb-2-x-8gb-ddr5-6000-pc5-48000-cas-latency-cl38-desktop-memory-gray/p/N82E16820982351",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-351-07.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8183b490d6fdb53cf14c1aba5dd17b57379bfe39450a431a69dc42f741e8d09e",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "corsair vengeance rgb 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl30 xmp 3.0 amd expo desktop memory model cmh32gx5m2b6000z30k": {
+      "url": "/static/img/parts/corsair-vengeance-rgb-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-19499507.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-rgb-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-gray/p/N82E16820236909",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-909-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1949950706794bd55beeb8cfdf17c9eb08c06ae16a61f7bf8cdec6f344ade53a",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "corsair vengeance rgb 32gb (2 x 16gb) 288-pin pc ram ddr5 6200 (pc5 49600) cl36 desktop memory intel xmp 3.0 black model cmh32gx5m2e6200c36": {
+      "url": "/static/img/parts/corsair-vengeance-rgb-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6200-pc5-a750cbec.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-rgb-32gb-ddr5-6200-cas-latency-cl36-desktop-memory-black/p/N82E16820236992",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-909-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a750cbec45efe4467f7ec0005057404a22ba6922c6c87bced1fa7a5614220bf4",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "corsair vengeance rgb 32gb (2 x 16gb) 288-pin pc ram ddr5 6400 cl32 (pc5 51200) desktop memory intel xmp 3.0 and amd expo model cmh32gx5m2b6400z32": {
+      "url": "/static/img/parts/corsair-vengeance-rgb-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6400-cl3-19499507.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-rgb-32gb-ddr5-6400-cas-latency-cl32-desktop-memory-gray/p/N82E16820982198",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-982-198-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1949950706794bd55beeb8cfdf17c9eb08c06ae16a61f7bf8cdec6f344ade53a",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "corsair vengeance rgb 32gb (2 x 16gb) ddr5 7000 (pc5 56000) cl36 288-pin pc ram desktop memory intel xmp 3.0 black model cmh32gx5m2x7000c36": {
+      "url": "/static/img/parts/corsair-vengeance-rgb-32gb-2-x-16gb-ddr5-7000-pc5-56000-cl36-288-6a4a32ad.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-rgb-32gb-ddr5-7000-cas-latency-cl36-desktop-memory-black/p/N82E16820982106",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-879-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6a4a32ad3d56a9c8d7f95d320801d20fc80c9b286a2053c58924f3f0ca2cfbb9",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "corsair vengeance rgb pro sl 32 gb": {
+      "url": "/static/img/parts/corsair-vengeance-rgb-pro-sl-32-gb-3432114c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/corsair-vengeance-rgb-pro-sl-32gb-ddr4-3600-cas-latency-cl18-desktop-memory-white/p/N82E16820236708",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-236-708-V02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3432114cce10fa3b416390f63811144cf5872e4f4299aa1ff9edd9c2b92bb00d",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "crucial 64gb (4 x 16gb) ddr4 2400mhz dram (desktop memory) cl17 1.2v dr dimm (288-pin) ct4k16g4dfd824a": {
+      "url": "/static/img/parts/crucial-64gb-4-x-16gb-ddr4-2400mhz-dram-desktop-memory-cl17-1-2v-c8b3de3b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-64gb-ddr4-2400-cas-latency-cl17-memory/p/1X5-001S-001Z0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/1X5-001S-001Z0-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8b3de3bc79d0389ce3e510e2116525f198293ee9d60552651d3d2d863239a65",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
     "crucial bx500 1tb 3d nand sata 2.5-inch internal ssd, up to 540mb/s - ct1000bx500ssd1, solid state drive": {
       "url": "/static/img/parts/crucial-bx500-1tb-3d-nand-sata-2-5-inch-internal-ssd-up-to-540mb-8e56c809.jpg",
       "source": "Newegg",
@@ -1470,6 +1810,16 @@
       "height": 960,
       "sha256": "8b8d6cbd79cee9eac6bbf4046ba7a6c31903a2b73b1fb9c1368a4f8b669dfbed",
       "added_at": "2026-12-01T11:28:16+00:00"
+    },
+    "crucial ct4k16g4dfd824a 64 gb": {
+      "url": "/static/img/parts/crucial-ct4k16g4dfd824a-64-gb-c8b3de3b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-64gb-ddr4-2400-cas-latency-cl17-memory/p/1X5-001S-001Z0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/1X5-001S-001Z0-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c8b3de3bc79d0389ce3e510e2116525f198293ee9d60552651d3d2d863239a65",
+      "added_at": "2026-12-01T11:42:59+00:00"
     },
     "crucial ct500mx500ssd1 mx500 500gb sata 2.5\" internal solid state drive": {
       "url": "/static/img/parts/crucial-ct500mx500ssd1-mx500-500gb-sata-2-5-internal-solid-state-9495662b.jpg",
@@ -1610,6 +1960,76 @@
       "height": 960,
       "sha256": "4b62e3cf325cbe72bbfc3954cdb3131f04d738afbf1b4d77f40b53111c6b4991",
       "added_at": "2026-12-01T11:28:31+00:00"
+    },
+    "crucial pro 32gb (2 x 16gb) ddr4 3200 (pc4 25600) cl22 288-pin pc ram desktop memory intel xmp 2.0 model cp2k16g4dfra32a": {
+      "url": "/static/img/parts/crucial-pro-32gb-2-x-16gb-ddr4-3200-pc4-25600-cl22-288-pin-pc-ra-bf42f973.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-32gb-ddr4-3200-cas-latency-cl22-desktop-memory-black/p/N82E16820156326",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-326-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bf42f9739d5829365652176f169756f71ebe086a5af6eb818b46a1934770973b",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "crucial pro 32gb (2 x 16gb) ddr5 5600 (pc5 44800) xmp 3.0 & amd expo ready desktop memory model cp2k16g56c46u5": {
+      "url": "/static/img/parts/crucial-pro-32gb-2-x-16gb-ddr5-5600-pc5-44800-xmp-3-0-amd-expo-r-5e1b410c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-32gb-ddr5-5600-cas-latency-cl46-desktop-memory-black/p/N82E16820156328",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-328-17.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5e1b410c13a3d0596d43439454019ee4e0a5361b8fc2e9587cc673a5df774bcc",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "crucial pro 64 gb": {
+      "url": "/static/img/parts/crucial-pro-64-gb-bf42f973.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-64gb-ddr4-3200-cas-latency-cl22-desktop-memory-black/p/N82E16820156327",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-326-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bf42f9739d5829365652176f169756f71ebe086a5af6eb818b46a1934770973b",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "crucial pro 64gb (2 x 32gb) 288-pin pc ram ddr4 3200 (pc4 25600) desktop memory model cp2k32g4dfra32a": {
+      "url": "/static/img/parts/crucial-pro-64gb-2-x-32gb-288-pin-pc-ram-ddr4-3200-pc4-25600-des-bf42f973.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-64gb-ddr4-3200-cas-latency-cl22-desktop-memory-black/p/N82E16820156327",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-326-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bf42f9739d5829365652176f169756f71ebe086a5af6eb818b46a1934770973b",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "crucial pro 64gb (2 x 32gb) ddr5 5600 (pc5 44800) xmp 3.0 & amd expo ready desktop memory model cp2k32g56c46u5": {
+      "url": "/static/img/parts/crucial-pro-64gb-2-x-32gb-ddr5-5600-pc5-44800-xmp-3-0-amd-expo-r-5e1b410c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-64gb-ddr5-5600-cas-latency-cl46-desktop-memory-black/p/N82E16820156380",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-328-17.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5e1b410c13a3d0596d43439454019ee4e0a5361b8fc2e9587cc673a5df774bcc",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "crucial pro overclocking 16 gb": {
+      "url": "/static/img/parts/crucial-pro-overclocking-16-gb-eb8b0b86.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-overclocking-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820156459",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-459-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "eb8b0b8664a3443573468dc714c3391ea6676e6e8c6f36bed51e344cd769513e",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "crucial pro overclocking 16gb ddr5 6000 (pc5 48000) desktop memory model cp16g60c36u5b": {
+      "url": "/static/img/parts/crucial-pro-overclocking-16gb-ddr5-6000-pc5-48000-desktop-memory-eb8b0b86.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/crucial-pro-overclocking-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820156459",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-156-459-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "eb8b0b8664a3443573468dc714c3391ea6676e6e8c6f36bed51e344cd769513e",
+      "added_at": "2026-12-01T11:43:08+00:00"
     },
     "crucial t700 w/heatsink": {
       "url": "/static/img/parts/crucial-t700-w-heatsink-7740a7d1.jpg",
@@ -1790,6 +2210,686 @@
       "height": 960,
       "sha256": "0c267acba5349c2f9d058b9835d1bb60b2015e6071dbb7bf4e03b9b140a497a5",
       "added_at": "2026-12-01T11:21:02+00:00"
+    },
+    "g.skill aegis 16gb (2 x 8gb) 288-pin pc ram ddr4 2666 (pc4 21300) desktop memory model f4-2666c19d-16gis": {
+      "url": "/static/img/parts/g-skill-aegis-16gb-2-x-8gb-288-pin-pc-ram-ddr4-2666-pc4-21300-de-cf24c12f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-aegis-16gb-ddr4-2666-cas-latency-cl19-desktop-memory-black-red/p/N82E16820232718",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-718-Z01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cf24c12f881dcdeee3822f513e7ed8b0b43e7a7e72c48db5cf9a89d0a4276e42",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "g.skill f5-6000j3636f32gx2-fx5 64 gb": {
+      "url": "/static/img/parts/g-skill-f5-6000j3636f32gx2-fx5-64-gb-58ede7e6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-64gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374656",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-656-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "58ede7e67d9b383141c58b4d5fbca916dc08ea9a90aa87caf6d5d7553fe4f92d",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "g.skill flare x5 16 gb": {
+      "url": "/static/img/parts/g-skill-flare-x5-16-gb-8270194a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820374789",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-789-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8270194a54358b3b0c496827308ad02a1481e34f6118e34a2cc4241a4dfdd17e",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "g.skill flare x5 16gb (2 x 8gb) ddr5 6000 (pc5 48000) cl30 288-pin pc ram desktop memory amd expo black model f5-6000j3038f8gh2-fx5": {
+      "url": "/static/img/parts/g-skill-flare-x5-16gb-2-x-8gb-ddr5-6000-pc5-48000-cl30-288-pin-p-a406eb2e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-16gb-2-x-8gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820374781",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-781-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a406eb2ed06c5fca9d4ba5f9d7ed53c8f3115edbb64b8c095a60d25155b0f110",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "g.skill flare x5 16gb 288-pin pc ram ddr5 6000 (pc5 48000) cl36 desktop memory amd expo intel xmp 3.0 black model f5-6000j3636f16gx1-fx5": {
+      "url": "/static/img/parts/g-skill-flare-x5-16gb-288-pin-pc-ram-ddr5-6000-pc5-48000-cl36-de-8270194a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820374789",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-789-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8270194a54358b3b0c496827308ad02a1481e34f6118e34a2cc4241a4dfdd17e",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "g.skill flare x5 32 gb": {
+      "url": "/static/img/parts/g-skill-flare-x5-32-gb-58ede7e6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374419",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-419-08.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "58ede7e67d9b383141c58b4d5fbca916dc08ea9a90aa87caf6d5d7553fe4f92d",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "g.skill flare x5 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory model f5-6000j3852d16gx2-fx5": {
+      "url": "/static/img/parts/g-skill-flare-x5-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-4800-58ede7e6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl38-desktop-memory-black/p/N82E16820374838",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-838-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "58ede7e67d9b383141c58b4d5fbca916dc08ea9a90aa87caf6d5d7553fe4f92d",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "g.skill flare x5 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl30 288-pin desktop memory amd expo black model f5-6000j3038f16gh2-fx5": {
+      "url": "/static/img/parts/g-skill-flare-x5-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl30-288-pin-a406eb2e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820374783",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-783-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a406eb2ed06c5fca9d4ba5f9d7ed53c8f3115edbb64b8c095a60d25155b0f110",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "g.skill flare x5 64 gb": {
+      "url": "/static/img/parts/g-skill-flare-x5-64-gb-7608c1c1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-64gb-ddr5-6000-cas-latency-cl28-desktop-memory-white/p/N82E16820374681",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-681-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7608c1c1ae5fe08b93e1d6c5ab5e2ed8992804c48c313af795140f90dd4519f3",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "g.skill flare x5 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl28 desktop memory amd expo black model f5-6000j2836g32gx2-fx5": {
+      "url": "/static/img/parts/g-skill-flare-x5-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-pc5-4800-a406eb2e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-64gb-ddr5-6000-cas-latency-cl28-desktop-memory-black/p/N82E16820374680",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-680-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a406eb2ed06c5fca9d4ba5f9d7ed53c8f3115edbb64b8c095a60d25155b0f110",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "g.skill flare x5 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl36 desktop memory amd expo intel xmp 3.0 model f5-6000j3636f32gx2-fx5": {
+      "url": "/static/img/parts/g-skill-flare-x5-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-pc5-4800-58ede7e6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-64gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374656",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-656-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "58ede7e67d9b383141c58b4d5fbca916dc08ea9a90aa87caf6d5d7553fe4f92d",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "g.skill flare x5 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory model f5-6000j2836g32gx2-fx5w": {
+      "url": "/static/img/parts/g-skill-flare-x5-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-pc5-4800-7608c1c1.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-64gb-ddr5-6000-cas-latency-cl28-desktop-memory-white/p/N82E16820374681",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-681-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7608c1c1ae5fe08b93e1d6c5ab5e2ed8992804c48c313af795140f90dd4519f3",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill flare x5 series 16gb 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory": {
+      "url": "/static/img/parts/g-skill-flare-x5-series-16gb-288-pin-pc-ram-ddr5-6000-pc5-48000-8270194a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-flare-x5-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820374789",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-789-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8270194a54358b3b0c496827308ad02a1481e34f6118e34a2cc4241a4dfdd17e",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "g.skill ripjaws m5 neo rgb 32 gb": {
+      "url": "/static/img/parts/g-skill-ripjaws-m5-neo-rgb-32-gb-983f2cc5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-m5-neo-rgb-series-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374642",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-642-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "983f2cc5aae1b0611514eb454210331709d9cabfd882ab4437da7bb78c8a0c3f",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "g.skill ripjaws m5 rgb 32 gb": {
+      "url": "/static/img/parts/g-skill-ripjaws-m5-rgb-32-gb-b69e84ef.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-m5-rgb-series-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374640",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-544-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b69e84efe1440c205657033145bbfc359a18a49d3cebd815b02f1194002d024e",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill ripjaws m5 rgb 48 gb": {
+      "url": "/static/img/parts/g-skill-ripjaws-m5-rgb-48-gb-b69e84ef.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-m5-rgb-series-48gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820374584",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-544-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b69e84efe1440c205657033145bbfc359a18a49d3cebd815b02f1194002d024e",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "g.skill ripjaws m5 rgb series 32gb (2 x 16gb) 288-pin pc ram ddr5 5200 (pc5 41600) desktop memory model f5-5200j4040a16gx2-rm5rk": {
+      "url": "/static/img/parts/g-skill-ripjaws-m5-rgb-series-32gb-2-x-16gb-288-pin-pc-ram-ddr5-b69e84ef.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-m5-rgb-series-32gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820374544",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-544-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b69e84efe1440c205657033145bbfc359a18a49d3cebd815b02f1194002d024e",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "g.skill ripjaws m5 rgb series 48gb (2 x 24gb) ddr5 5200 (pc5 41600) cl40 288-pin pc ram desktop memory intel xmp 3.0 black model f5-5200j4040a24gx2-rm5rk": {
+      "url": "/static/img/parts/g-skill-ripjaws-m5-rgb-series-48gb-2-x-24gb-ddr5-5200-pc5-41600-b69e84ef.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-m5-rgb-series-48gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820374584",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-544-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b69e84efe1440c205657033145bbfc359a18a49d3cebd815b02f1194002d024e",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill ripjaws s5 32 gb": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-32-gb-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374430",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "g.skill ripjaws s5 48 gb": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-48-gb-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-48gb-ddr5-6000-cas-latency-cl40-desktop-memory-black/p/N82E16820374475",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "g.skill ripjaws s5 series 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl32 desktop memory intel xmp 3.0 black model f5-6000j3238f16gx2-rs5k": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-series-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-32gb-ddr5-6000-cas-latency-cl32-desktop-memory-black/p/N82E16820374371",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "g.skill ripjaws s5 series 32gb (2 x 16gb) 288-pin pc ram ddr5 6400 (pc5 51200) desktop memory model f5-6400j3239g16gx2-rs5k": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-series-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6400-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-32gb-ddr5-6400-cas-latency-cl32-desktop-memory-black/p/N82E16820374451",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "g.skill ripjaws s5 series 32gb (2 x 16gb) ddr5 5600 cl40 desktop memory intel xmp 3.0 black model f5-5600j4040c16gx2-rs5k": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-series-32gb-2-x-16gb-ddr5-5600-cl40-desktop-m-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-32gb-ddr5-5600-cas-latency-cl40-desktop-memory-black/p/N82E16820374333",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "g.skill ripjaws s5 series 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl36 288-pin pc ram desktop memory amd expo intel xmp 3.0 black model f5-6000j3636f16gx2-rs5k": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-series-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl36-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374430",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "g.skill ripjaws s5 series 48gb (2 x 24gb) ddr5 6000 (pc5 48000) cl40 288-pin pc ram desktop memory intel xmp 3.0 black model f5-6000j4048f24gx2-rs5k": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-series-48gb-2-x-24gb-ddr5-6000-pc5-48000-cl40-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-48gb-ddr5-6000-cas-latency-cl40-desktop-memory-black/p/N82E16820374475",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "g.skill ripjaws s5 series 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl30 desktop memory intel xmp 3.0 black model f5-6000j3040g32gx2-rs5k": {
+      "url": "/static/img/parts/g-skill-ripjaws-s5-series-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-aedbd6e2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-s5-series-64gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820374468",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-451-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "aedbd6e23cebf54cda6a45df633dba1628d48425f7cf41149c8434914ab831a3",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "g.skill ripjaws v 16 gb": {
+      "url": "/static/img/parts/g-skill-ripjaws-v-16-gb-bcea6e9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-v-series-16gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820232882",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-882-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bcea6e9f7d32961478b6b385eef8b063d74602b1d19196494ca13ebfe955cad8",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "g.skill ripjaws v series 16gb (2 x 8gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl16 desktop memory intel xmp 2.0 black model f4-3200c16d-16gvkb": {
+      "url": "/static/img/parts/g-skill-ripjaws-v-series-16gb-2-x-8gb-288-pin-pc-ram-ddr4-3200-p-bcea6e9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-v-series-16gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820231941",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-231-941-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bcea6e9f7d32961478b6b385eef8b063d74602b1d19196494ca13ebfe955cad8",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "g.skill ripjaws v series 16gb (2 x 8gb) 288-pin pc ram ddr4 3600 (pc4 28800) cl18 desktop memory intel xmp 2.0 black model f4-3600c18d-16gvk": {
+      "url": "/static/img/parts/g-skill-ripjaws-v-series-16gb-2-x-8gb-288-pin-pc-ram-ddr4-3600-p-bcea6e9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-v-series-16gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820232882",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-882-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bcea6e9f7d32961478b6b385eef8b063d74602b1d19196494ca13ebfe955cad8",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "g.skill ripjaws v series 32gb (2 x 16gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl16 desktop memory intel xmp 2.0 black model f4-3200c16d-32gvk": {
+      "url": "/static/img/parts/g-skill-ripjaws-v-series-32gb-2-x-16gb-288-pin-pc-ram-ddr4-3200-bcea6e9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-v-series-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820232091",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-091-08.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bcea6e9f7d32961478b6b385eef8b063d74602b1d19196494ca13ebfe955cad8",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "g.skill ripjaws v series 32gb (2 x 16gb) 288-pin pc ram ddr4 3600 (pc4 28800) cl18 desktop memory intel xmp 2.0 black model f4-3600c18d-32gvk": {
+      "url": "/static/img/parts/g-skill-ripjaws-v-series-32gb-2-x-16gb-288-pin-pc-ram-ddr4-3600-bcea6e9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-ripjaws-v-series-32gb-ddr4-3600-cas-latency-cl18-desktop-memory-black/p/N82E16820232928",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-928-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bcea6e9f7d32961478b6b385eef8b063d74602b1d19196494ca13ebfe955cad8",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "g.skill trident z neo 64 gb": {
+      "url": "/static/img/parts/g-skill-trident-z-neo-64-gb-3cf8e10e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z-neo-series-64gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820232952",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-952-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3cf8e10e4bae0675ad74238a781c3784f085ec922e039d28bb46c6bf563ad007",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "g.skill trident z neo series 64gb (2 x 32gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl16 desktop memory intel xmp 2.0 black model f4-3200c16d-64gtzn": {
+      "url": "/static/img/parts/g-skill-trident-z-neo-series-64gb-2-x-32gb-288-pin-pc-ram-ddr4-3-3cf8e10e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z-neo-series-64gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820232952",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-952-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3cf8e10e4bae0675ad74238a781c3784f085ec922e039d28bb46c6bf563ad007",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "g.skill trident z royal series 32gb (2 x 16gb) 288-pin pc ram ddr4 3600 (pc4 28800) desktop memory model f4-3600c19d-32gtrs": {
+      "url": "/static/img/parts/g-skill-trident-z-royal-series-32gb-2-x-16gb-288-pin-pc-ram-ddr4-6ec7322e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z-royal-series-32gb-ddr4-3600-cas-latency-cl19-desktop-memory-silver/p/N82E16820232822",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-822-V10.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6ec7322eed43309b5edad967880e761f7bc54e4ee57269181d2322311b0c25cb",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "g.skill trident z royal series 32gb (2 x 16gb) 288-pin pc ram ddr4 4000 (pc4 32000) desktop memory model f4-4000c18d-32gtrs": {
+      "url": "/static/img/parts/g-skill-trident-z-royal-series-32gb-2-x-16gb-288-pin-pc-ram-ddr4-3ee06e4f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z-royal-series-32gb-ddr4-4000-cas-latency-cl18-desktop-memory-silver/p/N82E16820374104",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-104-V05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3ee06e4fda0bb3f4096cafca132d00ef739d6b0365fbf2f165e9d897f439987b",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "g.skill trident z5 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-32-gb-40aefd4a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-series-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374339",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-339-S01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "40aefd4a488924dedb43d3d577765eb302480612a6cac7e34d2a00b166cbdd51",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill trident z5 neo 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-32-gb-b677d1fb.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820374422",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-422-11.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b677d1fbb0a35fb016c0e4be88ded8bd8665627d3a4eb6747a84f45113f5f4f2",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill trident z5 neo 48 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-48-gb-24f8e996.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-48gb-ddr5-8000-cas-latency-cl40-desktop-memory-white/p/N82E16820374667",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-667-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "24f8e99672732c826fcd21c8feab555805329f8a66ef58bc7f4ec3dd9d15e118",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "g.skill trident z5 neo 64 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-64-gb-8a1282a4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0BD-01TA-000C9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AYE8S2311060HD2WRF5.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a1282a4eff02c54dbc09f1c1523cc3235b657bc17eb4aac3ceddea11afeee2e",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill trident z5 neo rgb 256 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-rgb-256-gb-a6faeb54.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-rgb-series-256gb-4-x-64gb-ddr5-6000-pc5-48000-cas-latency-cl34-desktop-memory-black/p/N82E16820374765",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-765-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a6faeb546a43b79910081915b7eebda93c847d1494c3320342611f12e9a94aac",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "g.skill trident z5 neo rgb 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-rgb-32-gb-76dc5a46.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-rgb-series-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820374427",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-427-13.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "76dc5a46b167ffb23b099ffb84c5fdc8d1d143404b6aea41f2a6775de943fadd",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "g.skill trident z5 neo rgb series 32gb (2 x 16gb) ddr5 6400 (pc5 51200) cl30 288-pin pc ram desktop memory amd expo model f5-6400j3039g16gx2-tz5nr": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-rgb-series-32gb-2-x-16gb-ddr5-6400-pc5-51-4aff6241.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-rgb-series-32gb-ddr5-6400-cas-latency-cl30-desktop-memory-black/p/N82E16820374620",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-620-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4aff624147daf81d71a491be655757c501ff2145bd7a3bd9ed474614bf136f34",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "g.skill trident z5 neo rgb series amd expo 16gb 288-pin pc ram ddr5 6000 (pc5 48000) cl30 desktop memory model f5-6000j3038f16gh1-tz5nr": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-rgb-series-amd-expo-16gb-288-pin-pc-ram-d-a61291d5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-rgb-series-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820374801",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-801-04.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a61291d592db1acd284a268297c9b4a20b64dc73c2a814dc7909e2b968c50c66",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "g.skill trident z5 neo series 128gb (2 x 64gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl36 desktop memory amd expo intel xmp 3.0 black model f5-6000j3644d64gx2-tz5nr": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-series-128gb-2-x-64gb-288-pin-pc-ram-ddr5-76dc5a46.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-128gb-2-x-64gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-black/p/N82E16820374768",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-768-03.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "76dc5a46b167ffb23b099ffb84c5fdc8d1d143404b6aea41f2a6775de943fadd",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "g.skill trident z5 neo series 48gb (2 x 24gb) 288-pin pc ram ddr5 8000 (pc5 64000) cl40 desktop memory amd expo intel xmp 3.0 black model f5-8000j4048g24gx2-tz5n": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-series-48gb-2-x-24gb-288-pin-pc-ram-ddr5-24f8e996.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-48gb-ddr5-8000-cas-latency-cl40-desktop-memory-white/p/N82E16820374667",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-667-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "24f8e99672732c826fcd21c8feab555805329f8a66ef58bc7f4ec3dd9d15e118",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "g.skill trident z5 neo series 48gb (2 x 24gb) ddr5 6400 (pc5 51200) cl32 288-pin pc ram desktop memory amd expo model f5-6400j3239f24gx2-tz5nr": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-series-48gb-2-x-24gb-ddr5-6400-pc5-51200-4aff6241.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-48gb-ddr5-6400-cas-latency-cl32-desktop-memory-black/p/N82E16820374521",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-521-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4aff624147daf81d71a491be655757c501ff2145bd7a3bd9ed474614bf136f34",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill trident z5 neo series 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl26 desktop memory amd expo black model f5-6000j2636h32gx2-tz5nr": {
+      "url": "/static/img/parts/g-skill-trident-z5-neo-series-64gb-2-x-32gb-288-pin-pc-ram-ddr5-4aff6241.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-64gb-ddr5-6000-cas-latency-cl26-desktop-memory-black/p/N82E16820374701",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-701-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4aff624147daf81d71a491be655757c501ff2145bd7a3bd9ed474614bf136f34",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "g.skill trident z5 neox rgb 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-neox-rgb-32-gb-7b9f0534.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-gray/p/N82E16820374810",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-810-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7b9f053494a5f363e1a3142b64cfff188be39c735a95a305eb18d6f0c264f64e",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill trident z5 neox rgb series 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl26 288-pin pc ram desktop memory amd expo ull / amd expo black model f5-6000a2636h16gx2-tz5nxrk": {
+      "url": "/static/img/parts/g-skill-trident-z5-neox-rgb-series-32gb-2-x-16gb-ddr5-6000-pc5-4-7b9f0534.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neox-rgb-series-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl26-desktop-memory-gray/p/N82E16820374813",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-813-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7b9f053494a5f363e1a3142b64cfff188be39c735a95a305eb18d6f0c264f64e",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "g.skill trident z5 rgb 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-32-gb-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-32gb-ddr5-6000-cas-latency-cl36-desktop-memory-black/p/N82E16820374351",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-351-10.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "g.skill trident z5 rgb 64 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-64-gb-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-64gb-ddr5-6400-cas-latency-cl32-desktop-memory-black/p/N82E16820374432",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-432-07.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill trident z5 rgb series 128gb (2 x 64gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl34 desktop memory intel xmp 3.0 black model f5-6000j3444f64gx2-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-128gb-2-x-64gb-288-pin-pc-ram-ddr5-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-128gb-2-x-64gb-ddr5-6000-pc5-48000-cas-latency-cl34-desktop-memory-black/p/N82E16820374763",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-351-10.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill trident z5 rgb series 32gb (2 x 16gb) ddr5 7200 (pc5 57600) cl34 288-pin pc ram desktop memory intel xmp 3.0 black model f5-7200j3445g16gx2-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-32gb-2-x-16gb-ddr5-7200-pc5-57600-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-32gb-ddr5-7200-cas-latency-cl34-desktop-memory-black/p/N82E16820374436",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-436-07.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill trident z5 rgb series 32gb (2 x 16gb) ddr5-8000 (pc5-64000) cl38 288-pin pc ram desktop memory intel xmp 3.0 model f5-8000j3848h16gx2-tz5rs": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-32gb-2-x-16gb-ddr5-8000-pc5-64000-e794ec78.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-32gb-ddr5-8000-cas-latency-cl38-desktop-memory-silver/p/N82E16820374448",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-448-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e794ec78ffbe0bdcf5b5dd01e4957056c5c8ee30f90375e4e29f23e17f7e65df",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "g.skill trident z5 rgb series 48gb (2 x 24gb) 288-pin pc ram ddr5 7200 (pc5 57600) desktop memory model f5-7200j3646f24gx2-tz5rs": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-48gb-2-x-24gb-288-pin-pc-ram-ddr5-e794ec78.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-48gb-ddr5-7200-cas-latency-cl36-desktop-memory-silver/p/N82E16820374459",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-459-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "e794ec78ffbe0bdcf5b5dd01e4957056c5c8ee30f90375e4e29f23e17f7e65df",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "g.skill trident z5 rgb series 48gb (2 x 24gb) 288-pin pc ram ddr5 8000 (pc5 64000) desktop memory model f5-8000j3848f24gx2-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-48gb-2-x-24gb-288-pin-pc-ram-ddr5-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-48gb-ddr5-8000-cas-latency-cl38-desktop-memory-black/p/N82E16820374714",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-351-10.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "g.skill trident z5 rgb series 64gb (2 x 32gb) ddr5 6400 (pc5 51200) cl32 288-pin pc ram desktop memory intel xmp 3.0 black model f5-6400j3239g32gx2-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-64gb-2-x-32gb-ddr5-6400-pc5-51200-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-64gb-ddr5-6400-cas-latency-cl32-desktop-memory-black/p/N82E16820374432",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-432-07.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "g.skill trident z5 rgb series 64gb 288-pin pc ram ddr5 6000 (pc5 48000) cl34 desktop memory intel xmp 3.0 model f5-6000j3444f64gx1-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-64gb-288-pin-pc-ram-ddr5-6000-pc5-d2ef03d9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-64gb-ddr5-6000-pc5-48000-cas-latency-cl34-desktop-memory-black/p/N82E16820374786",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-786-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d2ef03d90b781a2a32a9a8d43995ef63c46f296c49619620cd7acc3ba9bdf14c",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill trident z5 rgb series 96gb (2 x 48gb) 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory model f5-6000j3036f48gx2-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-rgb-series-96gb-2-x-48gb-288-pin-pc-ram-ddr5-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-rgb-series-96gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820374726",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-460-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "g.skill trident z5 royal 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-royal-32-gb-9fe81637.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-royal-series-32gb-ddr5-6400-cas-latency-cl30-desktop-memory-gold/p/N82E16820374629",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-629-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9fe81637d96119ea5d045d5d8395aa46b41ac669e61e72203a3e5a882ae23b43",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "g.skill trident z5 royal neo 32 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-royal-neo-32-gb-9fe81637.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-royal-series-32gb-ddr5-6000-cas-latency-cl28-desktop-memory-gold/p/N82E16820374615",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-615-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9fe81637d96119ea5d045d5d8395aa46b41ac669e61e72203a3e5a882ae23b43",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "g.skill trident z5 royal neo 64 gb": {
+      "url": "/static/img/parts/g-skill-trident-z5-royal-neo-64-gb-9fe81637.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-royal-series-64gb-ddr5-6000-cas-latency-cl26-desktop-memory-gold/p/N82E16820374708",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-708-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9fe81637d96119ea5d045d5d8395aa46b41ac669e61e72203a3e5a882ae23b43",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "g.skill trident z5 royal neo series 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl28 288-pin pc ram desktop memory amd expo silver model f5-6000j2836g16gx2-tr5ns": {
+      "url": "/static/img/parts/g-skill-trident-z5-royal-neo-series-32gb-2-x-16gb-ddr5-6000-pc5-58b80bb3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-royal-series-32gb-ddr5-6000-cas-latency-cl28-desktop-memory-silver/p/N82E16820374614",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-614-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "58b80bb38855862f4c4b2781f05bfd1cbfd18d7176da03b5b50cb771bce0eca6",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill trident z5 series 128gb (2 x 64gb) ddr5 6400 (pc5 51200) cl36 288-pin pc ram desktop memory intel xmp 3.0 black model f5-6400j3644f64gx2-tz5rk": {
+      "url": "/static/img/parts/g-skill-trident-z5-series-128gb-2-x-64gb-ddr5-6400-pc5-51200-cl3-9188e46b.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-neo-series-128gb-2-x-64gb-ddr5-6400-pc5-51200-cas-latency-cl36-desktop-memory-black/p/N82E16820374770",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-351-10.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9188e46b63a4bcb77a97d74478550c11125862edbc4e3a18bc93dd1b8bd75d62",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "g.skill trident z5 series 32gb (2 x 16gb) 288-pin pc ram ddr5 5600 desktop memory model f5-5600j3636c16gx2-tz5s": {
+      "url": "/static/img/parts/g-skill-trident-z5-series-32gb-2-x-16gb-288-pin-pc-ram-ddr5-5600-9be4ebc6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-series-32gb-ddr5-5600-cas-latency-cl36-desktop-memory-silver/p/N82E16820374336",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-336-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9be4ebc69f4d23f9171f1d506f09e67d55c879fdc949bdcdc7de17af21b17bd2",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "g.skill trident z5 series 32gb (2 x 16gb) ddr5 6400 cl32 desktop memory intel xmp 3.0 black model f5-6400j3239g16gx2-tz5k": {
+      "url": "/static/img/parts/g-skill-trident-z5-series-32gb-2-x-16gb-ddr5-6400-cl32-desktop-m-884e0b84.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-series-32gb-ddr5-6400-cas-latency-cl32-desktop-memory-black/p/N82E16820374357",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-357-V02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "884e0b84399f81dbcfb33b9352f99fbf03fb2928df55d0fbbae241e6f0ea7715",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "g.skill tridentz rgb series 16gb (2 x 8gb) 288-pin pc ram ddr4 4266 (pc4 34100) desktop memory model f4-4266c19d-16gtzr": {
+      "url": "/static/img/parts/g-skill-tridentz-rgb-series-16gb-2-x-8gb-288-pin-pc-ram-ddr4-426-2b893e42.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-tridentz-rgb-series-16gb-ddr4-4266-cas-latency-cl19-desktop-memory-black/p/N82E16820232497",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-232-497-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2b893e42338356c918d72ec35b4d41f903af7b2b5954c5fa4a88ef9ce5433fa7",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "g.skill z5 royal neox 32 gb": {
+      "url": "/static/img/parts/g-skill-z5-royal-neox-32-gb-c972bf9f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/g-skill-trident-z5-royal-neox-series-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl26-desktop-memory-silver/p/N82E16820374834",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-374-834-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c972bf9f976b4b52ea0424846db936298495b5f69e891d086d593dbcdc523e5a",
+      "added_at": "2026-12-01T11:43:02+00:00"
     },
     "geforce gtx 1050": {
       "url": "/static/img/parts/geforce-gtx-1050-400a8235.jpg",
@@ -2251,6 +3351,26 @@
       "sha256": "9ea2c468e9f9aaf19ac9b68a1c5bc8f4a8fd472dc7c1ccbc4bab151cca9089d4",
       "added_at": "2026-12-01T10:50:43+00:00"
     },
+    "geil orion 32gb (2 x 16gb) ddr4 3200 (pc4 25600) cl18 desktop memory intel xmp 2.0 model gaog432gb3200c18adc": {
+      "url": "/static/img/parts/geil-orion-32gb-2-x-16gb-ddr4-3200-pc4-25600-cl18-desktop-memory-b4e5c8d9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/geil-orion-32gb-2-x-16gb-ddr4-3200-pc4-25600-cas-latency-cl18-desktop-memory-titanium-gray/p/N82E16820991076",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-991-076-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b4e5c8d93e14b169e25ce2ebb3a4002b390866c5c111b3592cacbcdcfefd15a6",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "geil orion rgb 16gb (2 x 8gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl18 desktop memory intel xmp 2.0 titanium gray model gaosg416gb3200c18adc": {
+      "url": "/static/img/parts/geil-orion-rgb-16gb-2-x-8gb-288-pin-pc-ram-ddr4-3200-pc4-25600-c-ad03f41d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/geil-orion-rgb-16gb-2-x-8gb-ddr4-3200-pc4-25600-cas-latency-cl18-desktop-memory-titanium-gray/p/N82E16820991078",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-991-078-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ad03f41df79d333fb817091e8a504570e84eb85aae3417f6a5893a8acd3fbcfa",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
     "gigabyte aorus elite ice psu - 1000w 80 plus platinum certified - pcie5.1 ready - atx3.1 - fully modular power supply (gp-ae1000pm pg5 ice)": {
       "url": "/static/img/parts/gigabyte-aorus-elite-ice-psu-1000w-80-plus-platinum-certified-pc-30b14635.jpg",
       "source": "Newegg",
@@ -2465,6 +3585,16 @@
       "height": 960,
       "sha256": "610871602a11efac43464da5c90ad7cb005ffbb80dbb98c53d043b7f2ac3c39b",
       "added_at": "2026-12-01T11:28:26+00:00"
+    },
+    "hynix 16gb (2x8gb) ddr4-2133 pc4-17000 288-pin hma41gu6afr8n-tf desktop memory": {
+      "url": "/static/img/parts/hynix-16gb-2x8gb-ddr4-2133-pc4-17000-288-pin-hma41gu6afr8n-tf-de-cafe1f91.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/sk-hynix-desktop-memory-16gb-ddr4-2133-cas-latency-cl15/p/0RN-00BX-000D8",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AV80S210322YTkJ2.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cafe1f911ded7d1d57e37ba13c453788f4618cf0c5cb240d3ef1e82178c6751d",
+      "added_at": "2026-12-01T11:43:13+00:00"
     },
     "intel 240gb solid state drive (ssdsc2kb240g8) 2.5-inch, sata 3.0, internal": {
       "url": "/static/img/parts/intel-240gb-solid-state-drive-ssdsc2kb240g8-2-5-inch-sata-3-0-in-c58eeb9a.jpg",
@@ -4676,6 +5806,26 @@
       "sha256": "b70f1e9219d2aa9d2140ed5477b83426ae3b6cc7b8fc23f4effbe9e533f3b0b3",
       "added_at": "2026-12-01T11:28:15+00:00"
     },
+    "kingston 128gb (8 x 16gb) ddr5 6000mt/s cl32 fury renegade pro rdimm black expo - for motherboard - 128 gb (8 x 16gb) - ddr5-6000/pc5-48000 ddr5 sdram - 6000 mhz single-rank memory - cl32 - 1.35 v - e": {
+      "url": "/static/img/parts/kingston-128gb-8-x-16gb-ddr5-6000mt-s-cl32-fury-renegade-pro-rdi-d0d8d259.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-128gb/p/0RN-001J-01509",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2404020CABOQ6E.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d0d8d25937b3a427013732a3fae72730926d1cf3420628b64e6bb8f85e45545a",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "kingston 16gb ddr5 5600 (pc5 44800) memory (desktop memory) model kvr56u46bs8-16": {
+      "url": "/static/img/parts/kingston-16gb-ddr5-5600-pc5-44800-memory-desktop-memory-model-kv-42d06b35.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-16gb-ddr5-5600-cas-latency-cl46-memory/p/0RN-001J-014M7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BDFPD230522128EGJ15.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "42d06b353babd703dc1574f82a223c090317d72a8d28915655efe3784614985d",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
     "kingston 2.5\" 256gb skc400s37/256g": {
       "url": "/static/img/parts/kingston-2-5-256gb-skc400s37-256g-89980712.jpg",
       "source": "Newegg",
@@ -4696,6 +5846,16 @@
       "sha256": "4ee1ba4dfc10c088df197356a88cf58af937501b97ce04b526095ce3a8c03192",
       "added_at": "2026-12-01T11:28:11+00:00"
     },
+    "kingston 4gb 288-pin ddr4 sdram ddr4 2400 (pc4 19200) desktop memory model kvr24n17s6/4": {
+      "url": "/static/img/parts/kingston-4gb-288-pin-ddr4-sdram-ddr4-2400-pc4-19200-desktop-memo-8a8ab95f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-4gb-ddr4-2400-cas-latency-cl17-memory/p/0RN-00DR-000H2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFFH_131859692623523686Uac5u6FWtC.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8a8ab95fe5348c5187d69a4e3ff3e24284ba1ac7cc2c4dbe6eea659a686ba2f8",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
     "kingston 60gb mini-sata (msata) internal solid state drive (ssd) sms200s3/60g": {
       "url": "/static/img/parts/kingston-60gb-mini-sata-msata-internal-solid-state-drive-ssd-sms-a6f0d1d8.jpg",
       "source": "Newegg",
@@ -4705,6 +5865,296 @@
       "height": 960,
       "sha256": "a6f0d1d82e5ae7a518e7d083942e849300d24486ccd030a121e97618ef8133cd",
       "added_at": "2026-12-01T11:28:15+00:00"
+    },
+    "kingston fury beast 128gb (4 x 32gb) ddr5 5200 (pc5 41600) cl40 288-pin desktop memory intel xmp 3.0 black model kf552c40bbk4-128": {
+      "url": "/static/img/parts/kingston-fury-beast-128gb-4-x-32gb-ddr5-5200-pc5-41600-cl40-288-59bf2da4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-128gb-ddr5-5200-cas-latency-cl40-memory-black/p/0RM-001W-006P3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/0RM-001W-006P3-04.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "59bf2da4922ecd31b86b654dcb5c5017a5f8f1b990ca17aa075214d3e07f5c48",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "kingston fury beast 16 gb": {
+      "url": "/static/img/parts/kingston-fury-beast-16-gb-b4b3a315.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-ddr4-3200-cas-latency-cl16-memory-black/p/N82E16820242832",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-832-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b4b3a315b825804d747a59cacdf4b54b515baf44f75b7dd7de613905e52a52ea",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "kingston fury beast 16gb (2 x 8gb) 288-pin pc ram ddr5 6000 (pc5 48000) memory (desktop memory) model kf560c30bbeak2-16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-2-x-8gb-288-pin-pc-ram-ddr5-6000-pc5-48-dfb8458c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-2-x-8gb-ddr5-6000-pc5-48000-cas-latency-cl30-memory-desktop-memory-black/p/N82E16820970007",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-970-007-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "dfb8458ce596bf0b67d35a05ead7d8725bc2c3e8f0ef5d1160cbd20a486b2d34",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "kingston fury beast 16gb (2 x 8gb) ddr4 3200 (pc4 25600) cl16 288-pin desktop memory intel xmp 2.0 black model kf432c16bbk2/16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-2-x-8gb-ddr4-3200-pc4-25600-cl16-288-pi-b4b3a315.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-ddr4-3200-cas-latency-cl16-memory-black/p/N82E16820242832",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-832-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b4b3a315b825804d747a59cacdf4b54b515baf44f75b7dd7de613905e52a52ea",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "kingston fury beast 16gb (2 x 8gb) ddr5 5600 (pc5 44800) cl40 288-pin pc ram desktop memory amd expo intel xmp 3.0 black model kf556c40bbak2-16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-2-x-8gb-ddr5-5600-pc5-44800-cl40-288-pi-dfb8458c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-ddr5-5600-cas-latency-cl40-memory-black/p/0RM-001W-00679",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFYUD2309010V5L3973.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "dfb8458ce596bf0b67d35a05ead7d8725bc2c3e8f0ef5d1160cbd20a486b2d34",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "kingston fury beast 16gb (2 x 8gb) ddr5 6000 (pc5 48000) cl30 288-pin desktop memory intel xmp 3.0 and amd expo black model kf560c30bbek2-16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-2-x-8gb-ddr5-6000-pc5-48000-cl30-288-pi-4ebb9ef4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-2-x-8gb-ddr5-6000-pc5-48000-cas-latency-cl30-memory-desktop-memory-black/p/N82E16820970006",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-970-006-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4ebb9ef47cd89890ce960a24bd94adbaa527dd47b6e768a088132124d9cc6361",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "kingston fury beast 16gb (2 x 8gb) ddr5 6000 (pc5 48000) cl36 288-pin desktop memory intel xmp 3.0 and amd expo black model kf560c36bbek2-16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-2-x-8gb-ddr5-6000-pc5-48000-cl36-288-pi-594f8cee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-ddr5-6000-cas-latency-cl36-memory-black/p/0RN-001J-014J1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/0RN-001J-014J1-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "594f8ceea15e447a3f4fc4ca739c528f4fa0ca245c37aaab25ec69881ac154d5",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "kingston fury beast 16gb 288-pin pc ram ddr5 5200 (pc5 41600) desktop memory model kf552c40bb-16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-288-pin-pc-ram-ddr5-5200-pc5-41600-desk-367ac7ec.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820242647",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BDFPD23052211H1NCF2.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "367ac7ec0955d31cb896cc9fe639cfefa12af7966e1cbfc9cb587ac1ac67d46d",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "kingston fury beast 16gb ddr4 3200 mhz 288pin dimm memory module kf432c16bb1/16": {
+      "url": "/static/img/parts/kingston-fury-beast-16gb-ddr4-3200-mhz-288pin-dimm-memory-module-7aa1f204.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-16gb-ddr4-3200-cas-latency-cl16-memory-black/p/0RN-001J-00ZR7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4YUD210826115T5J.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "7aa1f2044196a2c4645d8a2ba67e1bbce88f03cc62aff9d09fd8f4b04539d5b6",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "kingston fury beast 32 gb": {
+      "url": "/static/img/parts/kingston-fury-beast-32-gb-594f8cee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-6000-cas-latency-cl30-memory-black/p/N82E16820242860",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-860-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "594f8ceea15e447a3f4fc4ca739c528f4fa0ca245c37aaab25ec69881ac154d5",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) 288-pin pc ram ddr5 6400 (pc5 51200) memory (desktop memory) model kf564c32bbek2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6400-pc5-5-594f8cee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-6400-cas-latency-cl32-memory-black/p/N82E16820242868",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-868-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "594f8ceea15e447a3f4fc4ca739c528f4fa0ca245c37aaab25ec69881ac154d5",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr4 3200 pc4 25600 cl16 rgb 288-pin desktop memory intel xmp 2.0 midnight black kf432c16bb12ak2/32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr4-3200-pc4-25600-cl16-rgb-2-15011e1d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-midnight-black/p/N82E16820242800",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-794-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "15011e1d627a307eb854c895598e4968f88164a070ab2ab0f4bc33c36dd55724",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr5 5600 (pc5 44800) cl36 desktop memory amd expo intel xmp 3.0 black model kf556c36bbek2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr5-5600-pc5-44800-cl36-deskt-4ebb9ef4.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-5600-cas-latency-cl36-memory-black/p/N82E16820242741",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-741-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4ebb9ef47cd89890ce960a24bd94adbaa527dd47b6e768a088132124d9cc6361",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr5 5600 (pc5 44800) memory (desktop memory) model kf556c36bwek2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr5-5600-pc5-44800-memory-des-12ea8dc3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-5600-cas-latency-cl36-memory-white/p/0RM-001W-006T5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/0RM-001W-006Y2-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "12ea8dc3912a398336b4cb05934b9581d4901dc1fc772a596dca41ba29f0929d",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl30 288-pin desktop memory intel xmp 3.0 and amd expo black model kf560c30bbeak2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl30-288-p-152b11a8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-6000-cas-latency-cl30-memory-black/p/N82E16820242861",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-737-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "152b11a87ce63679568b5b106443f9ddff396a3259b5c13cd77b23e01fca45da",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl36 memory amd expo (desktop memory) black model kf560c36bbe2k2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl36-memor-a244af73.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-6000-cas-latency-cl36-memory-black/p/0RN-001J-01574",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/0RN-001J-01574-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a244af732e4f4d3b4ffe895a21b7721a1b137b6376b4e5792b03fdd3bef1944b",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr5 6000 (pc5 48000) memory (desktop memory) model kf560c36bwe2k2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr5-6000-pc5-48000-memory-des-290026b3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-6000-cas-latency-cl36-memory-white/p/0RN-001J-01573",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A0ZXD2409040WW1VK47.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "290026b3c040e6574825013e20fcb7e80a6673a564ddc4a61b843f3b616fea72",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "kingston fury beast 32gb (2 x 16gb) ddr5 6400 (pc5 51200) cl32 288-pin desktop memory intel xmp 3.0 amd expo black model kf564c32bbeak2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-2-x-16gb-ddr5-6400-pc5-51200-cl32-288-p-152b11a8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-6400-cas-latency-cl32-memory-black/p/N82E16820242869",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-737-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "152b11a87ce63679568b5b106443f9ddff396a3259b5c13cd77b23e01fca45da",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "kingston fury beast 32gb ddr5 5600mhz cl40 288pin dimm memory module intel xmp 3.0 black kf556c40bb32": {
+      "url": "/static/img/parts/kingston-fury-beast-32gb-ddr5-5600mhz-cl40-288pin-dimm-memory-mo-367ac7ec.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-32gb-ddr5-5600-cas-latency-cl40-memory-black/p/0RN-001J-013N1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BDFPD23052211H1NCF2.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "367ac7ec0955d31cb896cc9fe639cfefa12af7966e1cbfc9cb587ac1ac67d46d",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "kingston fury beast 64 gb": {
+      "url": "/static/img/parts/kingston-fury-beast-64-gb-12ea8dc3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-ddr5-6000-cas-latency-cl36-memory-white/p/0RM-001W-006Y2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/0RM-001W-006Y2-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "12ea8dc3912a398336b4cb05934b9581d4901dc1fc772a596dca41ba29f0929d",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "kingston fury beast 64gb (2 x 32gb) 288-pin pc ram ddr5 5200 (pc5 41600) memory (desktop memory) model kf552c40bbak2-64": {
+      "url": "/static/img/parts/kingston-fury-beast-64gb-2-x-32gb-288-pin-pc-ram-ddr5-5200-pc5-4-2cb09025.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-ddr5-5200-cas-latency-cl40-memory-black/p/0RM-001W-00669",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A6ZPD250712066LCY19.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2cb09025fd4c5b839a4605e38abda74de8c21b5adcf4aa40393723c4c6d95e5d",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "kingston fury beast 64gb (2 x 32gb) 288-pin pc ram ddr5 5600 (pc5 44800) desktop memory model kf556c40bbak2-64": {
+      "url": "/static/img/parts/kingston-fury-beast-64gb-2-x-32gb-288-pin-pc-ram-ddr5-5600-pc5-4-c737b3bf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-ddr5-5600-cas-latency-cl36-desktop-memory-black/p/N82E16820242769",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AFYUD2307170T3Z96CC.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c737b3bfaf168198382a397d93b38dbf36b2b77bc5b9299c1eeeccff9cd0bfce",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "kingston fury beast 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) memory (desktop memory) model kf560c36bwek2-64": {
+      "url": "/static/img/parts/kingston-fury-beast-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-pc5-4-12ea8dc3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-ddr5-6000-cas-latency-cl36-memory-white/p/0RM-001W-006Y2",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/0RM-001W-006Y2-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "12ea8dc3912a398336b4cb05934b9581d4901dc1fc772a596dca41ba29f0929d",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "kingston fury beast 64gb (2 x 32gb) ddr4 3600 (pc4 28800) cl18 desktop memory intel xmp 2.0 black kf436c18bbk2/64": {
+      "url": "/static/img/parts/kingston-fury-beast-64gb-2-x-32gb-ddr4-3600-pc4-28800-cl18-deskt-a9f069da.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-ddr4-3600-cas-latency-cl18-memory-black/p/0RN-001J-01081",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4YUD2109168MQXJ.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a9f069dab3bfe3761c981ec727774b96e85ce6b6d69db9c6d45064c4d8114c50",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "kingston fury beast 64gb (2 x 32gb) ddr5 6000 (pc5 48000) cl36 288-pin desktop memory intel xmp 3.0 amd expo black model kf560c36bbe2ak2-64": {
+      "url": "/static/img/parts/kingston-fury-beast-64gb-2-x-32gb-ddr5-6000-pc5-48000-cl36-288-p-152b11a8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-2-x-32gb-ddr5-6000-pc5-48000-cas-latency-cl36-memory-desktop-memory-black/p/N82E16820242976",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-737-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "152b11a87ce63679568b5b106443f9ddff396a3259b5c13cd77b23e01fca45da",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "kingston fury beast rgb 32gb (2 x 16gb) ddr5 5600 (pc5 44800) cl40 288-pin desktop memory intel xmp 3.0 black model kf556c40bbak2-32": {
+      "url": "/static/img/parts/kingston-fury-beast-rgb-32gb-2-x-16gb-ddr5-5600-pc5-44800-cl40-2-152b11a8.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-32gb-ddr5-5600-cas-latency-cl40-memory-black/p/0RM-001W-00680",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-737-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "152b11a87ce63679568b5b106443f9ddff396a3259b5c13cd77b23e01fca45da",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "kingston fury beast rgb 64 gb": {
+      "url": "/static/img/parts/kingston-fury-beast-rgb-64-gb-f6d2641c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-beast-64gb-ddr4-3600-cas-latency-cl18-memory-black/p/0RN-001J-014S3",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A12KS23120206UY1C02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f6d2641c79f8c4d984f45c9bcc3babe1f32d48b570722e146d5b610a4ad9fe0d",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "kingston fury renegade 96 gb": {
+      "url": "/static/img/parts/kingston-fury-renegade-96-gb-54063b4e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-renegade-96gb-ddr5-6000-cas-latency-cl32-memory-silver-black/p/N82E16820242825",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4YUD23052206SYWO60.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "54063b4ebb9f3c4bec58217fa949afaaad109e30111acbae5f5c9b25eac2e8df",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "kingston fury renegade 96gb (2 x 48gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl32 memory (desktop memory) intel xmp 3.0 model kf560c32rsak2-96": {
+      "url": "/static/img/parts/kingston-fury-renegade-96gb-2-x-48gb-288-pin-pc-ram-ddr5-6000-pc-54063b4e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-renegade-96gb-ddr5-6000-cas-latency-cl32-memory-silver-black/p/N82E16820242825",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4YUD23052206SYWO60.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "54063b4ebb9f3c4bec58217fa949afaaad109e30111acbae5f5c9b25eac2e8df",
+      "added_at": "2026-12-01T11:43:07+00:00"
     },
     "kingston fury renegade g5": {
       "url": "/static/img/parts/kingston-fury-renegade-g5-e4dc3fce.jpg",
@@ -4725,6 +6175,16 @@
       "height": 960,
       "sha256": "e4dc3fce8c425bd43cbfade610041f1636b6c44346c607aa6195cb3553601ca4",
       "added_at": "2026-12-01T11:28:11+00:00"
+    },
+    "kingston fury renegade rgb 32 gb": {
+      "url": "/static/img/parts/kingston-fury-renegade-rgb-32-gb-54063b4e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-fury-renegade-32gb-ddr5-6400-cas-latency-cl32-memory-silver-black/p/N82E16820242722",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A4YUD23052206SYWO60.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "54063b4ebb9f3c4bec58217fa949afaaad109e30111acbae5f5c9b25eac2e8df",
+      "added_at": "2026-12-01T11:43:01+00:00"
     },
     "kingston kc3000 m.2 2280 2tb pci-express 4.0 x4 nvme 3d tlc internal solid state drive (ssd) skc3000d/2048g": {
       "url": "/static/img/parts/kingston-kc3000-m-2-2280-2tb-pci-express-4-0-x4-nvme-3d-tlc-inte-067ae86f.jpg",
@@ -4835,6 +6295,76 @@
       "height": 960,
       "sha256": "62276786c98bcc8b832b83c1c3bee9932a5ee18307a20a7fadef51b603884e52",
       "added_at": "2026-12-01T11:28:13+00:00"
+    },
+    "kingston valueram 32 gb": {
+      "url": "/static/img/parts/kingston-valueram-32-gb-58f925f5.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0RN-001J-015M1",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/A24GD2602030ECNMTA4.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "58f925f50d09b372907ae7d5c0f98f2eb56f114a1381cb564ee81d8dd40a2614",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "kingston valueram 8gb (1 x 8gb) ddr4 2666mhz dram (desktop memory) cl19 1.2v dimm (288-pin) kvr26n19s8/8": {
+      "url": "/static/img/parts/kingston-valueram-8gb-1-x-8gb-ddr4-2666mhz-dram-desktop-memory-c-29926146.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/kingston-technology-corp-valueram-8gb-ddr4-2666-cas-latency-cl19-desktop-memory/p/N82E16820242427",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-242-427-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "29926146a63e8f897ad356fa32df8b7cf331e91b414759cba269aef3409b1d0b",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "klevv bolt v 32 gb": {
+      "url": "/static/img/parts/klevv-bolt-v-32-gb-d71fa706.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/klevv-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820101095",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-101-095-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d71fa70670a218ea03868d516f480b88bb03a10fe3cfd03c8b786ecbb57bd2fa",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "klevv bolt v 32gb (2 x 16gb) ddr5 6400 (pc5 51200) cl30 desktop memory amd expo intel xmp 3.0 gray model kd5agua80-64b300h": {
+      "url": "/static/img/parts/klevv-bolt-v-32gb-2-x-16gb-ddr5-6400-pc5-51200-cl30-desktop-memo-d71fa706.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/klevv-32gb-2-x-16gb-ddr5-6400-pc5-51200-cas-latency-cl30-desktop-memory-gray/p/N82E16820101114",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-101-114-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d71fa70670a218ea03868d516f480b88bb03a10fe3cfd03c8b786ecbb57bd2fa",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "klevv bolt v 64 gb": {
+      "url": "/static/img/parts/klevv-bolt-v-64-gb-d71fa706.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/klevv-64gb-2-x-32gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820101097",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-101-097-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d71fa70670a218ea03868d516f480b88bb03a10fe3cfd03c8b786ecbb57bd2fa",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "klevv fit v 32 gb": {
+      "url": "/static/img/parts/klevv-fit-v-32-gb-95e220b7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/klevv-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820101113",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-101-113-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "95e220b7e8be61b9fec77b4667a9185e50113aed7a8aed97d2d774e0db9d8101",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "klevv fit v 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl30 desktop memory intel xmp 3.0 and amd expo black model kd5agu880-60a300l": {
+      "url": "/static/img/parts/klevv-fit-v-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl30-desktop-memor-95e220b7.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/klevv-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-black/p/N82E16820101113",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-101-113-01.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "95e220b7e8be61b9fec77b4667a9185e50113aed7a8aed97d2d774e0db9d8101",
+      "added_at": "2026-12-01T11:43:03+00:00"
     },
     "lexar nq700 2tb m.2 nvme ssd pcie gen4 up to 4500mb/s read 3000mb/s write internal solid state drive": {
       "url": "/static/img/parts/lexar-nq700-2tb-m-2-nvme-ssd-pcie-gen4-up-to-4500mb-s-read-3000m-563deade.jpg",
@@ -5126,6 +6656,166 @@
       "sha256": "ef92bc649a25fc0549a8cfa758f28a666bc3c9231c1ef70230d0d4b70273fce6",
       "added_at": "2026-12-01T11:28:07+00:00"
     },
+    "patriot viper elite ii 32 gb": {
+      "url": "/static/img/parts/patriot-viper-elite-ii-32-gb-55692d0e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-elite-ii-32gb-ddr4-3200-cas-latency-cl18-desktop-memory-red-black/p/N82E16820225281",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-281-V12.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "55692d0eb502c2c8a52b8f4f3e57e9ce915ffe720430d25407b51b938120f166",
+      "added_at": "2026-12-01T11:43:15+00:00"
+    },
+    "patriot viper elite ii 32gb (2 x 16gb) ddr4 3200 (pc4 25600) desktop memory model pve2432g320c8k": {
+      "url": "/static/img/parts/patriot-viper-elite-ii-32gb-2-x-16gb-ddr4-3200-pc4-25600-desktop-55692d0e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-elite-ii-32gb-ddr4-3200-cas-latency-cl18-desktop-memory-red-black/p/N82E16820225281",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-281-V12.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "55692d0eb502c2c8a52b8f4f3e57e9ce915ffe720430d25407b51b938120f166",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "patriot viper elite ii 64 gb": {
+      "url": "/static/img/parts/patriot-viper-elite-ii-64-gb-55692d0e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-elite-ii-64gb-ddr4-3600-cas-latency-cl20-desktop-memory-red-black/p/N82E16820225286",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-286-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "55692d0eb502c2c8a52b8f4f3e57e9ce915ffe720430d25407b51b938120f166",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "patriot viper elite ii 64gb (2 x 32gb) 288-pin pc ram ddr4 3200 (pc4 25600) desktop memory model pve2464g320c8k": {
+      "url": "/static/img/parts/patriot-viper-elite-ii-64gb-2-x-32gb-288-pin-pc-ram-ddr4-3200-pc-55692d0e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-elite-ii-64gb-ddr4-3200-cas-latency-cl18-desktop-memory-red-black/p/N82E16820225285",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-285-V12.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "55692d0eb502c2c8a52b8f4f3e57e9ce915ffe720430d25407b51b938120f166",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "patriot viper elite ii 64gb (2 x 32gb) 288-pin pc ram ddr4 3600 (pc4 28800) desktop memory model pve2464g360c0k": {
+      "url": "/static/img/parts/patriot-viper-elite-ii-64gb-2-x-32gb-288-pin-pc-ram-ddr4-3600-pc-55692d0e.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-elite-ii-64gb-ddr4-3600-cas-latency-cl20-desktop-memory-red-black/p/N82E16820225286",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-286-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "55692d0eb502c2c8a52b8f4f3e57e9ce915ffe720430d25407b51b938120f166",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "patriot viper steel 64 gb": {
+      "url": "/static/img/parts/patriot-viper-steel-64-gb-abda4372.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-steel-64gb-ddr4-3200-cas-latency-cl16-desktop-memory-gunmetal-grey/p/N82E16820225208",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-208-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "abda4372c0ccbfc85d50b675f9f95682a5736b22fd188313882047469e243375",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "patriot viper steel 64gb (2 x 32gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl16 desktop memory intel xmp 2.0 model pvs464g320c6k": {
+      "url": "/static/img/parts/patriot-viper-steel-64gb-2-x-32gb-288-pin-pc-ram-ddr4-3200-pc4-2-abda4372.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-steel-64gb-ddr4-3200-cas-latency-cl16-desktop-memory-gunmetal-grey/p/N82E16820225208",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-208-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "abda4372c0ccbfc85d50b675f9f95682a5736b22fd188313882047469e243375",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "patriot viper steel rgb 32gb 288-pin pc ram ddr4 3200 (pc4 25600) desktop memory model pvsr432g320c8": {
+      "url": "/static/img/parts/patriot-viper-steel-rgb-32gb-288-pin-pc-ram-ddr4-3200-pc4-25600-4dd828c0.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-steel-rgb-32gb-ddr4-3200-cas-latency-cl18-desktop-memory-black/p/N82E16820225251",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-251-V01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4dd828c0c81d5d5c73704b9083fe23164b518e5ffb578a14db75943c3e2486f0",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "patriot viper venom 16gb (2 x 8gb) 288-pin ddr5 6000 (pc5 48000) cl30 amd expo only desktop memory matte black model vv516g60c30ak": {
+      "url": "/static/img/parts/patriot-viper-venom-16gb-2-x-8gb-288-pin-ddr5-6000-pc5-48000-cl3-96a5ad6c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-amd-16gb-2-x-8gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-matte-black/p/N82E16820225447",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-447-10.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "96a5ad6cbccd29c3de0d3da0f87c430b8b9e5bc460870dbfce6a3977b27472d4",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "patriot viper venom 32 gb": {
+      "url": "/static/img/parts/patriot-viper-venom-32-gb-96a5ad6c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-amd-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-desktop-memory-matte-black/p/N82E16820225449",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-449-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "96a5ad6cbccd29c3de0d3da0f87c430b8b9e5bc460870dbfce6a3977b27472d4",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "patriot viper venom 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl28 amd expo only desktop memory model vv532g60c28ak": {
+      "url": "/static/img/parts/patriot-viper-venom-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-4-96a5ad6c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-amd-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl28-desktop-memory-matte-black/p/N82E16820225433",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-433-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "96a5ad6cbccd29c3de0d3da0f87c430b8b9e5bc460870dbfce6a3977b27472d4",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "patriot viper venom 64gb (2 x 32gb) ddr5 6000 (pc5 48000) cl38 288-pin pc ram desktop memory intel xmp 3.0 amd expo model pvv564g56c38k": {
+      "url": "/static/img/parts/patriot-viper-venom-64gb-2-x-32gb-ddr5-6000-pc5-48000-cl38-288-p-422daeda.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-64gb-2-x-32gb-ddr5-6000-pc5-48000-cas-latency-cl38-desktop-memory-matte-black/p/N82E16820225435",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-435-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "422daeda495053533c78a4f18051b4169deb908d21e0f6ca25d2867fad3e2e48",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "patriot viper venom amd 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl36 desktop memory amd expo model vv532g60c36ak": {
+      "url": "/static/img/parts/patriot-viper-venom-amd-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-p-d8631b00.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl36-desktop-memory-matte-black/p/N82E16820225430",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-430-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d8631b00ce2e9e6bc258a207329dd451bd7c9c107abbd8525cece954cf8eb9d0",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "patriot viper venom amd 32gb (2 x 16gb) 288-pin pc ram ddr5 6400 (pc5 51200) cl38 amd expo desktop memory matte black model vv532g64c38ak": {
+      "url": "/static/img/parts/patriot-viper-venom-amd-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6400-p-96a5ad6c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-amd-32gb-2-x-16gb-ddr5-6400-pc5-51200-cas-latency-cl38-desktop-memory-matte-black/p/N82E16820225431",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-431-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "96a5ad6cbccd29c3de0d3da0f87c430b8b9e5bc460870dbfce6a3977b27472d4",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "patriot viper venom rgb 32gb (2 x 16gb) 288-pin pc ram ddr5 5600 (pc5 44800) cl36 desktop memory intel xmp 3.0 and amd expo model pvvr532g560c36k": {
+      "url": "/static/img/parts/patriot-viper-venom-rgb-32gb-2-x-16gb-288-pin-pc-ram-ddr5-5600-p-f5a0c825.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-venom-rgb-32gb-ddr5-5600-cas-latency-cl36-desktop-memory-matte-black/p/N82E16820225309",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-309-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f5a0c825fca32bb839d91cff09bef7b08330a6b5d0f151b6cf0843a404d13d38",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "patriot viper xtreme 5 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl30 288-pin desktop memory intel xmp 3.0 black pvx532g60c30k": {
+      "url": "/static/img/parts/patriot-viper-xtreme-5-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl30-28-0661f475.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/patriot-memory-viper-xtreme-5-32gb-2-x-16gb-ddr5-6000-pc5-48000-cas-latency-cl30-memory-desktop-memory-black/p/N82E16820225437",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-225-437-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0661f4758211f33a3c835b237148713e20a24873c74043015d3baf5cfb776970",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
     "phanteks amp gh": {
       "url": "/static/img/parts/phanteks-amp-gh-ec95b6bb.jpg",
       "source": "Newegg",
@@ -5295,6 +6985,16 @@
       "height": 960,
       "sha256": "e12b9d48f99ff9b710ecee2d2a82b0d72b4b87760bcfdcde86af82980976df3f",
       "added_at": "2026-12-01T11:28:07+00:00"
+    },
+    "pny epic-x 32gb (2 x 16gb) ddr5 5600 (pc5 44800) desktop memory model md32gk2d5560046rgb": {
+      "url": "/static/img/parts/pny-epic-x-32gb-2-x-16gb-ddr5-5600-pc5-44800-desktop-memory-mode-b5dfefe2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/pny-technologies-inc-epic-x-32gb-2-x-16gb-ddr5-5600-pc5-44800-cas-latency-cl46-desktop-memory/p/N82E16820177201",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-177-201-06.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "b5dfefe2fc117a5a432f4942e54cedede9f60c5df6b502068c73aef0ebcad710",
+      "added_at": "2026-12-01T11:43:13+00:00"
     },
     "radeon rx 5500 xt": {
       "url": "/static/img/parts/radeon-rx-5500-xt-693158bc.jpg",
@@ -6150,6 +7850,26 @@
       "height": 960,
       "sha256": "ff8a201548a076362253e12a5233ff47de1c3f6ede76e233d0b5ef42d89b0820",
       "added_at": "2026-12-01T11:28:07+00:00"
+    },
+    "samsung m378a2k43cb1-ctd 16 gb": {
+      "url": "/static/img/parts/samsung-m378a2k43cb1-ctd-16-gb-4b96301d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0RN-001H-01XW5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ACKES210224r8vEi.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4b96301df110e2df4605ac58607e20f81849e4330851df831857fb7199dd395d",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "samsung m378a2k43cb1-ctd 16 gb ddr4 2666 mhz memory module - memory modules (16 gb, 2 x 8 gb, ddr4, 2666 mhz, 288-pin dimm, black, green)": {
+      "url": "/static/img/parts/samsung-m378a2k43cb1-ctd-16-gb-ddr4-2666-mhz-memory-module-memor-4b96301d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0RN-001H-01XW5",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/ACKES210224r8vEi.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4b96301df110e2df4605ac58607e20f81849e4330851df831857fb7199dd395d",
+      "added_at": "2026-12-01T11:43:13+00:00"
     },
     "samsung mz-7l31t900 pm893 1.92tb sata3 2.5\" ssd": {
       "url": "/static/img/parts/samsung-mz-7l31t900-pm893-1-92tb-sata3-2-5-ssd-d8ea9449.jpg",
@@ -8411,6 +10131,16 @@
       "sha256": "f9ee12a5a7434367cc9707faebb9b88f0539975dd6b089c312912da5e2ffb96f",
       "added_at": "2026-12-01T11:28:06+00:00"
     },
+    "silicon power ddr4 3200mhz (pc4-25600) 16gb single pack 1.2v desktop unbuffered dimm": {
+      "url": "/static/img/parts/silicon-power-ddr4-3200mhz-pc4-25600-16gb-single-pack-1-2v-deskt-1a1d8bc6.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/p/0RN-002K-000K7",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BDGPD2511120A0X5EA4.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1a1d8bc62e4bae0e53920f32b20f7c626bf0b59c9244bc8a6a320f554299a758",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
     "silicon power xpower storm rgb 32 gb": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/BR2DD2606121CBZZW88.jpg",
       "source": "Newegg",
@@ -8465,6 +10195,26 @@
       "height": 960,
       "sha256": "28ea24837dd866d3a01eaf735735eabe76b2435c659df781654ee18a08bb71d7",
       "added_at": "2026-12-01T11:20:59+00:00"
+    },
+    "sk hynix 8gb (2x4gb) pc4-2133 ddr4-2133 hma451u6afr8n-tf desktop pc memory 288p": {
+      "url": "/static/img/parts/sk-hynix-8gb-2x4gb-pc4-2133-ddr4-2133-hma451u6afr8n-tf-desktop-p-c4ddf457.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/sk-hynix-desktop-memory-8gb-ddr4-2133-cas-latency-cl15/p/0RN-00BX-000E0",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AV80S210322cyvGH.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c4ddf4578f6c2333bfb5be46b6f4dbab305dd3e25829fa149c536d7ff9f91bba",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "sk hynix hma82gu6djr8n-xn 16gb ddr4 3200 2rx8 pc4-3200aa 288-pin desktop pc memory": {
+      "url": "/static/img/parts/sk-hynix-hma82gu6djr8n-xn-16gb-ddr4-3200-2rx8-pc4-3200aa-288-pin-ae5fdf06.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/sk-hynix-desktop-memory-16gb-ddr4-3200-cas-latency-cl22/p/0RN-00BX-000J9",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AXHKS210422BRcVx.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae5fdf06be8e5ba1f50e84959f2134c7df81a43dfe1bb36cdda5897724bef734",
+      "added_at": "2026-12-01T11:43:10+00:00"
     },
     "solidigm p41 plus 2tb m.2 2280 pcie 4.0 x4 nvme internal solid state drive ssdpfknu020tzx1": {
       "url": "/static/img/parts/solidigm-p41-plus-2tb-m-2-2280-pcie-4-0-x4-nvme-internal-solid-s-aa0472a2.jpg",
@@ -8526,6 +10276,16 @@
       "sha256": "365ae7059444bbe612e9c2eda724ce798e6f2851f8ce62057e630692d6037216",
       "added_at": "2026-12-01T11:21:02+00:00"
     },
+    "team group 16gb (2 x 8gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl38 memory amd expo intel xmp 3.0 black model flbd516g6000hc38adc01": {
+      "url": "/static/img/parts/team-group-16gb-2-x-8gb-288-pin-pc-ram-ddr5-6000-pc5-48000-cl38-734c4cbc.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-16gb-2-x-8gb-ddr5-6000-pc5-48000-cas-latency-cl38-memory-black/p/N82E16820985374",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-374-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "734c4cbc78fc304b88aa2c004f5c88dbe3b02a269f01d806439dd526b87a6f8e",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
     "team group cx2 2.5\" 1tb sata iii 3d nand internal solid state drive (ssd) t253x6001t0c101": {
       "url": "/static/img/parts/team-group-cx2-2-5-1tb-sata-iii-3d-nand-internal-solid-state-dri-bb0dbc3f.jpg",
       "source": "Newegg",
@@ -8555,6 +10315,46 @@
       "height": 960,
       "sha256": "482c3a107836d5de1804c98ebe7b099b6549997dcf0dd0e3420711e252ec4866",
       "added_at": "2026-12-01T11:28:08+00:00"
+    },
+    "team group t-create expert 128gb (2 x 64gb) 288-pin pc ram ddr5 6400 (pc5 51200) cl42 desktop memory intel xmp 3.0 and amd expo black model ctced5128g6400hc42cdc01": {
+      "url": "/static/img/parts/team-group-t-create-expert-128gb-2-x-64gb-288-pin-pc-ram-ddr5-64-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-128gb-2-x-64gb-ddr5-6400-pc5-51200-cas-latency-cl42-desktop-memory-black/p/N82E16820985329",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-077-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:14+00:00"
+    },
+    "team group t-create expert 32gb (2 x 16gb) 288-pin pc ram ddr5 7200 (pc5 57600) desktop memory model ctced532g7200hc34adc01": {
+      "url": "/static/img/parts/team-group-t-create-expert-32gb-2-x-16gb-288-pin-pc-ram-ddr5-720-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-32gb-ddr5-7200-cas-latency-cl34-desktop-memory-black/p/N82E16820985073",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-073-05.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:13+00:00"
+    },
+    "team group t-create expert 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl30 288-pin pc ram intel xmp 3.0 and amd expo black model ctced532g6000hc30dc01": {
+      "url": "/static/img/parts/team-group-t-create-expert-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl3-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820985077",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-077-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "team group t-create expert 96gb (2 x 48gb) 288-pin pc ram ddr5 6800 (pc5 54400) desktop memory model ctced596g6800hc36ddc01": {
+      "url": "/static/img/parts/team-group-t-create-expert-96gb-2-x-48gb-288-pin-pc-ram-ddr5-680-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-96gb-ddr5-6800-cas-latency-cl36-desktop-memory-black/p/N82E16820985075",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-075-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:13+00:00"
     },
     "team group t-force g50 evo m.2 2280 4tb pcie gen4.0 x4 with nvme internal ssd (tm8fgq004t0c129)": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-406-06.jpg",
@@ -8616,6 +10416,166 @@
       "sha256": "3066233fe38d74cba71fc947f90cf789462889d2ce7f563484c46a14fd5b918c",
       "added_at": "2026-12-01T11:28:06+00:00"
     },
+    "team group tuf gaming 64gb (2 x 32gb) ddr5 6000 (pc5 48000) cl38 288-pin pc ram memory amd expo intel xmp 3.0 ff5d564g6000hc38adc01": {
+      "url": "/static/img/parts/team-group-tuf-gaming-64gb-2-x-32gb-ddr5-6000-pc5-48000-cl38-288-9e2cf674.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-64gb-2-x-32gb-ddr5-6000-pc5-48000-cas-latency-cl38-memory-black/p/N82E16820985387",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-387-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9e2cf674fad635d38920a4b27387531bbef0fa915523029c469f470ba72c15f6",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "team t-create classic 32gb (2 x 16gb) 288-pin pc ram ddr5 5600 (pc5 44800) cl46 desktop memory intel xmp 3.0 and amd expo black model ctccd532g5600hc46dc01": {
+      "url": "/static/img/parts/team-t-create-classic-32gb-2-x-16gb-288-pin-pc-ram-ddr5-5600-pc5-62cf1874.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-classic-32gb-ddr5-5600-cas-latency-cl46-desktop-memory-black/p/N82E16820985008",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-008-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62cf18740f2594f653c4bfc1f13579ccd8fc9a0360e2bb4d77f648578b817838",
+      "added_at": "2026-12-01T11:43:08+00:00"
+    },
+    "team t-create classic 64gb (2 x 32gb) ddr5 6000 (pc5 48000) cl48 desktop memory intel xmp 3.0 and amd expo black model ctccd564g6000hc48dc01": {
+      "url": "/static/img/parts/team-t-create-classic-64gb-2-x-32gb-ddr5-6000-pc5-48000-cl48-des-62cf1874.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-classic-64gb-ddr5-6000-cas-latency-cl48-desktop-memory-black/p/N82E16820985007",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-008-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62cf18740f2594f653c4bfc1f13579ccd8fc9a0360e2bb4d77f648578b817838",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "team t-create expert 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory with intel xmp 3.0 and amd expo model ctced532g6000hc38gdc01": {
+      "url": "/static/img/parts/team-t-create-expert-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-32gb-ddr5-6000-cas-latency-cl38-desktop-memory-black/p/N82E16820985241",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-077-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
+    "team t-create expert 96gb (2 x 48gb) 288-pin pc ram ddr5 6400 (pc5 51200) desktop memory model ctcwd596g6400hc32adc01": {
+      "url": "/static/img/parts/team-t-create-expert-96gb-2-x-48gb-288-pin-pc-ram-ddr5-6400-pc5-39034312.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-96gb-ddr5-6400-cas-latency-cl32-desktop-memory-white/p/N82E16820985236",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-064-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "39034312eccd4a79b336898bca66c6e823d30683867bb9e8bccde9fb2abe57b0",
+      "added_at": "2026-12-01T11:43:11+00:00"
+    },
+    "team t-force delta rgb 16 gb": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-16-gb-50b067f9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-16gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820331858",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-858-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "50b067f984e740a4392faf7b4535230680354c8dc2318f4122e8808937d40b15",
+      "added_at": "2026-12-01T11:42:59+00:00"
+    },
+    "team t-force delta rgb 16gb (2 x 8gb) ddr4 3200 (pc4 25600) cl16 288-pin pc ram desktop memory intel xmp 2.0 black model tf3d416g3200hc16fdc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-16gb-2-x-8gb-ddr4-3200-pc4-25600-cl16-288-50b067f9.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-16gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820331858",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-858-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "50b067f984e740a4392faf7b4535230680354c8dc2318f4122e8808937d40b15",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "team t-force delta rgb 32gb (2 x 16gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl16 desktop memory intel xmp 2.0 black model tf3d432g3200hc16fdc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-32gb-2-x-16gb-288-pin-pc-ram-ddr4-3200-pc-be7bca5d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820331634",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-634-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "be7bca5def45f66660b2a91110028a003f53ad80f7e355762c7f3d4b6b7c9ed3",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "team t-force delta rgb 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl38 desktop memory intel xmp 3.0 and amd expo black model ff3d532g6000hc38adc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-6000-cas-latency-cl38-desktop-memory-black/p/N82E16820331748",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:03+00:00"
+    },
+    "team t-force delta rgb 32gb (2 x 16gb) ddr5 5200 (pc5 41600) cl40 desktop memory intel xmp 3.0 and amd expo black model ff3d532g5200hc40cdc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-32gb-2-x-16gb-ddr5-5200-pc5-41600-cl40-de-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820331810",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "team t-force delta rgb 32gb (2 x 16gb) ddr5 5200 (pc5 41600) desktop memory model ff4d532g5200hc40cdc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-32gb-2-x-16gb-ddr5-5200-pc5-41600-desktop-329000de.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-5200-cas-latency-cl40-desktop-memory-white/p/N82E16820331811",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-811-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "329000dea2e39da0b6723b0fe0afecfb7070098a657f59068ae8362b24609bd3",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "team t-force delta rgb 32gb (2 x 16gb) ddr5 6000 (pc5 48000) cl30 288-pin pc ram intel xmp 3.0 and amd expo black model ff3d532g6000hc30dc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-32gb-2-x-16gb-ddr5-6000-pc5-48000-cl30-28-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820331845",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "team t-force delta rgb 32gb (2 x 16gb) ddr5 6400 (pc5 51200) cl40 288-pin pc ram desktop memory intel xmp 3.0 black model ff3d532g6400hc40bdc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-32gb-2-x-16gb-ddr5-6400-pc5-51200-cl40-28-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-6400-cas-latency-cl40-desktop-memory-black/p/N82E16820331743",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-743-03.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:12+00:00"
+    },
+    "team t-force delta rgb 64gb (2 x 32gb) 288-pin pc ram ddr5 6000 (pc5 48000) desktop memory model ff3d564g6000hc38adc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-64gb-2-x-32gb-288-pin-pc-ram-ddr5-6000-pc-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-64gb-ddr5-6000-cas-latency-cl38-desktop-memory-black/p/N82E16820331978",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:10+00:00"
+    },
+    "team t-force delta rgb 64gb (2 x 32gb) ddr5 5200 (pc5 41600) cl40 288-pin pc ram desktop memory intel xmp 3.0 and amd expo black model ff3d564g5200hc40cdc01": {
+      "url": "/static/img/parts/team-t-force-delta-rgb-64gb-2-x-32gb-ddr5-5200-pc5-41600-cl40-28-998419a2.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-64gb-ddr5-5200-cas-latency-cl40-desktop-memory-black/p/N82E16820331982",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-923-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "998419a25889a63a6c3698b39c4f0611ff48c286d44ef9bf024826d8aa13f9d2",
+      "added_at": "2026-12-01T11:43:06+00:00"
+    },
+    "team t-force vulcan eco 32gb (2 x 16gb) 288-pin pc ram ddr5 6400 (pc5 51200) cl38 desktop memory amd expo / intel xmp 3.0 silver model flesd532g6400hc38jdc01": {
+      "url": "/static/img/parts/team-t-force-vulcan-eco-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6400-p-51e5c7cf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-vulcan-eco-32gb-2-x-16gb-ddr5-6400-pc5-51200-cas-latency-cl38-desktop-memory-silver/p/N82E16820985371",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-262-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "51e5c7cf52221b8db21ea56daf3c1822ceeda2448e0c7c598a9ef4c29bfc9592",
+      "added_at": "2026-12-01T11:43:04+00:00"
+    },
     "teamgroup cx2": {
       "url": "/static/img/parts/teamgroup-cx2-bb0dbc3f.jpg",
       "source": "Newegg",
@@ -8626,11 +10586,101 @@
       "sha256": "bb0dbc3fafe645550673e22800474a0efd61ba40a13c3e728929dd31f5f8cb14",
       "added_at": "2026-12-01T11:28:31+00:00"
     },
+    "teamgroup t-create classic 32 gb": {
+      "url": "/static/img/parts/teamgroup-t-create-classic-32-gb-62cf1874.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-classic-32gb-ddr5-5600-cas-latency-cl46-desktop-memory-black/p/N82E16820985008",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-008-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62cf18740f2594f653c4bfc1f13579ccd8fc9a0360e2bb4d77f648578b817838",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "teamgroup t-create classic 64 gb": {
+      "url": "/static/img/parts/teamgroup-t-create-classic-64-gb-62cf1874.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-classic-64gb-ddr5-6000-cas-latency-cl48-desktop-memory-black/p/N82E16820985007",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-008-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "62cf18740f2594f653c4bfc1f13579ccd8fc9a0360e2bb4d77f648578b817838",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "teamgroup t-create expert 128 gb": {
+      "url": "/static/img/parts/teamgroup-t-create-expert-128-gb-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-128gb-2-x-64gb-ddr5-6400-pc5-51200-cas-latency-cl42-desktop-memory-black/p/N82E16820985329",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-077-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "teamgroup t-create expert 32 gb": {
+      "url": "/static/img/parts/teamgroup-t-create-expert-32-gb-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820985077",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-077-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "teamgroup t-create expert 96 gb": {
+      "url": "/static/img/parts/teamgroup-t-create-expert-96-gb-ae004bee.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-create-expert-96gb-ddr5-6800-cas-latency-cl36-desktop-memory-black/p/N82E16820985075",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-075-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ae004bee2e0224ffb106ec8187770562f631e643712638bc1001341b2d85fcac",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
+    "teamgroup t-force delta rgb 32 gb": {
+      "url": "/static/img/parts/teamgroup-t-force-delta-rgb-32-gb-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820331845",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:00+00:00"
+    },
+    "teamgroup t-force delta rgb 64 gb": {
+      "url": "/static/img/parts/teamgroup-t-force-delta-rgb-64-gb-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-64gb-ddr5-6000-cas-latency-cl38-desktop-memory-black/p/N82E16820331978",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:01+00:00"
+    },
+    "teamgroup t-force deltaα rgb 32 gb": {
+      "url": "/static/img/parts/teamgroup-t-force-delta-rgb-32-gb-bd763f6d.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-delta-rgb-32gb-ddr5-6000-cas-latency-cl38-desktop-memory-black/p/N82E16820331748",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-810-07.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "bd763f6da6203cd906b951d28dec1ece7488e76b523cabb24fdbbb1fd20c1f2f",
+      "added_at": "2026-12-01T11:43:02+00:00"
+    },
     "teamgroup t-force g50 evo": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-406-06.jpg",
       "source": "Newegg",
       "source_page": "https://www.newegg.com/p/20-985-406",
       "alias_of": "team group t-force g50 evo m.2 2280 4tb pcie gen4.0 x4 with nvme internal ssd (tm8fgq004t0c129)"
+    },
+    "teamgroup t-force vulcan eco 32 gb": {
+      "url": "/static/img/parts/teamgroup-t-force-vulcan-eco-32-gb-51e5c7cf.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-vulcan-eco-32gb-2-x-16gb-ddr5-6400-pc5-51200-cas-latency-cl38-desktop-memory-silver/p/N82E16820985371",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-985-262-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "51e5c7cf52221b8db21ea56daf3c1822ceeda2448e0c7c598a9ef4c29bfc9592",
+      "added_at": "2026-12-01T11:43:02+00:00"
     },
     "teamgroup t-force vulcan z": {
       "url": "/static/img/parts/teamgroup-t-force-vulcan-z-65ca7134.jpg",
@@ -8641,6 +10691,16 @@
       "height": 960,
       "sha256": "65ca7134ab1adc48cd3d13f3c30836c85a0442e94341da32b8fb7fb715eb1257",
       "added_at": "2026-12-01T11:28:31+00:00"
+    },
+    "teamgroup t-force vulcan z 32 gb": {
+      "url": "/static/img/parts/teamgroup-t-force-vulcan-z-32-gb-f9b2a20c.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/team-group-t-force-vulcan-z-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-gray/p/N82E16820331618",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-331-618-02.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f9b2a20c3bf2ee06857cd0d2ae49369a26b4cda103b5170fcf37c110043d6abd",
+      "added_at": "2026-12-01T11:43:14+00:00"
     },
     "thermaltake gf1 (2024) fully modular atx 750w power supply - 80 plus gold - ultra quiet - zero rpm, ps-tpd-0750fnfagu-p": {
       "url": "/static/img/parts/thermaltake-gf1-2024-fully-modular-atx-750w-power-supply-80-plus-aa2643ee.jpg",
@@ -8931,6 +10991,36 @@
       "height": 960,
       "sha256": "6e237ad0427c94953d8d182b9717b56b90d61c270ede72b000733cadaf2c9473",
       "added_at": "2026-12-01T11:28:28+00:00"
+    },
+    "v-color 16gb (2 x 8gb) ddr4 3200 (pc4 25600) cl22 desktop memory black model tl408g32s822dspkwk": {
+      "url": "/static/img/parts/v-color-16gb-2-x-8gb-ddr4-3200-pc4-25600-cl22-desktop-memory-bla-ca203283.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/v-color-16gb-2-x-8gb-ddr4-3200-pc4-25600-cas-latency-cl16-desktop-memory-black/p/N82E16820012107",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-012-107-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ca2032830d36ea2e18032a6f2a0209df71dd337143d611c5c03a9a4c0f57357c",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "v-color 32gb (2 x 16gb) ddr4 3200 (pc4 25600) cl16 desktop memory black model tl416g32s816cspkwk": {
+      "url": "/static/img/parts/v-color-32gb-2-x-16gb-ddr4-3200-pc4-25600-cl16-desktop-memory-bl-2da7972f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/v-color-32gb-ddr4-3200-cas-latency-cl16-desktop-memory-black/p/N82E16820012103",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-012-103-06.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2da7972f11a5931ee6de219bd4bff26cd7f09d7dc3bde51ea57145d212ffda3e",
+      "added_at": "2026-12-01T11:43:07+00:00"
+    },
+    "v-color 32gb (2 x 16gb) ddr4 3200 cl22 (pc4 25600) desktop memory black model tl416g32s822cspkwk": {
+      "url": "/static/img/parts/v-color-32gb-2-x-16gb-ddr4-3200-cl22-pc4-25600-desktop-memory-bl-2da7972f.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/v-color-32gb-2-x-16gb-ddr4-3200-pc4-25600-cas-latency-cl22-desktop-memory-black/p/N82E16820012108",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-012-108-01.jpg",
+      "width": 1280,
+      "height": 960,
+      "sha256": "2da7972f11a5931ee6de219bd4bff26cd7f09d7dc3bde51ea57145d212ffda3e",
+      "added_at": "2026-12-01T11:43:06+00:00"
     },
     "v-color manta xsky rgb 32 gb": {
       "url": "https://c1.neweggimages.com/ProductImageCompressAll1280/AMCMS2507240G8VR7D3.jpg",
@@ -9821,6 +11911,36 @@
       "height": 960,
       "sha256": "ed5e2d196b1d7f08c13919583c46c2e6cdd16f3c9f9492149d537035d22a0c97",
       "added_at": "2026-12-01T11:28:09+00:00"
+    },
+    "xpg lancer 32gb (2 x 16gb) 288-pin pc ram ddr5 6000 (pc5 48000) cl30 desktop memory intel xmp 3.0 model ax5u6000c3016g-dclabk": {
+      "url": "/static/img/parts/xpg-lancer-32gb-2-x-16gb-288-pin-pc-ram-ddr5-6000-pc5-48000-cl30-5847e67a.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/xpg-lancer-32gb-ddr5-6000-cas-latency-cl30-desktop-memory-black/p/N82E16820246064",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-246-063-02.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "5847e67a2d9978e9d011f926f44c6324865de2561cb97de2701690cffd2db982",
+      "added_at": "2026-12-01T11:43:05+00:00"
+    },
+    "xpg novakey 32gb (2 x 16gb) 288-pin pc ram ddr5 5600 (pc5 44800) cl46 desktop memory intel xmp 3.0 and amd expo black model ax5u5600c4616g-dcnkrbk": {
+      "url": "/static/img/parts/xpg-novakey-32gb-2-x-16gb-288-pin-pc-ram-ddr5-5600-pc5-44800-cl4-15058ae3.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/xpg-novakey-32gb-2-x-16gb-ddr5-5600-pc5-44800-cas-latency-cl46-desktop-memory-black/p/N82E16820246108",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-246-108-17.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "15058ae39df97bb48e2d7f42106aef49628da4b10a9b0f0b6d416e546bb9c4e1",
+      "added_at": "2026-12-01T11:43:09+00:00"
+    },
+    "xpg spectra d35 32gb (2 x 16gb) 288-pin pc ram ddr4 3200 (pc4 25600) cl16 memory (desktop memory) intel xmp 2.0 model ax4u320016g16a-dtbkd35g": {
+      "url": "/static/img/parts/xpg-spectra-d35-32gb-2-x-16gb-288-pin-pc-ram-ddr4-3200-pc4-25600-6660fbed.jpg",
+      "source": "Newegg",
+      "source_page": "https://www.newegg.com/xpg-spectra-d35-32gb-ddr4-3200-cas-latency-cl16-memory-black/p/N82E16820246082",
+      "image_url": "https://c1.neweggimages.com/ProductImageCompressAll1280/20-246-082-05.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "6660fbed8d0b7f1618ce3adb21faf58fc94d9f9d06ba80d61d4a5a678aa45f5c",
+      "added_at": "2026-12-01T11:43:05+00:00"
     }
   }
 }

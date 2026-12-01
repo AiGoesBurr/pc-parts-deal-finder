@@ -9,13 +9,25 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import images
 from scripts import (collect_images, collect_inbox, promote_gpu_images,
-                     promote_psu_images, promote_storage_images)
+                     promote_memory_images, promote_psu_images,
+                     promote_storage_images)
 
 
 def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
     return buffer.getvalue()
+
+
+def test_memory_kit_speed_and_tokens():
+    name = "CORSAIR Vengeance 32GB (2 x 16GB) DDR5 6000 (PC5 48000) CL30 Desktop Memory"
+    assert promote_memory_images.kit_info(name) == (32, 2, 16)
+    assert promote_memory_images.ddr_type(name) == "DDR5"
+    assert promote_memory_images.speed_ghz(name) == 6.0
+    assert promote_memory_images.cas_latency(name) == 30
+    tokens = promote_memory_images.model_tokens(name, 32, "corsair")
+    assert "vengeance" in tokens
+    assert "32gb" not in tokens and "16gb" not in tokens
 
 
 def test_storage_capacity_and_model_tokens():

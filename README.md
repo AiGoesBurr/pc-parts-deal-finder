@@ -252,6 +252,14 @@ py -3.11 scripts\promote_storage_images.py --dry-run
 py -3.11 scripts\promote_storage_images.py
 ```
 
+Memory requires matching brand, DDR generation, total capacity, speed, module
+kit layout and CAS latency:
+
+```powershell
+py -3.11 scripts\promote_memory_images.py --dry-run
+py -3.11 scripts\promote_memory_images.py
+```
+
 In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 
