@@ -7,7 +7,7 @@ import app as app_module
 
 def test_pages():
     c = app.test_client()
-    paths = ["/", "/category/cpu", "/category/gpu", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact"]
+    paths = ["/", "/category/cpu", "/category/gpu", "/category/prebuilt", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact"]
     for p in paths:
         assert c.get(p).status_code == 200, p
     assert c.get("/health").status_code in (200, 503)
@@ -63,7 +63,8 @@ def test_trust_fixes():
 def test_deal_classifier_and_dedupe():
     assert not app_module._is_pc_part("Narst Smart Baby Video Monitor")
     assert not app_module._is_pc_part("TORRAS COOLiFY Cyber AI Neck Air Conditioner")
-    assert not app_module._is_pc_part("GIGABYTE GAMING A16 16\" RTX 5070 Laptop")
+    assert app_module._is_pc_part("GIGABYTE GAMING A16 16\" RTX 5070 Laptop")
+    assert app_module._deal_category("GIGABYTE GAMING A16 16\" RTX 5070 Laptop") == "prebuilt"
     assert not app_module._is_pc_part("ORZbb Mini Magnetic Tiles Road Set with Travel Case")
     assert not app_module._is_pc_part("DJI Mic Mini Charging Case")
     assert not app_module._is_pc_part("ECO-WORTHY 24V 100Ah LiFePO4 Metal-Case Batteries")
@@ -114,7 +115,7 @@ def test_baby_potty_deal_is_not_a_ups():
     assert app_module._deal_category("APC UPS 1500VA Battery Backup") == "ups"
 
 
-def test_complete_systems_are_not_parts():
+def test_complete_systems_are_prebuilts():
     laptops = [
         'MSI Titan 18 HX AI: 18" UHD+ 240Hz Mini-LED, Intel Ultra 9 290HX Plus, RTX 5090, 64GB DDR5, 2TB SSD, Win 11 Pro $4799.99',
         'Cert. Refurb: MSI Raider 16 Max HX (2026): 16" QHD+ 240Hz OLED, Intel Ultra 9 290HX Plus, RTX 5070Ti, 32GB DDR5, 1TB SSD $1849.99',
@@ -130,9 +131,16 @@ def test_complete_systems_are_not_parts():
         'iBuyPower RDY Element 9 Pro R08V2 Gaming Desktop:7800X3D, 9070 XT, 32GB Ram, 2TB + RDY TO PLAY Bundle $2449',
     ]
     for title in laptops + prebuilts:
-        assert app_module._is_known_non_pc_deal(title), title
-        assert not app_module._is_pc_part(title), title
-        assert app_module._deal_category(title) == "other", title
+        assert not app_module._is_known_non_pc_deal(title), title
+        assert app_module._is_pc_part(title), title
+        assert app_module._is_strong_pc_deal(title), title
+        assert app_module._deal_category(title) == "prebuilt", title
+    generic_laptop = "Acer Aspire 16 Laptop RTX 5070"
+    assert app_module._deal_category(generic_laptop) == "prebuilt"
+    laptop_memory = "Crucial 32GB DDR5-5600 SODIMM Laptop Memory"
+    assert not app_module._is_complete_system(laptop_memory)
+    assert app_module._is_pc_part(laptop_memory)
+    assert app_module._deal_category(laptop_memory) == "memory"
     monitor = 'Acer XV275U F3: 27" 1440p 320Hz MiniLED IPS Gaming Monitor $249.99'
     assert app_module._is_pc_part(monitor)
     assert app_module._deal_category(monitor) == "monitor"
@@ -279,6 +287,8 @@ def test_cached_deals_get_categories_corrected_and_deduped(monkeypatch):
            "cat": "surge_protector", "link": "https://example.com/ups"}
     drive = {**base, "title": "SanDisk 1TB Extreme Portable SSD",
              "cat": "storage", "link": "https://example.com/drive"}
+    laptop = {**base, "title": 'MSI Titan 18 HX AI: 18" UHD+ 240Hz, RTX 5090, 64GB DDR5, 2TB SSD, Win 11 Pro',
+              "cat": "gpu", "link": "https://example.com/laptop"}
     title = ("JBL - Tour One M3 Smart TX Wireless over-the-ear Noise Cancelling "
              "headphones - 2025 - Black")
     jbl_hi = {**base, "title": title, "cat": "headphones", "price": 449.95,
@@ -286,7 +296,7 @@ def test_cached_deals_get_categories_corrected_and_deduped(monkeypatch):
     jbl_lo = {**base, "title": title, "cat": "headphones", "price": 149.95,
               "link": "https://example.com/jbl-lo"}
     monkeypatch.setattr(app_module, "_deals_cache", {
-        "at": time.time(), "data": [mobo, ups, drive, jbl_hi, jbl_lo],
+        "at": time.time(), "data": [mobo, ups, drive, laptop, jbl_hi, jbl_lo],
         "loading": False, "sources": {}, "loaded": True,
     })
     result = app_module.fetch_deals()
@@ -294,8 +304,24 @@ def test_cached_deals_get_categories_corrected_and_deduped(monkeypatch):
     assert by_title[mobo["title"]]["cat"] == "motherboard"
     assert by_title[ups["title"]]["cat"] == "ups"
     assert by_title[drive["title"]]["cat"] == "external_storage"
+    assert by_title[laptop["title"]]["cat"] == "prebuilt"
     assert len([d for d in result if d["title"] == title]) == 1
     assert by_title[title]["price"] == 149.95
+
+
+def test_prebuilt_deals_do_not_link_to_single_parts():
+    title = "MSI GeForce RTX 5090 Gaming Desktop"
+    key = app_module.gpu_model_key(title)
+    assert key
+    index = ({}, {key: {"name": "MSI GeForce RTX 5090", "price": 1999}})
+    assert app_module._match_deal_part({"title": title}, index) is None
+
+
+def test_prebuilt_category_is_available():
+    c = app.test_client()
+    assert c.get("/category/prebuilt").status_code == 200
+    html = c.get("/deals?cat=prebuilt").get_data(as_text=True)
+    assert "Prebuilts" in html
 
 
 def test_deals_render_source_label(monkeypatch):
@@ -349,7 +375,7 @@ def test_newegg_deal_parser():
     ]}
     deals, seen = [], {}
     app_module._parse_newegg_deals(payload, deals, seen, now="2026-11-28T12:00:00+00:00")
-    assert len(deals) == 1
+    assert len(deals) == 2
     deal = deals[0]
     assert deal["source"] == "Newegg"
     assert deal["cat"] == "psu"
@@ -358,6 +384,8 @@ def test_newegg_deal_parser():
     assert deal["badge"] == "Lowest price in 30 days"
     assert deal["link"] == "https://www.newegg.com/p/17-139-336"
     assert deal["image"].endswith("17-139-336-06.png")
+    laptop = next(d for d in deals if "Aspire 16" in d["title"])
+    assert laptop["cat"] == "prebuilt"
     assert deal["desc"] == "Fully Modular PSU"
     assert abs(deal["discount_pct"] - 34.5) < 0.1
 

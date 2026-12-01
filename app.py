@@ -312,7 +312,7 @@ CATS = {
     "motherboard": {"key": "motherboard", "title": "Motherboards", "value_col": "value", "value_label": "Value (1/$)"},
     "case": {"key": "case", "title": "Cases", "value_col": "value", "value_label": "Value (1/$)"},
     "cooler": {"key": "cooler", "title": "CPU Coolers", "value_col": "value", "value_label": "Value (1/$)"},
-    "prebuilt": {"key": "prebuilts", "title": "Prebuilt PCs", "value_col": "value", "value_label": "Value (1/$)"},
+    "prebuilt": {"key": "prebuilts", "title": "Prebuilts", "value_col": "value", "value_label": "Value (1/$)"},
     "monitor": {"key": "monitor", "title": "Monitors", "value_col": "value", "value_label": "Value (1/$)"},
     "keyboard": {"key": "keyboard", "title": "Keyboards", "value_col": "value", "value_label": "Value (1/$)"},
     "mouse": {"key": "mouse", "title": "Mice", "value_col": "value", "value_label": "Value (1/$)"},
@@ -663,7 +663,7 @@ def _is_power_tool_router(title):
 
 
 COMPLETE_SYSTEM_RE = _re.compile(
-    r"\b(?:gaming\s+desktop|pre-?built|desktop\s+pc|desktop\s+computer|"
+    r"\b(?:gaming\s+desktop|gaming\s+pc|pre-?built|desktop\s+pc|desktop\s+computer|"
     r"all-in-one|lg\s+gram|geekbook|thinkpad|ideapad|macbook|chromebook|"
     r"galaxy\s+book|msi\s+(?:titan|raider|stealth)|"
     r"asus\s+(?:zephyrus|flow|rog\s+strix\s+scar|tuf\s+gaming\s+[af]\d))\b",
@@ -689,9 +689,18 @@ def _looks_like_generic_laptop(text):
 
 
 GAMING_DESKTOP_ACCESSORY_RE = _re.compile(
-    r"\bgaming\s+desktop\b(?:\s+\w+){0,2}\s+"
+    r"\b(?:gaming\s+desktop|desktop\s+pc|desktop\s+computer|gaming\s+pc)\b"
+    r"(?:\s+\w+){0,1}\s+"
     r"(?:speakers?|headset|headphones|keyboard|mouse|monitor|webcam|"
-    r"microphone|mic|stand|mat)\b",
+    r"microphone|mic|stand|mat|case|cooler|power\s+supply|psu|fan)\b",
+    _re.I,
+)
+LAPTOP_SYSTEM_RE = _re.compile(r"\b(?:laptop|notebook)\b", _re.I)
+LAPTOP_COMPONENT_RE = _re.compile(
+    r"\b(?:laptop|notebook)\s+(?:ram|memory|ssd|hdd|hard\s+drive|drive|"
+    r"charger|adapter|battery|power\s+supply|stand|cooler|cooling|fan|pad|"
+    r"mat|sleeve|skin|case|bag|backpack|dock|docking\s+station|hub|screen|"
+    r"display|keyboard|mouse|webcam|lock|replacement|parts?)\b",
     _re.I,
 )
 
@@ -699,8 +708,10 @@ GAMING_DESKTOP_ACCESSORY_RE = _re.compile(
 def _is_complete_system(title):
     """True for a laptop or prebuilt, which is not a single PC component."""
     text = title or ""
-    if GAMING_DESKTOP_ACCESSORY_RE.search(text):
+    if GAMING_DESKTOP_ACCESSORY_RE.search(text) or LAPTOP_COMPONENT_RE.search(text):
         return False
+    if LAPTOP_SYSTEM_RE.search(text):
+        return True
     return bool(COMPLETE_SYSTEM_RE.search(text) or _looks_like_generic_laptop(text))
 
 
@@ -735,10 +746,9 @@ KNOWN_NON_PC_DEAL_RE = _re.compile(
 
 
 def _is_known_non_pc_deal(title):
-    """Obvious grocery/baby/power-tool/complete-system/home-audio items."""
+    """Obvious grocery/baby/power-tool/home-audio items."""
     return bool(
         _is_power_tool_router(title)
-        or _is_complete_system(title)
         or _is_home_audio(title)
         or KNOWN_NON_PC_DEAL_RE.search(title or "")
     )
@@ -846,8 +856,18 @@ def _is_cooler_with_paste(low):
 
 def _is_pc_part(title):
     low = title.lower()
-    if (_is_known_non_pc_deal(title) or _has_negative_keyword(low)
-            or VR_DEAL_RE.search(low) or NON_PC_PRODUCT_RE.search(low)):
+    if (_is_known_non_pc_deal(title) or VR_DEAL_RE.search(low)
+            or NON_PC_PRODUCT_RE.search(low)):
+        return False
+    if _is_complete_system(title):
+        return True
+    # Laptop RAM/SSD upgrades are components, not complete systems.
+    if ((_keyword_in_text("laptop", low) or _keyword_in_text("notebook", low))
+            and any(_keyword_in_text(k, low) for k in
+                    ("ram", "memory", "ddr4", "ddr5", "ssd", "nvme",
+                     "hard drive", "hdd"))):
+        return True
+    if _has_negative_keyword(low):
         return False
     if _reddit_tag(title):
         return True
@@ -927,6 +947,8 @@ def _deal_category(title):
         return tag_cat
     if _is_known_non_pc_deal(title):
         return "other"
+    if _is_complete_system(title):
+        return "prebuilt"
     low = (title or "").lower()
     if _is_portable_drive(title):
         return "external_storage"
@@ -954,7 +976,9 @@ def _correct_deal_category(deal):
     title = deal.get("title") or ""
     low = title.lower()
     cat = deal.get("cat")
-    if _is_portable_drive(title) and cat in (None, "storage", "external_storage"):
+    if _is_complete_system(title):
+        deal["cat"] = "prebuilt"
+    elif _is_portable_drive(title) and cat in (None, "storage", "external_storage"):
         deal["cat"] = "external_storage"
     elif _looks_like_motherboard_title(low) and cat in (None, "memory", "storage", "cpu", "other"):
         deal["cat"] = "motherboard"
@@ -1068,6 +1092,8 @@ def _is_strong_pc_deal(title):
     """
     if _is_known_non_pc_deal(title):
         return False
+    if _is_complete_system(title):
+        return True
     if STRONG_PC_EXCLUDE_RE.search(title or ""):
         return False
     return bool(_reddit_tag(title) or STRONG_PC_RE.search(title or ""))
@@ -1130,6 +1156,8 @@ def _deal_part_index(region="us"):
 
 def _match_deal_part(deal, index):
     title = deal.get("title") or ""
+    if _is_complete_system(title):
+        return None
     cpu, gpu = index
     gpu_key = gpu_model_key(title)
     if gpu_key and gpu_key in gpu:
@@ -1437,8 +1465,11 @@ def _parse_newegg_deals(payload, deals, seen, now=None):
             f"{(base.get('Subcategory') or {}).get('RealSubCategoryDescription') or ''}"
         )
         if _is_non_pc_label(label):
-            continue
-        cat = _category_from_label(label)
+            if not _is_complete_system(title):
+                continue
+            cat = "prebuilt"
+        else:
+            cat = _category_from_label(label)
         if not cat:
             if not _is_pc_part(title):
                 continue
@@ -1462,7 +1493,8 @@ def _parse_newegg_deals(payload, deals, seen, now=None):
         badge = "Lowest price in 30 days" if base.get("IsLowestPrice") else "Shell Shocker"
         if entry.get("IsShellShockerBackUpItem"):
             badge = "Shell Shocker backup"
-        bullet = (description.get("BulletDescription") or "").splitlines()[0].strip()
+        bullet_lines = (description.get("BulletDescription") or "").splitlines()
+        bullet = bullet_lines[0].strip() if bullet_lines else ""
         bullet = _re.sub(r"<[^>]+>", " ", bullet)
         bullet = " ".join(bullet.split())
 
