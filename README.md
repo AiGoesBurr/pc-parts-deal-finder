@@ -260,6 +260,21 @@ py -3.11 scripts\promote_memory_images.py --dry-run
 py -3.11 scripts\promote_memory_images.py
 ```
 
+Motherboards match brand, socket, form factor and model tokens:
+
+```powershell
+py -3.11 scripts\promote_motherboard_images.py --dry-run
+py -3.11 scripts\promote_motherboard_images.py
+```
+
+Cases match brand, model, form factor and color; fans, panels and other
+accessories are skipped:
+
+```powershell
+py -3.11 scripts\promote_case_images.py --dry-run
+py -3.11 scripts\promote_case_images.py
+```
+
 In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 

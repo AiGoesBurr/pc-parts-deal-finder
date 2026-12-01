@@ -257,7 +257,7 @@ def choose_candidate(by_brand_capacity, cache_row):
         for token in tokens:
             if not any(
                 token == other
-                or (other.startswith(token) and other[len(token):].isdigit())
+                or (len(token) >= 2 and other.startswith(token) and other[len(token):].isdigit())
                 for other in candidate["tokens"]
             ):
                 matched = False

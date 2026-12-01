@@ -8,8 +8,9 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import images
-from scripts import (collect_images, collect_inbox, promote_gpu_images,
-                     promote_memory_images, promote_psu_images,
+from scripts import (collect_images, collect_inbox, promote_case_images,
+                     promote_gpu_images, promote_memory_images,
+                     promote_motherboard_images, promote_psu_images,
                      promote_storage_images)
 
 
@@ -17,6 +18,23 @@ def image_bytes(size=(400, 400), color=(200, 30, 30), fmt="PNG"):
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
     return buffer.getvalue()
+
+
+def test_case_form_color_and_model_tokens():
+    name = "Fractal Design Define 7 Black ATX Mid Tower Computer Case"
+    assert promote_case_images.form_of(name) == "ATX"
+    assert promote_case_images.color_of(name) == "black"
+    tokens = promote_case_images.model_tokens(name, "fractal")
+    assert "define" in tokens and "7" in tokens
+    assert promote_case_images.form_of("Corsair 4000D Airflow White ATX Mid Tower") == "ATX"
+
+
+def test_motherboard_socket_form_and_tokens():
+    assert promote_motherboard_images.brand_of("ASUS PRIME B650M-A WIFI") == "asus"
+    assert promote_motherboard_images.socket_of("ASUS PRIME B650M-A AM5") == "AM5"
+    assert promote_motherboard_images.form_of("ASUS PRIME B650M-A Micro ATX") == "MATX"
+    tokens = promote_motherboard_images.model_tokens("ASUS PRIME B650M-A", "asus")
+    assert "prime" in tokens and "b650m" in tokens and "a" in tokens
 
 
 def test_memory_kit_speed_and_tokens():
