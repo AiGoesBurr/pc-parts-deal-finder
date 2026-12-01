@@ -213,6 +213,16 @@ external-storage batches under `data/image_candidates/inbox/`, writes one
 review page per category, and creates an index at
 `data/image_candidates/inbox/index.html`.
 
+CPU images can be promoted automatically by exact model key:
+
+```powershell
+py -3.11 scripts\promote_cpu_images.py --dry-run
+py -3.11 scripts\promote_cpu_images.py
+```
+
+It skips bundles, laptops and accessories, and refuses images shared by more
+than one CPU model. Review the dry-run list before promoting a new batch.
+
 In `review.html`, select one photo per product and
 download the selections CSV, then promote them all:
 
