@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PC Parts Image Collector
 // @namespace    https://pc-parts-an-deals.onrender.com/
-// @version      3.0
-// @description  One-click collection of product image URLs into a CSV, plus a cross-page queue.
+// @version      4.0
+// @description  One-click collection of product image URLs from one page or every listing page, plus a cross-page queue.
 // @match        https://*/*
 // @run-at       document-idle
 // @grant        GM_setClipboard
@@ -15,10 +15,18 @@
   if (document.getElementById("pcparts-image-tools")) return;
 
   const QUEUE_KEY = "pcparts_image_queue_v3";
+  const AUTO_KEY = "pcparts_image_auto_v3";
   const MAX_QUEUE = 4000;
   const MAX_PAGE_IMAGES = 14;
   const MAX_LISTING_ROWS = 240;
+  const AUTO_MAX_PAGES = 50;
+  const AUTO_MAX_MS = 30 * 60 * 1000;
+  const PAGE_DELAY_MS = 2400;
+  const LOAD_DELAY_MS = 1800;
   const PRODUCT_PATH = /\/(?:p|product|products|dp|ip|itm|site|item|goods)\//i;
+
+  let navTimer = null;
+  let resuming = false;
 
   // ---------- storage ----------
 
@@ -37,6 +45,37 @@
       localStorage.setItem(QUEUE_KEY, JSON.stringify(rows.slice(-MAX_QUEUE)));
     } catch (e) {
       // Private mode can reject storage; the current download still works.
+    }
+  }
+
+  function readAuto() {
+    try {
+      const raw = localStorage.getItem(AUTO_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function loadAuto() {
+    const auto = readAuto();
+    return auto && auto.active ? auto : null;
+  }
+
+  function saveAuto(auto) {
+    try {
+      localStorage.setItem(AUTO_KEY, JSON.stringify(auto));
+    } catch (e) {
+      // Private mode can reject storage.
+    }
+  }
+
+  function clearAuto() {
+    try {
+      localStorage.removeItem(AUTO_KEY);
+    } catch (e) {
+      // ignore
     }
   }
 
@@ -87,12 +126,21 @@
     }
   }
 
-  function canonicalPage(url) {
+  function navigationUrl(url) {
     try {
       const parsed = new URL(url, location.href);
-      parsed.hash = "";
       ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
        "cm_sp", "nm_mc", "source", "ICID", "cjdata", "ref", "ref_"].forEach(p => parsed.searchParams.delete(p));
+      return parsed.toString();
+    } catch (e) {
+      return String(url || "");
+    }
+  }
+
+  function canonicalPage(url) {
+    try {
+      const parsed = new URL(navigationUrl(url));
+      parsed.hash = "";
       return parsed.toString();
     } catch (e) {
       return String(url || "");
@@ -447,18 +495,26 @@
     return dedupeRows(rows).slice(0, MAX_LISTING_ROWS);
   }
 
-  function collectPage() {
+  function collectCurrentPage(download) {
     const kind = detectKind();
     const rows = kind === "listing" ? collectListing() : collectProduct();
     if (!rows.length) {
+      return { rows: [], added: 0, total: readQueue().length, kind };
+    }
+    const { added, total } = addRows(rows);
+    if (download) downloadRows(rows, kind);
+    return { rows, added, total, kind };
+  }
+
+  function collectPage() {
+    const result = collectCurrentPage(true);
+    if (!result.rows.length) {
       toast("No product images found on this page.", "Try a product detail page or a search/category listing.");
       return [];
     }
-    const { added, total } = addRows(rows);
-    downloadRows(rows, kind);
-    const extra = added < rows.length ? ` · ${rows.length - added} already queued` : "";
-    toast(`Saved ${rows.length} image${rows.length === 1 ? "" : "s"} to CSV${extra}.`, `Queue now holds ${total}.`);
-    return rows;
+    const extra = result.added < result.rows.length ? ` · ${result.rows.length - result.added} already queued` : "";
+    toast(`Saved ${result.rows.length} image${result.rows.length === 1 ? "" : "s"} to CSV${extra}.`, `Queue now holds ${result.total}.`);
+    return result.rows;
   }
 
   function addRows(rows) {
@@ -532,6 +588,279 @@
     toast(`Saved ${queue.length} queued image${queue.length === 1 ? "" : "s"} to CSV.`);
   }
 
+  // ---------- paginated batch ----------
+
+  function pageKey(url) {
+    try {
+      const parsed = new URL(url, location.href);
+      parsed.hash = "";
+      ["page", "pageNumber", "currentPage", "offset", "start"].forEach(key => {
+        parsed.searchParams.delete(key);
+      });
+      const params = Array.from(parsed.searchParams.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([key, value]) => `${key}=${value}`)
+        .join("&");
+      return `${parsed.hostname.replace(/^www\./i, "")}${parsed.pathname}${params ? "?" + params : ""}`.toLowerCase();
+    } catch (e) {
+      return String(url || "").toLowerCase();
+    }
+  }
+
+  function currentPageNumber() {
+    try {
+      const url = new URL(location.href);
+      for (const key of ["page", "pageNumber", "currentPage"]) {
+        if (!url.searchParams.has(key)) continue;
+        const value = parseInt(url.searchParams.get(key), 10);
+        if (value > 0) return { kind: "query", key, value };
+      }
+      let match = url.pathname.match(/\/page\/(\d+)/i);
+      if (match) return { kind: "path", value: parseInt(match[1], 10) };
+      match = url.hash.match(/page=(\d+)/i);
+      if (match) return { kind: "hash", value: parseInt(match[1], 10) };
+    } catch (e) {}
+    return null;
+  }
+
+  function nextPageFromParam() {
+    const current = currentPageNumber();
+    if (!current) return null;
+    const next = new URL(location.href);
+    if (current.kind === "query") {
+      next.searchParams.set(current.key, String(current.value + 1));
+    } else if (current.kind === "path") {
+      next.pathname = next.pathname.replace(/\/page\/\d+/i, `/page/${current.value + 1}`);
+    } else {
+      next.hash = next.hash.replace(/page=\d+/i, `page=${current.value + 1}`);
+    }
+    return next.href;
+  }
+
+  function totalPageCount() {
+    let best = null;
+    document.querySelectorAll('[class*="pagination"], [class*="pager"]').forEach(element => {
+      const text = element.textContent || "";
+      const pattern = /\bpage\s+\d+\s*\/\s*(\d{1,4})(?!\d)/gi;
+      let match;
+      while ((match = pattern.exec(text))) {
+        const value = parseInt(match[1], 10);
+        if (value > 0 && (best === null || value > best)) best = value;
+      }
+    });
+    return best;
+  }
+
+  function isNextLink(anchor) {
+    const label = (anchor.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const aria = (anchor.getAttribute("aria-label") || "").trim().toLowerCase();
+    const title = (anchor.getAttribute("title") || "").trim().toLowerCase();
+    const cls = (typeof anchor.className === "string" ? anchor.className : "").toLowerCase();
+    if (/paginations-next|pagination-next|pager-next|next-page|next_page/.test(cls)) return true;
+    if (/\bnext\b/.test(aria) || /\bnext\b/.test(title)) return true;
+    return ["next", "next page", "next ›", "next »", "›", "»", ">", "→"].includes(label);
+  }
+
+  function findNextPage() {
+    const disabled = document.querySelector(
+      '[class*="pagination"] [class*="next"].is-disabled, ' +
+      '[class*="pagination"] [class*="next"].disabled, ' +
+      '[class*="pagination"] [class*="next"][aria-disabled="true"]'
+    );
+    if (disabled) return null;
+
+    const head = document.querySelector('link[rel="next"]');
+    if (head && head.href) return head.href;
+
+    const scopes = Array.from(document.querySelectorAll(
+      '[class*="pagination"], [class*="pager"], [class*="paginator"]'
+    ));
+    document.querySelectorAll("nav[aria-label]").forEach(nav => {
+      if (/pagination|pager/i.test(nav.getAttribute("aria-label") || "")) scopes.push(nav);
+    });
+    for (const scope of scopes) {
+      const link = Array.from(scope.querySelectorAll("a[href]")).find(isNextLink);
+      if (link && link.href && !/^javascript:/i.test(link.href)) return link.href;
+    }
+    return nextPageFromParam();
+  }
+
+  function afterListingReady(callback, attempts) {
+    if (detectKind() === "listing" || attempts <= 0) {
+      callback();
+      return;
+    }
+    setTimeout(() => afterListingReady(callback, attempts - 1), 500);
+  }
+
+  function recordAutoPage(pageUrl) {
+    const auto = loadAuto();
+    if (!auto) return;
+    const clean = navigationUrl(pageUrl);
+    if (!auto.visited.includes(clean)) auto.visited.push(clean);
+    auto.pages = auto.visited.length;
+    auto.lastCollectedUrl = clean;
+    saveAuto(auto);
+    updateAutoUI();
+  }
+
+  function startAuto() {
+    if (loadAuto()) {
+      stopAuto();
+      return;
+    }
+    if (detectKind() !== "listing") {
+      toast("Open a search or category page first.", "Collect all pages follows the listing's own pagination.");
+      return;
+    }
+    const queue = readQueue();
+    if (queue.length && !confirm(`Start a new batch? This clears ${queue.length} queued image(s).`)) {
+      return;
+    }
+    if (queue.length) {
+      writeQueue([]);
+      updateBadge(0);
+    }
+    const total = totalPageCount();
+    const start = canonicalPage(location.href);
+    const auto = {
+      active: true,
+      host: location.hostname,
+      key: pageKey(start),
+      startUrl: start,
+      visited: [],
+      pages: 0,
+      maxPages: Math.min(AUTO_MAX_PAGES, total || AUTO_MAX_PAGES),
+      startedAt: new Date().toISOString(),
+    };
+    saveAuto(auto);
+    updateAutoUI();
+    const result = collectCurrentPage(false);
+    if (!result.rows.length) {
+      finishAuto("No images found on the first page.");
+      return;
+    }
+    recordAutoPage(start);
+    toast("Page 1 collected", `${result.added} new · ${readQueue().length} images so far`);
+    advanceAuto();
+  }
+
+  function resumeAuto() {
+    if (resuming) return;
+    const auto = loadAuto();
+    if (!auto) return;
+    if (Date.now() - (Date.parse(auto.startedAt || "") || 0) > AUTO_MAX_MS) {
+      finishAuto("Auto-collect expired.");
+      return;
+    }
+    if (auto.host !== location.hostname || pageKey(location.href) !== auto.key) {
+      finishAuto("The page left the search being collected.");
+      return;
+    }
+    const currentUrl = navigationUrl(location.href);
+    if (auto.lastCollectedUrl === currentUrl) {
+      // A reload of a page we already captured should continue, not duplicate.
+      setTimeout(() => {
+        if (loadAuto()) advanceAuto();
+      }, LOAD_DELAY_MS);
+      return;
+    }
+    resuming = true;
+    updateAutoUI();
+    setTimeout(() => {
+      afterListingReady(() => {
+        try {
+          const current = loadAuto();
+          if (!current) return;
+          if (detectKind() !== "listing") {
+            finishAuto("No listing found on this page.");
+            return;
+          }
+          const pageUrl = navigationUrl(location.href);
+          const already = current.visited.includes(pageUrl);
+          const result = collectCurrentPage(false);
+          if (!result.rows.length) {
+            finishAuto("No images found on this page.");
+            return;
+          }
+          if (already && result.added === 0) {
+            finishAuto("This page was already collected.");
+            return;
+          }
+          recordAutoPage(pageUrl);
+          const updated = loadAuto();
+          toast(`Page ${updated ? updated.pages : current.pages} collected`, `${result.added} new · ${readQueue().length} images so far`);
+          advanceAuto();
+        } finally {
+          resuming = false;
+        }
+      }, 10);
+    }, LOAD_DELAY_MS);
+  }
+
+  function advanceAuto() {
+    const auto = loadAuto();
+    if (!auto) return;
+    if (auto.pages >= auto.maxPages) {
+      finishAuto(`Reached the ${auto.maxPages}-page limit.`);
+      return;
+    }
+    const total = totalPageCount();
+    if (total && auto.pages >= total) {
+      finishAuto(`Reached the last page (${total}).`);
+      return;
+    }
+    const next = findNextPage();
+    if (!next) {
+      finishAuto("No next page found.");
+      return;
+    }
+    const nextUrl = navigationUrl(next);
+    if (pageKey(nextUrl) !== auto.key) {
+      finishAuto("Pagination left this search.");
+      return;
+    }
+    if (auto.visited.includes(nextUrl)) {
+      finishAuto("Next page was already visited.");
+      return;
+    }
+    toast(`Next page in ${Math.round(PAGE_DELAY_MS / 1000)}s`, `${auto.pages} page(s) · ${readQueue().length} images collected`);
+    clearTimeout(navTimer);
+    navTimer = setTimeout(() => location.assign(nextUrl), PAGE_DELAY_MS);
+  }
+
+  function finishAuto(reason) {
+    const auto = readAuto();
+    clearTimeout(navTimer);
+    if (auto) {
+      auto.active = false;
+      auto.finishedAt = new Date().toISOString();
+      auto.reason = reason;
+      saveAuto(auto);
+    }
+    updateAutoUI();
+    const queue = readQueue();
+    if (queue.length) {
+      toast(`Finished: ${reason}`, `${queue.length} images ready — opening the queue. Click Download all CSV.`);
+      openPanel();
+    } else {
+      toast(`Finished: ${reason}`, "No images were collected.");
+    }
+  }
+
+  function stopAuto() {
+    const auto = readAuto();
+    clearTimeout(navTimer);
+    if (auto) {
+      auto.active = false;
+      auto.finishedAt = new Date().toISOString();
+      auto.reason = "Stopped by you.";
+      saveAuto(auto);
+    }
+    updateAutoUI();
+    toast("Auto-collect stopped.", "Collected images are kept in the queue.");
+  }
+
   // ---------- interface ----------
 
   function escapeHtml(value) {
@@ -557,11 +886,41 @@
 
   function updateBadge(count) {
     const badge = document.getElementById("pci-queue");
-    if (!badge) return;
     const total = count == null ? readQueue().length : count;
-    badge.textContent = `Queue ${total}`;
-    badge.disabled = total === 0;
-    badge.style.opacity = total === 0 ? ".55" : "1";
+    if (badge) {
+      badge.textContent = `Queue ${total}`;
+      badge.disabled = total === 0;
+      badge.style.opacity = total === 0 ? ".55" : "1";
+    }
+    updateAutoUI();
+  }
+
+  function updateAutoUI() {
+    const auto = loadAuto();
+    const raw = readAuto();
+    const collect = document.getElementById("pci-collect");
+    if (collect) {
+      collect.textContent = auto ? "Stop collecting" : "Collect all pages";
+      collect.style.background = auto ? "#b91c1c" : "#2563eb";
+    }
+    const panelAuto = document.getElementById("pci-auto");
+    if (panelAuto) {
+      panelAuto.textContent = auto ? "Stop collecting" : "Collect all pages";
+      panelAuto.style.background = auto ? "#b91c1c" : "#2563eb";
+    }
+    const single = document.getElementById("pci-single");
+    if (single) single.disabled = !!auto;
+    const status = document.getElementById("pci-status");
+    if (status) {
+      const queue = readQueue();
+      if (auto) {
+        status.textContent = `Collecting page ${auto.pages || 1} · ${auto.visited.length} page(s) visited · ${queue.length} images`;
+      } else if (raw && raw.finishedAt) {
+        status.textContent = `Finished${raw.reason ? ": " + raw.reason : ""} · ${queue.length} images ready`;
+      } else {
+        status.textContent = `Queue: ${queue.length} images`;
+      }
+    }
   }
 
   function panelRow(row, index) {
@@ -590,13 +949,15 @@
         <div><strong>Image queue</strong> <span style="color:#94a3b8">· ${queue.length}</span></div>
         <button type="button" id="pci-close" style="background:transparent;color:#94a3b8;border:0;font-size:19px;cursor:pointer">×</button>
       </div>
+      <div id="pci-status" style="padding:8px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:12px">Queue: ${queue.length} images</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid #1e293b">
-        <button type="button" id="pci-collect-here" style="background:#2563eb;color:#fff;border:0;border-radius:6px;padding:7px 11px;cursor:pointer">Collect this page</button>
+        <button type="button" id="pci-auto" style="background:#2563eb;color:#fff;border:0;border-radius:6px;padding:7px 11px;cursor:pointer">Collect all pages</button>
+        <button type="button" id="pci-single" style="background:#1e293b;color:#f1f5f9;border:1px solid #334155;border-radius:6px;padding:7px 11px;cursor:pointer">Collect this page</button>
         <button type="button" id="pci-download-all" style="background:#1e293b;color:#f1f5f9;border:1px solid #334155;border-radius:6px;padding:7px 11px;cursor:pointer" ${queue.length ? "" : "disabled"}>Download all CSV</button>
         <button type="button" id="pci-clear" style="background:transparent;color:#fca5a5;border:1px solid #7f1d1d;border-radius:6px;padding:7px 11px;cursor:pointer" ${queue.length ? "" : "disabled"}>Clear</button>
       </div>
       <div id="pci-list" style="overflow:auto;padding:0 14px 10px">
-        ${queue.length ? queue.map(panelRow).join("") : `<p style="color:#94a3b8;margin:14px 0">Nothing queued yet. Click “Collect images” on a product or listing page.</p>`}
+        ${queue.length ? queue.map(panelRow).join("") : `<p style="color:#94a3b8;margin:14px 0">Nothing queued yet. Click “Collect all pages” on a search/category page.</p>`}
       </div>
       <div style="padding:9px 14px;border-top:1px solid #1e293b;color:#94a3b8;font-size:11px">
         Rows are saved across pages. Download all, then run
@@ -606,12 +967,18 @@
 
     const close = () => panel.remove();
     panel.querySelector("#pci-close").onclick = close;
-    panel.querySelector("#pci-collect-here").onclick = () => {
+    panel.querySelector("#pci-auto").onclick = () => {
+      if (loadAuto()) stopAuto();
+      else startAuto();
+    };
+    panel.querySelector("#pci-single").onclick = () => {
       const rows = collectPage();
       if (rows.length) close();
     };
     panel.querySelector("#pci-download-all").onclick = () => downloadQueue();
     panel.querySelector("#pci-clear").onclick = () => {
+      clearTimeout(navTimer);
+      clearAuto();
       writeQueue([]);
       updateBadge(0);
       close();
@@ -627,19 +994,26 @@
         openPanel();
       };
     });
+    updateAutoUI();
   }
 
   function installButtons() {
     const box = document.createElement("div");
     box.id = "pcparts-image-tools";
-    box.style.cssText = "position:fixed;left:18px;bottom:18px;z-index:2147483646;display:flex;gap:8px;align-items:center;font:600 12px system-ui,sans-serif";
+    box.style.cssText = "position:fixed;left:18px;bottom:18px;z-index:2147483646;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 36px);font:600 12px system-ui,sans-serif";
     box.innerHTML = `
-      <button type="button" id="pci-collect" title="Collect product image URLs on this page and download a CSV (Alt+Shift+I)"
-              style="background:#2563eb;color:#fff;border:0;border-radius:999px;padding:10px 15px;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)">Collect images</button>
+      <button type="button" id="pci-collect" title="Collect every listing page and finish with one CSV (Alt+Shift+I)"
+              style="background:#2563eb;color:#fff;border:0;border-radius:999px;padding:10px 15px;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)">Collect all pages</button>
+      <button type="button" id="pci-single" title="Collect only the page you are on"
+              style="background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:999px;padding:10px 13px;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)">This page</button>
       <button type="button" id="pci-queue" disabled
               style="background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:999px;padding:10px 13px;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)">Queue 0</button>`;
     document.body.appendChild(box);
-    box.querySelector("#pci-collect").onclick = () => collectPage();
+    box.querySelector("#pci-collect").onclick = () => {
+      if (loadAuto()) stopAuto();
+      else startAuto();
+    };
+    box.querySelector("#pci-single").onclick = () => collectPage();
     box.querySelector("#pci-queue").onclick = () => openPanel();
     updateBadge(readQueue().length);
   }
@@ -649,10 +1023,21 @@
       if (!event.altKey || !event.shiftKey) return;
       if (String(event.key || "").toLowerCase() !== "i") return;
       event.preventDefault();
-      collectPage();
+      if (loadAuto()) {
+        stopAuto();
+      } else if (detectKind() === "listing") {
+        startAuto();
+      } else {
+        collectPage();
+      }
     }, true);
   }
 
   installButtons();
   bindShortcut();
+  window.addEventListener("hashchange", () => {
+    if (!loadAuto() || !/page=\d+/i.test(location.hash)) return;
+    setTimeout(resumeAuto, LOAD_DELAY_MS);
+  });
+  resumeAuto();
 })();

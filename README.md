@@ -169,12 +169,22 @@ verified-image map.
 
 #### One-click browser collection
 
-Install `scripts/image_exporter.user.js` in Tampermonkey. On a product detail
-page or a search/category listing, click **Collect images** in the bottom-left
-corner. It scrapes every usable image URL, adds the rows to a cross-page queue,
-and downloads one uniquely named CSV such as
-`images_newegg_product_20261130-120000.csv`. `Alt+Shift+I` does the same thing;
-the **Queue** button lets you review several pages and download them as one CSV.
+Install `scripts/image_exporter.user.js` in Tampermonkey.
+
+- On a search or category page, click **Collect all pages**. It follows the
+  site's pagination automatically, keeps one queue across page loads, stops at
+  the last page, and opens the queue. Click **Download all CSV** to get one
+  combined file such as `images_newegg_queue_20261130-193246.csv`.
+- On a product detail page, click **This page** to collect that product's
+  images and download them immediately.
+- `Alt+Shift+I` starts or stops a listing run. While running, the button becomes
+  **Stop collecting**; collected rows are kept if you stop.
+- **Queue** shows everything collected and lets you remove rows before
+  downloading.
+
+The batch follows standard `rel="next"` / pagination links and `?page=N` URLs,
+with a 50-page safety limit. It starts a clean batch (after confirming if the
+queue already has rows) and expires after 30 minutes if left running.
 
 ```bash
 python scripts/collect_images.py "path/to/images_*.csv"
