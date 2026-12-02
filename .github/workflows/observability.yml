@@ -39,13 +39,15 @@ jobs:
           print("vitals:", vitals)
 
           breaches = []
-          if (latency.get("p95_ms") or 0) > 800:
+          # Ignore cold-start samples; a fresh Render instance needs a few
+          # requests before its p95 is meaningful.
+          if (latency.get("samples") or 0) >= 50 and (latency.get("p95_ms") or 0) > 800:
               breaches.append(f"server p95 {latency['p95_ms']}ms > 800ms")
           lcp = (vitals.get("LCP") or {}).get("p75")
-          if lcp and lcp > 4000:
+          if (vitals.get("LCP") or {}).get("samples", 0) >= 20 and lcp and lcp > 4000:
               breaches.append(f"LCP p75 {lcp}ms > 4000ms")
           cls = (vitals.get("CLS") or {}).get("p75")
-          if cls and cls > 0.25:
+          if (vitals.get("CLS") or {}).get("samples", 0) >= 20 and cls and cls > 0.25:
               breaches.append(f"CLS p75 {cls} > 0.25")
 
           token = os.environ.get("RUM_TOKEN") or os.environ.get("CSP_REPORT_TOKEN")

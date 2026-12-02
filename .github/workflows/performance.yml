@@ -77,3 +77,4 @@ jobs:
           configPath: ./perf/lighthouserc-mobile.json
           budgetPath: ./perf/budgets.json
           uploadArtifacts: true
+          artifactName: lighthouse-results-mobile
