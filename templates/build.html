@@ -38,7 +38,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
 const CATS = {{ cats|tojson }};
 const REGION = "{{ region }}";
 const CAT_ORDER = ["cpu","gpu","memory","storage","psu","motherboard","case","cooler"];

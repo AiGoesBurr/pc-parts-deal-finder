@@ -2,7 +2,7 @@
 {% block title %}{{ row.name }} - Price, Specs &amp; Value - PC Parts Deal Finder{% endblock %}
 {% block head %}
 {% for block in json_ld %}
-<script type="application/ld+json">{{ block|tojson }}</script>
+<script nonce="{{ csp_nonce }}" type="application/ld+json">{{ block|tojson }}</script>
 {% endfor %}
 {% endblock %}
 {% block content %}
@@ -254,7 +254,7 @@
 {% block scripts %}
 {% if history_stats.count >= 2 %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function(){
   const points = {{ history_stats.points|tojson }};
   const canvas = document.getElementById("priceHistory");
@@ -283,7 +283,7 @@
 })();
 </script>
 {% endif %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (function(){
   const CAT = {{ cat|tojson }};
   const NAME = {{ row.name|tojson }};

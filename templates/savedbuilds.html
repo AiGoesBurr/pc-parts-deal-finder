@@ -7,7 +7,7 @@
 <div id="list" class="row g-3"></div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
 const CATS = {{ cats|tojson }};
 function esc(s){ if(s===null||s===undefined) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 const CAT_ORDER = ["cpu","gpu","memory","storage","psu","motherboard","case","cooler"];

@@ -15,9 +15,39 @@ def test_security_headers_on_pages_and_api():
         assert "strict-origin-when-cross-origin" in response.headers["Referrer-Policy"]
         assert "camera=()" in response.headers["Permissions-Policy"]
         assert "max-age=31536000" in response.headers["Strict-Transport-Security"]
-        csp = response.headers["Content-Security-Policy-Report-Only"]
+        csp = response.headers["Content-Security-Policy"]
         assert "default-src 'self'" in csp
         assert "frame-ancestors 'none'" in csp
+        assert "report-uri /api/csp-report" in csp
+        nonce = re.search(r"'nonce-([^']+)'", csp).group(1)
+        if response.content_type.startswith("text/html"):
+            assert f'nonce="{nonce}"' in response.get_data(as_text=True)
+        script_elem = re.search(r"script-src-elem ([^;]+)", csp).group(1)
+        assert "unsafe-inline" not in script_elem
+        assert "'nonce-" in script_elem
+
+
+def test_every_inline_script_and_style_has_a_nonce():
+    from bs4 import BeautifulSoup
+    client = app.test_client()
+    for path in (
+        "/", "/deals", "/category/cpu", "/build", "/compare?cat=cpu",
+        "/watchlist", "/part/cpu/amd-ryzen-7-9800x3d",
+    ):
+        soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
+        for tag in soup.find_all(["script", "style"]):
+            if tag.get("src"):
+                continue
+            assert tag.get("nonce"), (path, str(tag)[:120])
+
+
+def test_csp_report_endpoint_accepts_reports():
+    response = app.test_client().post(
+        "/api/csp-report",
+        json={"csp-report": {"blocked-uri": "https://example.com/x.js"}},
+        content_type="application/csp-report",
+    )
+    assert response.status_code == 204
 
 
 def test_static_assets_are_cacheable_but_service_worker_is_not():

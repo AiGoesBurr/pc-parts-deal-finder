@@ -40,7 +40,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
 const CAT = "{{ cat }}";
 const REGION = "{{ region }}";
 const SEL_KEY = "compare_"+CAT;

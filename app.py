@@ -18,6 +18,7 @@ from images import find_photo, verified_image_url, verified_image_info
 import og_image as og_render
 import alerts as alert_store
 import deal_store
+import deal_images
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
     board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
@@ -193,6 +194,17 @@ def _rate_response(retry):
     return jsonify({"error": "rate limited", "retry_after": retry}), 429, {"Retry-After": str(retry)}
 
 
+@app.route("/api/csp-report", methods=["POST"])
+def csp_report():
+    """Collect browser CSP violations without letting the log grow unbounded."""
+    if _rate_limited("csp_report", 60):
+        return "", 204
+    raw = request.get_data(cache=False, as_text=True)[:4096]
+    if raw:
+        logger.warning("csp report: %s", raw)
+    return "", 204
+
+
 
 # Retailer search links per region. Only well-known, stable search URLs are
 # listed; Google Shopping fills the gap where a local retailer URL is not
@@ -303,9 +315,20 @@ def _persist_region(response):
     return response
 
 
+@app.before_request
+def _new_csp_nonce():
+    g.csp_nonce = secrets.token_urlsafe(16)
+
+
 @app.after_request
 def _security_headers(response):
-    """Conservative headers; CSP starts report-only to avoid breaking pages."""
+    """Security headers plus a nonce-based CSP.
+
+    Inline <script>/<style> blocks carry the request nonce. Legacy HTML
+    attributes are scoped separately so inline event/style attributes keep
+    working while script and style elements are locked down.
+    """
+    nonce = getattr(g, "csp_nonce", "")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -316,19 +339,24 @@ def _security_headers(response):
         "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
     )
     response.headers.setdefault(
-        "Content-Security-Policy-Report-Only",
+        "Content-Security-Policy",
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net "
+        f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net "
         "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
-        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        f"script-src-elem 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net "
+        "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
+        "script-src-attr 'unsafe-inline'; "
+        f"style-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+        f"style-src-elem 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+        "style-src-attr 'unsafe-inline'; "
         "img-src 'self' data: https:; "
-        "connect-src 'self' https://pagead2.googlesyndication.com "
-        "https://*.doubleclick.net; "
+        "connect-src 'self' https://cdn.jsdelivr.net "
+        "https://pagead2.googlesyndication.com https://*.doubleclick.net; "
         "font-src 'self' https://cdn.jsdelivr.net; "
         "frame-src https://googleads.g.doubleclick.net "
         "https://*.doubleclick.net https://*.googlesyndication.com; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; "
-        "object-src 'none'",
+        "object-src 'none'; report-uri /api/csp-report",
     )
     return response
 
@@ -366,6 +394,7 @@ def inject_region():
             "data_age_days": age_days,
             "prices_are_recent": age_days is not None and age_days <= 14,
             "alerts_enabled": alert_store.enabled(),
+            "csp_nonce": getattr(g, "csp_nonce", ""),
             "adsense_client": os.environ.get("ADSENSE_CLIENT", "ca-pub-2012616805883507")}
 
 CATS = {
@@ -2704,6 +2733,22 @@ def api_placeholder():
            '<text x="48" y="54" text-anchor="middle" font-family="Arial,sans-serif" '
            'font-size="15" font-weight="700" fill="#64748b">' + label + '</text></svg>')
     return Response(svg, mimetype="image/svg+xml")
+
+
+@app.route("/api/deal-image")
+def api_deal_image():
+    url = (request.args.get("url") or "").strip()[:2000]
+    cat = request.args.get("cat") or ""
+    if _rate_limited("api_deal_image", 180):
+        return redirect(url_for("api_placeholder", cat=cat), code=302)
+    payload = deal_images.fetch(url, request.args.get("w", 160))
+    if not payload:
+        return redirect(url_for("api_placeholder", cat=cat), code=302)
+    return Response(
+        payload, mimetype="image/webp",
+        headers={"Cache-Control": "public, max-age=604800, immutable"},
+    )
+
 
 @app.route("/api/autobuild")
 def api_autobuild():

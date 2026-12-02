@@ -226,7 +226,7 @@
 {% endblock %}
 {% block scripts %}
 {% if not data_saved_ts %}
-<script>
+<script nonce="{{ csp_nonce }}">
 let homeTries = 0;
 async function waitForData(){
   homeTries++;
@@ -240,7 +240,7 @@ async function waitForData(){
 waitForData();
 </script>
 {% else %}
-<script>
+<script nonce="{{ csp_nonce }}">
 let sawScraping = false;
 async function poll(){
   try {

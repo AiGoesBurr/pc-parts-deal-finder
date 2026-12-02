@@ -13,7 +13,7 @@
 {% endif %}
 {% if not data_saved_ts %}
 <div class="alert alert-info small">No price data for {{ region|upper }} yet. The scraper has been asked to gather it; check back in a few minutes or <a href="{{ request.path }}?region=us{% if request.args.get('q') %}&q={{ request.args.get('q')|urlencode }}{% endif %}">switch to US data</a>.</div>
-<script>
+<script nonce="{{ csp_nonce }}">
 let regionTries = 0;
 async function pollRegion(){
   regionTries++;
@@ -120,7 +120,7 @@ pollRegion();
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 const CAT = "{{ cat }}";
 const META = {{ meta|tojson }};
 const REGION = "{{ region }}";

@@ -1,4 +1,4 @@
-const CACHE = "pcparts-static-v3";
+const CACHE = "pcparts-static-v4";
 const ASSETS = ["/", "/static/manifest.json", "/static/icons/icon-192.png", "/static/icons/icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
@@ -12,6 +12,9 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  // Let the browser handle cross-origin requests; caching them in the worker
+  // can be blocked by the page CSP connect-src policy.
+  if (url.origin !== self.location.origin) return;
   // Never serve dynamic data (prices, status, history) from cache.
   if (url.pathname.startsWith("/api/") || url.pathname === "/deals" || url.pathname === "/search") {
     e.respondWith(fetch(req).catch(() => caches.match(req)));

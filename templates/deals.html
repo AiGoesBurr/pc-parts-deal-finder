@@ -62,7 +62,7 @@
   {% if deals_loading %}
   <p class="mb-1">Gathering deals from the PC hardware feeds...</p>
   <p class="muted small mb-0">This page will refresh automatically in a few seconds.</p>
-  <script>setTimeout(() => location.reload(), 8000);</script>
+  <script nonce="{{ csp_nonce }}">setTimeout(() => location.reload(), 8000);</script>
   {% else %}
   <p class="mb-1">No matching deals right now.</p>
   <p class="muted small mb-0">The feed refreshes every 10 minutes. Try another category, clear the filters, or check back shortly.</p>
@@ -76,7 +76,8 @@
     <article class="card p-3 h-100 d-flex flex-column">
       <div class="d-flex align-items-start gap-2 mb-2">
         {% if d.image %}
-        <img src="{{ d.image }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" style="object-fit:contain;border-radius:6px;background:var(--bg)" onerror="this.style.display='none'">
+        <img src="{{ url_for('api_deal_image', url=d.image, cat=d.cat) }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" style="object-fit:contain;border-radius:6px;background:var(--bg)" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block'">
+        <span class="badge text-bg-secondary align-self-start" style="display:none">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>
         {% else %}
         <span class="badge text-bg-secondary align-self-start">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>
         {% endif %}
