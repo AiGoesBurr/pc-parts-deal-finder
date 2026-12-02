@@ -1,0 +1,52 @@
+name: Deal link health
+
+on:
+  schedule:
+    - cron: "20 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Check a sample of live deal links
+        env:
+          DEAL_LINK_TOKEN: ${{ secrets.DEAL_LINK_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.onrender.com' }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import time
+          import requests
+
+          token = os.environ.get("DEAL_LINK_TOKEN")
+          if not token:
+              print("DEAL_LINK_TOKEN is not set; skipping")
+              sys.exit(0)
+          base = os.environ["SITE_URL"].rstrip("/")
+          headers = {"X-Deal-Link-Token": token}
+          started = requests.post(base + "/api/deal-links/check", headers=headers, timeout=30)
+          started.raise_for_status()
+          print(started.json())
+          for _ in range(30):
+              time.sleep(10)
+              status = requests.get(base + "/api/deal-links/status", headers=headers, timeout=30)
+              status.raise_for_status()
+              body = status.json()
+              if not body.get("running"):
+                  print(body)
+                  break
+          else:
+              print("link check did not finish in five minutes")
+              sys.exit(2)
+          PY

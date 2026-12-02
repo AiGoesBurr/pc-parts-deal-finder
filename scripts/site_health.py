@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 PAGES = [
     "/", "/deals", "/category/cpu", "/category/prebuilt",
     "/part/cpu/amd-ryzen-7-9800x3d", "/build", "/compat",
-    "/leaderboard", "/sources",
+    "/leaderboard", "/sources", "/version",
 ]
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 

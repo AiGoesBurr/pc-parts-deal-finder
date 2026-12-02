@@ -21,9 +21,36 @@ jobs:
         working-directory: e2e
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
       - name: Run browser tests
         working-directory: e2e
         env:
           CI: "true"
-        run: npx playwright test
+        run: npx playwright test --grep-invert "visual baseline"
+
+  visual:
+    # Screenshot baselines are platform-specific; keep them on a Windows runner
+    # so the committed win32 images are actually comparison-tested.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          pip install -r requirements-dev.txt
+          pip install --no-deps -r requirements-pcpp.txt
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install chromium
+      - name: Run visual regression tests
+        working-directory: e2e
+        env:
+          CI: "true"
+        run: npx playwright test tests/visual.spec.js --project=chromium

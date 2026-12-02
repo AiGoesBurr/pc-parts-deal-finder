@@ -90,7 +90,7 @@ function money(v){ if(v===null||v===undefined) return ""; return CURRENCY + Numb
 function renderChips(){
   const box = document.getElementById("selectedChips");
   box.innerHTML = [...selected].map(n =>
-    `<span class="badge text-bg-secondary d-inline-flex align-items-center gap-2">${esc(n)}<button type="button" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="Remove ${esc(n)}" data-name="${encodeURIComponent(n)}"></button></span>`
+    `<span class="badge text-bg-secondary d-inline-flex align-items-center gap-2">${esc(n)}<button type="button" class="btn-close btn-close-white chip-close" aria-label="Remove ${esc(n)}" data-name="${encodeURIComponent(n)}"></button></span>`
   ).join("");
   box.querySelectorAll("button[data-name]").forEach(btn => {
     btn.onclick = () => { selected.delete(decodeURIComponent(btn.dataset.name)); saveSelection(); renderAll(); };

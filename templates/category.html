@@ -51,7 +51,7 @@ pollRegion();
       </select>
     </div>
     <div class="col-md-2">
-      <button id="compareBtn" class="btn btn-sm btn-primary w-100" disabled onclick="goCompare()">Compare</button>
+      <button id="compareBtn" class="btn btn-sm btn-primary w-100" disabled>Compare</button>
     </div>
     <div class="col-md-3"><label class="small mb-0"><input type="checkbox" id="eligibleOnly" checked> Current &amp; priced parts only</label></div>
     {% if cat == 'cpu' %}
@@ -106,7 +106,7 @@ pollRegion();
 <!-- Price history modal -->
 <div class="modal fade" id="histModal" tabindex="-1">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content" style="background:#1e293b;color:#e2e8f0">
+    <div class="modal-content hist-modal">
       <div class="modal-header"><h5 class="modal-title" id="histTitle">Price history</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body"><canvas id="histChart" height="200"></canvas><p id="histMsg" class="muted small mt-2"></p></div>
     </div>
@@ -271,7 +271,6 @@ function buyLinks(name, excludeName){
 }
 
 function esc(s){ if(s===null||s===undefined) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-function jsArg(s){ return encodeURIComponent(s).replace(/'/g,"%27"); }
 function fmt(v, decimals){
   if (v === null || v === undefined) return "";
   if (typeof v === "object") return esc(v.default ?? v.max ?? JSON.stringify(v));
@@ -282,13 +281,16 @@ function fmt(v, decimals){
   return esc(v);
 }
 
+let loadSeq = 0;
 async function loadData(){
+  const seq = ++loadSeq;
+  const requestedPage = page;
   const params = new URLSearchParams();
   params.set("region", REGION);
   params.set("sort", sortKey);
   params.set("order", sortOrder);
   params.set("limit", PAGE_SIZE);
-  params.set("offset", page * PAGE_SIZE);
+  params.set("offset", requestedPage * PAGE_SIZE);
   if (document.getElementById("eligibleOnly").checked) params.set("eligible", "1");
   const q = document.getElementById("q").value.trim();
   if (q) params.set("q", q);
@@ -322,9 +324,14 @@ async function loadData(){
     if (!res.ok) throw new Error("HTTP " + res.status);
     j = await res.json();
   } catch (e) {
-    document.getElementById("count").textContent = "Could not load parts. Check your connection and refresh the page.";
+    if (seq === loadSeq) {
+      document.getElementById("count").textContent = "Could not load parts. Check your connection and refresh the page.";
+    }
     return;
   }
+  // A slower, older request must never overwrite a newer filter or page.
+  if (seq !== loadSeq) return;
+  page = requestedPage;
   allRows = j.rows || [];
   totalCount = j.total || allRows.length;
   // Keep the address bar shareable without adding duplicate history entries.
@@ -355,10 +362,10 @@ function render(){
     if (c==="hist") return `<th>History</th>`;
     if (c==="watch") return `<th>Watch</th>`;
     if (c==="buy") return `<th>Where to buy</th>`;
-    if (c==="price_change_pct") return `<th style="cursor:pointer" data-col="${c}">Δ%</th>`;
-    if (c==="price") return `<th style="cursor:pointer" data-col="${c}">${COL_LABELS[c]}</th>`;
+    if (c==="price_change_pct") return `<th class="sortable" data-col="${c}">Δ%</th>`;
+    if (c==="price") return `<th class="sortable" data-col="${c}">${COL_LABELS[c]}</th>`;
     const label = COL_LABELS[c] || c.replace(/_/g," ").replace(/\b\w/g, ch=>ch.toUpperCase());
-    return `<th style="cursor:pointer" data-col="${c}">${label}</th>`;
+    return `<th class="sortable" data-col="${c}">${label}</th>`;
   }).join("") + "</tr>";
   const sa = document.getElementById("selectAll");
   if (sa) sa.onchange = (e) => {
@@ -373,10 +380,10 @@ function render(){
       return `<td><a href="${href}" class="text-decoration-none">${fmt(r[c])}</a></td>`;
     }
     if (c==="sel") return `<td><input type="checkbox" class="rowSel" aria-label="Select ${esc(r.name)}" data-name="${encodeURIComponent(r.name)}" ${selected.has(r.name)?"checked":""}></td>`;
-    if (c==="hist") return `<td><button class="btn btn-sm btn-outline-info" title="Price history" aria-label="Price history for ${esc(r.name)}" onclick="showHistory('${jsArg(r.name)}')">H</button></td>`;
+    if (c==="hist") return `<td><button class="btn btn-sm btn-outline-info" title="Price history" aria-label="Price history for ${esc(r.name)}" data-history="${encodeURIComponent(r.name)}">H</button></td>`;
   if (c==="watch") {
     const isW = isWatched(CAT, r.name);
-    return `<td><button class="btn btn-sm ${isW?'btn-warning':'btn-outline-warning'}" title="${isW?'Remove from watchlist':'Add to watchlist'}" aria-label="${isW?'Remove '+esc(r.name)+' from watchlist':'Add '+esc(r.name)+' to watchlist'}" aria-pressed="${isW}" onclick="toggleWatch('${CAT}','${jsArg(r.name)}',this)">${isW?'★':'☆'}</button></td>`;
+    return `<td><button class="btn btn-sm ${isW?'btn-warning':'btn-outline-warning'}" title="${isW?'Remove from watchlist':'Add to watchlist'}" aria-label="${isW?'Remove '+esc(r.name)+' from watchlist':'Add '+esc(r.name)+' to watchlist'}" aria-pressed="${isW}" data-watch="${encodeURIComponent(r.name)}">${isW?'★':'☆'}</button></td>`;
   }
     if (c==="buy") {
       if (CAT === "prebuilt") {
@@ -403,7 +410,7 @@ function render(){
     }
     if (c==="price") {
       if (r[c]===null || r[c]===undefined) return `<td class="muted">no price</td>`;
-      const seen = r.price_updated ? `<span class="muted" style="font-size:.7rem;display:block">${timeAgo(r.price_updated)}</span>` : "";
+      const seen = r.price_updated ? `<span class="muted tiny-block">${timeAgo(r.price_updated)}</span>` : "";
       const source = r.price_source ? ` title="Source: ${esc(r.price_source)}${r.price_updated ? " - last seen " + esc(r.price_updated) : ""}"` : "";
       return `<td${source}>${CURRENCY}${fmt(r[c],2)}${seen}</td>`;
     }
@@ -468,6 +475,13 @@ document.getElementById("eligibleOnly").addEventListener("change", ()=>{ page=0;
 document.getElementById("sort").addEventListener("change", (e)=>{ sortKey=e.target.value; page=0; loadData(); });
 document.getElementById("order").addEventListener("change", (e)=>{ sortOrder=e.target.value; page=0; loadData(); });
 document.getElementById("prev").onclick = ()=>{ if(page>0){page--; loadData();} };
+document.getElementById("compareBtn").addEventListener("click", goCompare);
+document.getElementById("tbody").addEventListener("click", (event) => {
+  const hist = event.target.closest("button[data-history]");
+  if (hist) { showHistory(decodeURIComponent(hist.dataset.history)); return; }
+  const watch = event.target.closest("button[data-watch]");
+  if (watch) toggleWatch(CAT, decodeURIComponent(watch.dataset.watch), watch);
+});
 document.getElementById("next").onclick = ()=>{ if((page+1)*PAGE_SIZE < totalCount){page++; loadData();} };
 
 // Restore shareable filter values from the URL.

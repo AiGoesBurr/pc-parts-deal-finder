@@ -26,5 +26,15 @@ module.exports = defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+      testMatch: /(smoke|category|deals|compare|api-failure|history)\.spec\.js/,
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+      testMatch: /(smoke|category|deals|compare|api-failure|history)\.spec\.js/,
+    },
   ],
 });

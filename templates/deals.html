@@ -10,12 +10,12 @@
     <form method="get" action="/deals" class="d-flex align-items-end flex-wrap gap-2">
       <div>
         <label class="form-label small mb-0" for="dealQ">Search</label>
-        <input id="dealQ" name="q" class="form-control form-control-sm" style="width:180px"
+        <input id="dealQ" name="q" class="form-control form-control-sm w-180"
                value="{{ q }}" placeholder="RTX 5070, 9800X3D...">
       </div>
       <div>
         <label class="form-label small mb-0" for="dealCat">Category</label>
-        <select id="dealCat" name="cat" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="dealCat" name="cat" class="form-select form-select-sm" data-autosubmit>
           <option value="all" {% if cat=='all' %}selected{% endif %}>All categories</option>
           {% for k, m in cats.items() %}
           <option value="{{ k }}" {% if cat==k %}selected{% endif %}>{{ m.title }}</option>
@@ -24,7 +24,7 @@
       </div>
       <div>
         <label class="form-label small mb-0" for="dealOff">Min discount</label>
-        <select id="dealOff" name="min_off" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="dealOff" name="min_off" class="form-select form-select-sm" data-autosubmit>
           <option value="0" {% if min_off|int == 0 %}selected{% endif %}>Any discount</option>
           <option value="10" {% if min_off|int == 10 %}selected{% endif %}>10% or more</option>
           <option value="20" {% if min_off|int == 20 %}selected{% endif %}>20% or more</option>
@@ -34,7 +34,7 @@
       </div>
       <div>
         <label class="form-label small mb-0" for="dealSort">Sort by</label>
-        <select id="dealSort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="dealSort" name="sort" class="form-select form-select-sm" data-autosubmit>
           <option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest first</option>
           <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>Oldest first</option>
           <option value="discount" {% if sort=='discount' %}selected{% endif %}>Biggest discount</option>
@@ -44,7 +44,7 @@
       </div>
       <div class="form-check mb-1">
         <input class="form-check-input" type="checkbox" id="dealDirect" name="direct" value="1"
-               {% if direct %}checked{% endif %} onchange="this.form.submit()">
+               {% if direct %}checked{% endif %} data-autosubmit>
         <label class="form-check-label small" for="dealDirect">Direct retailers only</label>
       </div>
       <button class="btn btn-sm btn-primary" type="submit">Filter</button>
@@ -62,7 +62,6 @@
   {% if deals_loading %}
   <p class="mb-1">Gathering deals from the PC hardware feeds...</p>
   <p class="muted small mb-0">This page will refresh automatically in a few seconds.</p>
-  <script nonce="{{ csp_nonce }}">setTimeout(() => location.reload(), 8000);</script>
   {% else %}
   <p class="mb-1">No matching deals right now.</p>
   <p class="muted small mb-0">The feed refreshes every 10 minutes. Try another category, clear the filters, or check back shortly.</p>
@@ -76,14 +75,14 @@
     <article class="card p-3 h-100 d-flex flex-column">
       <div class="d-flex align-items-start gap-2 mb-2">
         {% if d.image %}
-        <img src="{{ url_for('api_deal_image', url=d.image, cat=d.cat) }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" style="object-fit:contain;border-radius:6px;background:var(--bg)" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block'">
-        <span class="badge text-bg-secondary align-self-start" style="display:none">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>
+        <img src="{{ url_for('api_deal_image', url=d.image, cat=d.cat) }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" class="deal-thumb" data-image-fallback>
+        <span class="badge text-bg-secondary align-self-start d-none">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>
         {% else %}
         <span class="badge text-bg-secondary align-self-start">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>
         {% endif %}
         <div class="flex-grow-1">
           <a href="{{ d.link }}" target="_blank" rel="noopener nofollow" class="fw-semibold text-decoration-none d-block">{{ d.title }}</a>
-          <div class="muted small">{{ d.merchant }}{% if d.source and d.source != d.merchant %} &middot; via {{ d.source }}{% endif %}{% if d.badge %} &middot; <span class="text-warning">{{ d.badge }}</span>{% endif %} &middot; {{ d.pubDate|ago }}</div>
+          <div class="muted small">{{ d.merchant }}{% if d.source and d.source != d.merchant %} &middot; via {{ d.source }}{% endif %}{% if d.badge %} &middot; <span class="text-warning">{{ d.badge }}</span>{% endif %} &middot; {{ d.pubDate|ago }}{% if d.last_verified %} &middot; link checked {{ d.last_verified|ago }}{% endif %}</div>
           {% if d.part %}<a class="small" href="/part/{{ d.part.cat }}/{{ d.part.slug }}">Part page: {{ d.part.name }} &rarr;</a>{% endif %}
         </div>
       </div>
@@ -118,4 +117,19 @@
 </nav>
 {% endif %}
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll("[data-autosubmit]").forEach((el) => {
+  el.addEventListener("change", () => el.form.submit());
+});
+document.querySelectorAll("img[data-image-fallback]").forEach((img) => {
+  img.addEventListener("error", () => {
+    img.classList.add("d-none");
+    const badge = img.nextElementSibling;
+    if (badge) badge.classList.remove("d-none");
+  });
+});
+{% if deals_loading %}setTimeout(() => location.reload(), 8000);{% endif %}
+</script>
 {% endblock %}

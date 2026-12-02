@@ -3,30 +3,30 @@
 {% block content %}
 <h1 class="h2">PC build cost calculator</h1>
 <p class="muted small">Pick one part from each category to estimate total build cost, or let auto-build choose parts that fit together for your budget.</p>
-<div id="buildNotice" class="card p-3 mb-3 small" style="display:none"></div>
+<div id="buildNotice" class="card p-3 mb-3 small d-none"></div>
 <div class="mb-3">
-  <button class="btn btn-sm btn-primary" onclick="autoSuggest()">Auto-suggest build</button>
-  <button class="btn btn-sm btn-outline-light ms-2" onclick="clearBuild()">Clear</button>
-  <button class="btn btn-sm btn-success ms-2" onclick="exportBuild()">Export build</button>
-  <button class="btn btn-sm btn-warning ms-2" onclick="saveBuild()">Save build</button>
-  <button class="btn btn-sm btn-info ms-2" onclick="shareBuild()">Share build</button>
-  <input id="buildName" class="form-control form-control-sm d-inline-block ms-2" style="width:200px" placeholder="Build name" aria-label="Build name">
+  <button id="autoSuggestBtn" class="btn btn-sm btn-primary">Auto-suggest build</button>
+  <button id="clearBuildBtn" class="btn btn-sm btn-outline-light ms-2">Clear</button>
+  <button id="exportBuildBtn" class="btn btn-sm btn-success ms-2">Export build</button>
+  <button id="saveBuildBtn" class="btn btn-sm btn-warning ms-2">Save build</button>
+  <button id="shareBuildBtn" class="btn btn-sm btn-info ms-2">Share build</button>
+  <input id="buildName" class="form-control form-control-sm d-inline-block ms-2 w-200" placeholder="Build name" aria-label="Build name">
 </div>
 <div class="mb-3 d-flex align-items-center gap-2">
   <label class="small mb-0" for="budget">Budget $</label>
-  <input id="budget" class="form-control form-control-sm" style="width:120px" type="number" step="1" placeholder="1000">
-  <button class="btn btn-sm btn-primary" onclick="autoBuildBudget()">Auto-build within budget</button>
+  <input id="budget" class="form-control form-control-sm w-120" type="number" step="1" placeholder="1000">
+  <button id="autoBuildBudgetBtn" class="btn btn-sm btn-primary">Auto-build within budget</button>
 </div>
-<div id="exportBox" class="card p-3 mt-3" style="display:none">
+<div id="exportBox" class="card p-3 mt-3 d-none">
   <h2 class="h6">Build parts list</h2>
   <textarea id="exportText" class="form-control" rows="10" readonly aria-label="Build parts list"></textarea>
   <div class="mt-2">
-    <button class="btn btn-sm btn-primary" onclick="copyExport()">Copy to clipboard</button>
+    <button id="copyExportBtn" class="btn btn-sm btn-primary">Copy to clipboard</button>
     <a class="btn btn-sm btn-outline-light ms-2" href="https://pcpartpicker.com/list/" target="_blank" rel="noopener">Open PCPartPicker list builder</a>
   </div>
   <p class="muted small mt-2">Open the PCPartPicker list builder and search/add each part. Prices are estimates.</p>
 </div>
-<div id="buildMsg" class="alert alert-info small" style="display:none"></div>
+<div id="buildMsg" class="alert alert-info small d-none"></div>
 <div id="buildForm" class="row g-3"></div>
 <div class="card p-3 mt-3">
   <h2 class="h5">Total: <span id="curSym">{{ currency_symbol }}</span><span id="total">0.00</span></h2>
@@ -56,7 +56,7 @@ async function loadCat(cat){
 }
 function esc(s){ if(s===null||s===undefined) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function fmt(v){ if(v===null||v===undefined) return ""; if(typeof v==="number") return v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); return esc(v); }
-function showMsg(m){ const e=document.getElementById("buildMsg"); e.style.display="block"; e.textContent=m; }
+function showMsg(m){ const e=document.getElementById("buildMsg"); e.classList.remove("d-none"); e.textContent=m; }
 async function renderForm(){
   const container = document.getElementById("buildForm");
   container.innerHTML = '<div class="muted small">Loading compatible parts...</div>';
@@ -70,7 +70,7 @@ async function renderForm(){
     col.className = "col-md-6";
     const label = CATS[cat].title;
     col.innerHTML = `<label class="form-label small" for="sel_${cat}">${label}</label>
-      <select class="form-select form-select-sm" id="sel_${cat}" onchange="updateTotal()">
+      <select class="form-select form-select-sm" id="sel_${cat}" data-build-select>
         <option value="">-- none --</option>
         ${rows.map(r=>`<option value="${esc(r.name)}" data-price="${r.price||0}">${esc(r.name)} — ${CURRENCY}${fmt(r.price)}</option>`).join("")}
       </select>`;
@@ -198,7 +198,7 @@ async function checkCompat(){
 }
 function applyBuildNotice(html){
   const el = document.getElementById("buildNotice");
-  el.style.display = "block";
+  el.classList.remove("d-none");
   el.innerHTML = html;
 }
 async function applyAutoBuild(budget){
@@ -294,7 +294,7 @@ function exportBuild(){
   lines.push("");
   lines.push("Estimated total: " + CURRENCY + total.toFixed(2));
   document.getElementById("exportText").value = lines.join("\n");
-  document.getElementById("exportBox").style.display = "block";
+  document.getElementById("exportBox").classList.remove("d-none");
 }
 function copyExport(){
   const t = document.getElementById("exportText");
@@ -302,6 +302,20 @@ function copyExport(){
   document.execCommand("copy");
   showMsg("Copied to clipboard.");
 }
+document.getElementById("buildForm").addEventListener("change", (event) => {
+  if (event.target.matches("select")) updateTotal();
+});
+const bindBuild = (id, fn) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", fn);
+};
+bindBuild("autoSuggestBtn", autoSuggest);
+bindBuild("clearBuildBtn", clearBuild);
+bindBuild("exportBuildBtn", exportBuild);
+bindBuild("saveBuildBtn", saveBuild);
+bindBuild("shareBuildBtn", shareBuild);
+bindBuild("autoBuildBudgetBtn", autoBuildBudget);
+bindBuild("copyExportBtn", copyExport);
 renderForm();
 </script>
 {% endblock %}

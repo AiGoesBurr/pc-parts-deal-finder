@@ -1,4 +1,4 @@
-import csv, gzip, io, os, logging, threading as _threading, time as _time, re as _re
+import csv, gzip, io, json, os, logging, threading as _threading, time as _time, re as _re
 logger = logging.getLogger("pcparts.app")
 import hashlib
 import ipaddress
@@ -19,6 +19,7 @@ import og_image as og_render
 import alerts as alert_store
 import deal_store
 import deal_images
+import deal_health
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
     board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
@@ -137,6 +138,52 @@ PART_BUILD_CATS = {"cpu", "gpu", "memory", "storage", "psu", "motherboard", "cas
 _RATE_LOCK = _threading.Lock()
 _RATE_BUCKETS = OrderedDict()
 RATE_BUCKETS_MAX = 5000
+_CSP_LOCK = _threading.Lock()
+_CSP_REPORTS = deque(maxlen=200)
+_CSP_STATS = {"count": 0, "last": None}
+APP_STARTED_AT = _time.time()
+APP_VERSION = os.environ.get("APP_VERSION", "1.0.0")
+_LATENCY_LOCK = _threading.Lock()
+_LATENCY_SAMPLES = deque(maxlen=2000)
+_VITALS_LOCK = _threading.Lock()
+_VITALS = {
+    "LCP": deque(maxlen=1000),
+    "CLS": deque(maxlen=1000),
+    "FCP": deque(maxlen=1000),
+    "TTFB": deque(maxlen=1000),
+}
+VITAL_NAMES = set(_VITALS)
+
+
+def _percentile(values, pct):
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, int(round((pct / 100) * (len(ordered) - 1)))))
+    return round(ordered[index], 2)
+
+
+def _latency_summary():
+    with _LATENCY_LOCK:
+        values = list(_LATENCY_SAMPLES)
+    return {
+        "samples": len(values),
+        "p50_ms": _percentile(values, 50),
+        "p95_ms": _percentile(values, 95),
+        "p99_ms": _percentile(values, 99),
+    }
+
+
+def _vitals_summary():
+    summary = {}
+    with _VITALS_LOCK:
+        for name, values in _VITALS.items():
+            samples = list(values)
+            summary[name] = {
+                "samples": len(samples),
+                "p75": _percentile(samples, 75),
+            }
+    return summary
 
 
 def _header_ip(name):
@@ -200,10 +247,100 @@ def csp_report():
     if _rate_limited("csp_report", 60):
         return "", 204
     raw = request.get_data(cache=False, as_text=True)[:4096]
+    entry = {"at": _time.time(), "directive": "", "blocked": "", "document": ""}
+    try:
+        payload = json.loads(raw) if raw else {}
+        report = payload.get("csp-report") or payload
+        entry.update({
+            "directive": str(report.get("violated-directive") or report.get("effective-directive") or "")[:120],
+            "blocked": str(report.get("blocked-uri") or "")[:300],
+            "document": str(report.get("document-uri") or "")[:300],
+        })
+    except (TypeError, ValueError):
+        entry["blocked"] = raw[:300]
+    with _CSP_LOCK:
+        _CSP_STATS["count"] += 1
+        _CSP_STATS["last"] = entry["at"]
+        _CSP_REPORTS.append(entry)
     if raw:
         logger.warning("csp report: %s", raw)
     return "", 204
 
+
+@app.route("/api/csp-summary")
+def csp_summary():
+    expected = os.environ.get("CSP_REPORT_TOKEN")
+    if not expected:
+        return jsonify({"error": "not configured"}), 404
+    token = request.headers.get("X-CSP-Token") or request.args.get("token") or ""
+    if not secrets.compare_digest(str(token), str(expected)):
+        return jsonify({"error": "forbidden"}), 403
+    now = _time.time()
+    with _CSP_LOCK:
+        recent = [r for r in _CSP_REPORTS if now - r["at"] <= 3600]
+        payload = {
+            "total": _CSP_STATS["count"],
+            "last_report": _CSP_STATS["last"],
+            "reports_1h": len(recent),
+            "recent": list(recent)[-50:],
+        }
+    return jsonify(payload)
+
+
+def _vitals_authorised():
+    expected = os.environ.get("RUM_TOKEN") or os.environ.get("CSP_REPORT_TOKEN")
+    if not expected:
+        return False
+    token = request.headers.get("X-RUM-Token") or request.args.get("token") or ""
+    return bool(token) and secrets.compare_digest(str(token), str(expected))
+
+
+@app.route("/api/vitals", methods=["POST"])
+def api_vitals():
+    """Accept a small, bounded sample from the browser performance API."""
+    if _rate_limited("vitals", 120):
+        return "", 204
+    payload = request.get_json(silent=True) or {}
+    name = str(payload.get("name") or "").upper()
+    if name not in VITAL_NAMES:
+        return "", 204
+    try:
+        value = float(payload.get("value"))
+    except (TypeError, ValueError):
+        return "", 204
+    if not (0 <= value <= 600_000):
+        return "", 204
+    with _VITALS_LOCK:
+        _VITALS[name].append(value)
+    return "", 204
+
+
+@app.route("/api/vitals-summary")
+def api_vitals_summary():
+    if not _vitals_authorised():
+        return jsonify({"error": "forbidden"}), 403
+    return jsonify({
+        "vitals": _vitals_summary(),
+        "latency": _latency_summary(),
+    })
+
+
+@app.route("/version")
+def version():
+    commit = (
+        os.environ.get("RENDER_GIT_COMMIT")
+        or os.environ.get("GIT_COMMIT")
+        or os.environ.get("SOURCE_VERSION")
+        or "unknown"
+    )
+    return jsonify({
+        "version": APP_VERSION,
+        "commit": commit,
+        "region": _region(),
+        "started_at": datetime.fromtimestamp(APP_STARTED_AT, tz=timezone.utc).isoformat(),
+        "uptime_seconds": round(_time.time() - APP_STARTED_AT, 1),
+        "deals_updated": _deals_cache.get("at"),
+    })
 
 
 # Retailer search links per region. Only well-known, stable search URLs are
@@ -318,6 +455,18 @@ def _persist_region(response):
 @app.before_request
 def _new_csp_nonce():
     g.csp_nonce = secrets.token_urlsafe(16)
+    g.request_started = _time.perf_counter()
+
+
+@app.after_request
+def _record_latency(response):
+    started = getattr(g, "request_started", None)
+    if started is not None:
+        elapsed_ms = (_time.perf_counter() - started) * 1000
+        with _LATENCY_LOCK:
+            _LATENCY_SAMPLES.append(elapsed_ms)
+        response.headers.setdefault("Server-Timing", f"app;dur={elapsed_ms:.1f}")
+    return response
 
 
 @app.after_request
@@ -345,10 +494,8 @@ def _security_headers(response):
         "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
         f"script-src-elem 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net "
         "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
-        "script-src-attr 'unsafe-inline'; "
         f"style-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
         f"style-src-elem 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
-        "style-src-attr 'unsafe-inline'; "
         "img-src 'self' data: https:; "
         "connect-src 'self' https://cdn.jsdelivr.net "
         "https://pagead2.googlesyndication.com https://*.doubleclick.net; "
@@ -770,6 +917,109 @@ PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core u
 
 _deals_cache = {"at": 0.0, "data": [], "loading": False, "sources": {}, "loaded": False}
 _deals_lock = _threading.Lock()
+DEAL_HEALTH_PATH = os.path.join(os.path.dirname(__file__), "data", "deal_health.json")
+_deal_health = {"loaded": False, "entries": {}, "summary": {}, "checked_at": None, "running": False}
+_deal_health_lock = _threading.Lock()
+MAX_PLAUSIBLE_DISCOUNT = 92.0
+MAX_WAS_PRICE_MULTIPLE = 6.0
+MAX_SNAPSHOT_PRICE_JUMP = 3.0
+
+
+def _healthy_prices(price, was_price):
+    """Drop original prices that cannot be real discounts."""
+    try:
+        price = float(price) if price is not None else None
+    except (TypeError, ValueError):
+        price = None
+    if price is not None and price <= 0:
+        price = None
+    try:
+        was_price = float(was_price) if was_price is not None else None
+    except (TypeError, ValueError):
+        was_price = None
+    if was_price is not None:
+        if price is None or was_price <= price:
+            was_price = None
+        elif was_price > price * MAX_WAS_PRICE_MULTIPLE:
+            was_price = None
+        elif (was_price - price) / was_price * 100 > MAX_PLAUSIBLE_DISCOUNT:
+            was_price = None
+    return price, was_price, _deal_discount({"price": price, "was_price": was_price})
+
+
+def _ensure_deal_health_loaded():
+    if _deal_health.get("loaded"):
+        return
+    with _deal_health_lock:
+        if _deal_health.get("loaded"):
+            return
+        entries = deal_health.load(DEAL_HEALTH_PATH)
+        _deal_health["entries"] = entries
+        _deal_health["checked_at"] = max(
+            (float(item.get("checked_at") or 0) for item in entries.values()), default=0
+        ) or None
+        _deal_health["loaded"] = True
+
+
+def _deal_health_entry(deal):
+    _ensure_deal_health_loaded()
+    key = deal_health.link_key(deal.get("link") or "")
+    return (_deal_health.get("entries") or {}).get(key) or {}
+
+
+def _deal_is_dead(deal):
+    entry = _deal_health_entry(deal)
+    if entry.get("status") != "dead":
+        return False
+    # Re-check stale failures before hiding a deal forever.
+    return (_time.time() - float(entry.get("checked_at") or 0)) < 30 * 86400
+
+
+def _annotate_deal_health(deal):
+    entry = _deal_health_entry(deal)
+    deal.pop("link_dead", None)
+    if entry:
+        if entry.get("last_ok"):
+            deal["last_verified"] = datetime.fromtimestamp(
+                float(entry["last_ok"]), tz=timezone.utc
+            ).isoformat()
+        if entry.get("status") == "dead":
+            deal["link_dead"] = True
+    return deal
+
+
+def _run_deal_health_check():
+    _ensure_deals_loaded()
+    with _deal_health_lock:
+        if _deal_health.get("running"):
+            return
+        _deal_health["running"] = True
+    try:
+        entries, summary = deal_health.check_deals(
+            list(_deals_cache.get("data") or []),
+            previous=_deal_health.get("entries") or {},
+            limit=40,
+            workers=6,
+            timeout=8,
+        )
+        deal_health.save(DEAL_HEALTH_PATH, entries)
+        with _deal_health_lock:
+            _deal_health["entries"] = entries
+            _deal_health["summary"] = summary
+            _deal_health["checked_at"] = summary.get("checked_at")
+    except Exception as exc:
+        logger.warning("deal link check failed: %s", exc)
+    finally:
+        with _deal_health_lock:
+            _deal_health["running"] = False
+
+
+def _deal_link_authorised():
+    expected = os.environ.get("DEAL_LINK_TOKEN") or os.environ.get("ALERT_CRON_TOKEN")
+    if not expected:
+        return False
+    token = request.headers.get("X-Deal-Link-Token") or request.args.get("token") or ""
+    return bool(token) and secrets.compare_digest(str(token), str(expected))
 SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "potty", "pull-up", "pull-ups", "pull ups", "training pants", "diaper", "diapers", "wipes", "pampers", "huggies", "easy ups", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "nitro", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "tablet", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
 
 POWER_TOOL_ROUTER_RE = _re.compile(
@@ -1266,8 +1516,204 @@ def _deal_model_key(title, price):
     return f"model|{_deal_category(title)}|{model}|{round(float(price), 2)}"
 
 
+PART_MATCH_MIN_CONFIDENCE = 0.9
+PART_MATCH_CATS = ("storage", "memory", "psu", "case")
+PART_MODEL_STOPWORDS = {
+    "a", "an", "and", "atx", "case", "desktop", "dimm", "drive", "ddr", "ddr2",
+    "ddr3", "ddr4", "ddr5", "ecc", "edition", "external", "for", "gb", "gen",
+    "hdd", "internal", "itx", "kit", "laptop", "matx", "memory", "micro",
+    "mhz", "mini", "m2", "non", "nvme", "of", "pc", "pcie", "power", "psu",
+    "ram", "registered", "s", "sata", "series", "solid", "state", "supply",
+    "tb", "the", "tower", "udimm", "unbuffered", "w", "watt", "watts",
+    "with", "gold", "platinum", "titanium", "bronze", "plus", "80",
+}
+PART_MODEL_SPEC_RE = _re.compile(
+    r"\b(?:pcie|gen|ddr)\s*\d+(?:\.\d+)?\b|"
+    r"\b\d+(?:\.\d+)?\s*(?:ghz|mhz|gbps|v)\b|"
+    r"\bm\.?\s*2(?:[-\s]\d+)?\b|"
+    r"\batx\s*\d+(?:\.\d+)?\b",
+    _re.I,
+)
+PART_BRAND_ALIASES = {
+    "western digital": ("western digital", "wd"),
+    "g.skill": ("g.skill", "g skill", "gskill"),
+    "cooler master": ("cooler master", "coolermaster"),
+    "teamgroup": ("teamgroup", "team group"),
+    "sk hynix": ("sk hynix", "hynix"),
+    "silicon power": ("silicon power", "sp"),
+}
+
+
+def _compact_identity(text):
+    return _re.sub(r"[^a-z0-9]+", "", (text or "").lower())
+
+
+def _identity_tokens(text):
+    text = _re.sub(r"(?<=\d)\s*(?:gb|tb|w)\b", r" \g<0>", (text or "").lower())
+    return _re.findall(r"[a-z0-9]+", text)
+
+
+def _title_capacities_gb(text):
+    """Capacity in GB, including 2x16GB kit notation, without unit confusion."""
+    found = set()
+    for count, size, unit in _re.findall(
+        r"\b(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*(tb|gb)\b", text or "", _re.I
+    ):
+        found.add(float(size) * (1000 if unit.lower() == "tb" else 1))
+        found.add(float(count) * float(size) * (1000 if unit.lower() == "tb" else 1))
+    for size, unit in _re.findall(r"\b(\d+(?:\.\d+)?)\s*(tb|gb)\b", text or "", _re.I):
+        found.add(float(size) * (1000 if unit.lower() == "tb" else 1))
+    return found
+
+
+def _title_wattages(text):
+    return {
+        int(value)
+        for value in _re.findall(r"\b(\d{3,4})\s*(?:w|watts?)\b", text or "", _re.I)
+    }
+
+
+def _title_ddr_generation(text):
+    match = _re.search(r"\bddr\s*([345])\b", text or "", _re.I)
+    return f"DDR{match.group(1)}" if match else None
+
+
+def _model_tokens(name, brand):
+    text = (name or "").lower()
+    for alias in PART_BRAND_ALIASES.get((brand or "").lower(), (brand or "",)):
+        text = text.replace(alias.lower(), " ")
+    text = _re.sub(r"\b\d+(?:\.\d+)?\s*(?:tb|gb|w)\b", " ", text)
+    text = PART_MODEL_SPEC_RE.sub(" ", text)
+    tokens = []
+    for token in _identity_tokens(text):
+        if token in PART_MODEL_STOPWORDS:
+            continue
+        # Ripjaws 4/5/V and similar one-character series markers are part of
+        # the product identity, not noise.
+        if len(token) < 2 and not (token.isdigit() or token == "v"):
+            continue
+        tokens.append(token)
+    return tuple(dict.fromkeys(tokens))
+
+
+def _brand_in_title(brand, title):
+    aliases = PART_BRAND_ALIASES.get((brand or "").lower(), (brand or "",))
+    compact_title = _compact_identity(title)
+    title_tokens = set(_identity_tokens(title))
+    for alias in aliases:
+        compact = _compact_identity(alias)
+        if not compact:
+            continue
+        if len(compact) <= 3:
+            if compact in title_tokens:
+                return True
+        elif compact in compact_title:
+            return True
+    return False
+
+
+def _build_extra_part_index(cache):
+    """Index storage/memory/PSU/case product families by brand and model."""
+    by_brand = {}
+    for cat in PART_MATCH_CATS:
+        groups = {}
+        for row in cache.get(cat, []) or []:
+            if not isinstance(row, dict) or not row.get("name"):
+                continue
+            slug = part_slug(row["name"])
+            group = groups.get(slug)
+            if group is None:
+                group = groups[slug] = {
+                    "cat": cat,
+                    "name": row["name"],
+                    "slug": slug,
+                    "brand": row.get("brand") or "",
+                    "price": row.get("price"),
+                    "capacities": set(),
+                    "wattages": set(),
+                    "generations": set(),
+                    "tokens": (),
+                }
+            if group["price"] is None and row.get("price") is not None:
+                group["price"] = row.get("price")
+            if row.get("capacity_gb"):
+                group["capacities"].add(float(row["capacity_gb"]))
+            if row.get("wattage"):
+                group["wattages"].add(int(row["wattage"]))
+            if row.get("module_type"):
+                group["generations"].add(str(row["module_type"]).upper())
+        for group in groups.values():
+            if not group["brand"]:
+                continue
+            tokens = _model_tokens(group["name"], group["brand"])
+            if not tokens:
+                continue
+            group["tokens"] = tokens
+            key = (group["brand"] or "").lower()
+            by_brand.setdefault(key, []).append(group)
+    return by_brand
+
+
+def _match_extra_part(title, cat, index):
+    """Match a deal to a product-family page only when the identity is exact."""
+    by_brand = index
+    if not by_brand:
+        return None
+    tokens = set(_identity_tokens(title))
+    capacities = _title_capacities_gb(title)
+    wattages = _title_wattages(title)
+    generation = _title_ddr_generation(title)
+    best = None
+    for brand, groups in by_brand.items():
+        if not _brand_in_title(brand, title):
+            continue
+        for group in groups:
+            group_cat = group["cat"]
+            if cat and cat not in ("other", group_cat):
+                continue
+            if not set(group["tokens"]).issubset(tokens):
+                continue
+            if group_cat == "memory":
+                # A family page that mixes DDR3/DDR4/DDR5 variants would show
+                # the wrong generation next to this deal.
+                if not generation or group["generations"] != {generation}:
+                    continue
+                if group["capacities"] and not (capacities & group["capacities"]):
+                    continue
+            elif group_cat == "storage":
+                if group["capacities"] and capacities and not (capacities & group["capacities"]):
+                    continue
+                if group["capacities"] and not capacities:
+                    continue
+            elif group_cat == "psu":
+                if not wattages or (group["wattages"] and not (wattages & group["wattages"])):
+                    continue
+            if best is None or len(group["tokens"]) > len(best["tokens"]):
+                best = group
+    if not best:
+        return None
+    confidence = 0.95
+    if confidence < PART_MATCH_MIN_CONFIDENCE:
+        return None
+    return {
+        "cat": best["cat"],
+        "name": best["name"],
+        "slug": best["slug"],
+        "price": best["price"],
+        "confidence": confidence,
+    }
+
+
+_DEAL_PART_INDEX_CACHE = {}
+
+
 def _deal_part_index(region="us"):
     cache = get_data(region=region) or {}
+    version = cache.get("_saved_at") or id(cache)
+    cache_key = (region, version)
+    cached = _DEAL_PART_INDEX_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
     cpu, gpu = {}, {}
     for row in cache.get("cpus", []) or []:
         key = cpu_model_key(row.get("name") or "")
@@ -1277,14 +1723,18 @@ def _deal_part_index(region="us"):
         key = gpu_model_key(row.get("name") or "")
         if key and key not in gpu and row.get("name"):
             gpu[key] = row
-    return cpu, gpu
+    index = (cpu, gpu, _build_extra_part_index(cache))
+    if len(_DEAL_PART_INDEX_CACHE) > 8:
+        _DEAL_PART_INDEX_CACHE.clear()
+    _DEAL_PART_INDEX_CACHE[cache_key] = index
+    return index
 
 
 def _match_deal_part(deal, index):
     title = deal.get("title") or ""
     if _is_complete_system(title):
         return None
-    cpu, gpu = index
+    cpu, gpu, *rest = index
     gpu_key = gpu_model_key(title)
     if gpu_key and gpu_key in gpu:
         row = gpu[gpu_key]
@@ -1293,6 +1743,8 @@ def _match_deal_part(deal, index):
     if cpu_key and cpu_key in cpu:
         row = cpu[cpu_key]
         return {"cat": "cpu", "name": row.get("name"), "slug": part_slug(row.get("name") or ""), "price": row.get("price")}
+    if rest:
+        return _match_extra_part(title, deal.get("cat"), rest[0])
     return None
 
 
@@ -1459,9 +1911,7 @@ def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
         was_price = float(was_price) if was_price is not None else None
     except (TypeError, ValueError):
         was_price = None
-    if was_price is not None and (price is None or was_price <= price):
-        was_price = None
-    discount_pct = _deal_discount({"price": price, "was_price": was_price})
+    price, was_price, discount_pct = _healthy_prices(price, was_price)
     badge = (badge or "").strip() or None
     image = (image or "").strip() or None
     final_cat = cat or _deal_category(title)
@@ -1803,7 +2253,12 @@ def _ensure_deals_loaded():
                 continue
             if _is_known_non_pc_deal(deal.get("title")):
                 continue
-            deal.setdefault("discount_pct", _deal_discount(deal))
+            price, was_price, discount = _healthy_prices(
+                deal.get("price"), deal.get("was_price")
+            )
+            deal["price"], deal["was_price"] = price, was_price
+            deal["discount_pct"] = discount
+            _annotate_deal_health(deal)
             deals.append(_correct_deal_category(deal))
         deals = _dedupe_deals(deals)
         try:
@@ -1916,7 +2371,20 @@ def _refresh_deals():
         old = previous_by_link.get(_canonical_deal_key(deal.get("link", ""))) or {}
         deal["first_seen"] = old.get("first_seen") or now_iso
         deal["last_seen"] = now_iso
-        deal["discount_pct"] = _deal_discount(deal)
+        price, was_price, discount = _healthy_prices(
+            deal.get("price"), deal.get("was_price")
+        )
+        deal["price"], deal["was_price"] = price, was_price
+        deal["discount_pct"] = discount
+        try:
+            old_price = float(old.get("price")) if old.get("price") is not None else None
+        except (TypeError, ValueError):
+            old_price = None
+        if old_price and price and old_price > 0:
+            ratio = price / old_price
+            if ratio > MAX_SNAPSHOT_PRICE_JUMP or ratio < (1 / MAX_SNAPSHOT_PRICE_JUMP):
+                deal["price_suspect"] = True
+        _annotate_deal_health(deal)
 
     state = _merge_source_state(state, previous_sources)
     # If every source failed, keep the last good feed rather than publishing
@@ -1944,11 +2412,16 @@ def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
             if not _deals_cache.get("loading"):
                 _deals_cache["loading"] = True
                 _threading.Thread(target=_refresh_deals, daemon=True).start()
-    deals = _dedupe_deals([
-        _correct_deal_category(d)
-        for d in _deals_cache["data"]
-        if isinstance(d, dict) and not _is_known_non_pc_deal(d.get("title"))
-    ])
+    healthy = []
+    for item in _deals_cache["data"]:
+        if not isinstance(item, dict) or _is_known_non_pc_deal(item.get("title")):
+            continue
+        item = _correct_deal_category(item)
+        _annotate_deal_health(item)
+        if _deal_is_dead(item) or item.get("price_suspect"):
+            continue
+        healthy.append(item)
+    deals = _dedupe_deals(healthy)
 
     def when(d):
         return _as_datetime(d.get("pubDate")) or datetime.min.replace(tzinfo=timezone.utc)
@@ -2018,6 +2491,32 @@ def deals():
                            deals_loading=bool(_deals_cache.get("loading")),
                            deals_stale=bool(_deals_cache.get("at")) and deals_age > 6 * 3600,
                            q=q, direct=direct, min_off=min_off)
+
+@app.route("/api/deal-links/check", methods=["POST"])
+def api_deal_links_check():
+    if not _deal_link_authorised():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    _ensure_deals_loaded()
+    with _deal_health_lock:
+        if _deal_health.get("running"):
+            return jsonify({"ok": True, "running": True, "message": "already running"}), 202
+    _threading.Thread(target=_run_deal_health_check, daemon=True).start()
+    return jsonify({"ok": True, "started": True, "limit": 40}), 202
+
+
+@app.route("/api/deal-links/status")
+def api_deal_links_status():
+    if not _deal_link_authorised():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    with _deal_health_lock:
+        summary = dict(_deal_health.get("summary") or {})
+        summary.update({
+            "running": bool(_deal_health.get("running")),
+            "checked_at": _deal_health.get("checked_at"),
+            "stored": len(_deal_health.get("entries") or {}),
+        })
+    return jsonify({"ok": True, **summary})
+
 
 @app.route("/privacy")
 def privacy():
@@ -2686,6 +3185,25 @@ def health():
         "region_status": region_status,
         "scraping": is_scraping(),
     }
+    now = _time.time()
+    with _CSP_LOCK:
+        recent_csp = [r for r in _CSP_REPORTS if now - r["at"] <= 3600]
+        body["csp"] = {
+            "reports_1h": len(recent_csp),
+            "total": _CSP_STATS["count"],
+            "last_report": _CSP_STATS["last"],
+        }
+    _ensure_deal_health_loaded()
+    with _deal_health_lock:
+        entries = list((_deal_health.get("entries") or {}).values())
+        body["deal_links"] = {
+            "checked_at": _deal_health.get("checked_at"),
+            "alive": sum(1 for e in entries if e.get("status") == "alive"),
+            "dead": sum(1 for e in entries if e.get("status") == "dead"),
+            "blocked": sum(1 for e in entries if e.get("status") == "blocked"),
+        }
+    body["latency"] = _latency_summary()
+    body["vitals"] = _vitals_summary()
     return jsonify(body), (200 if ok else 503)
 
 

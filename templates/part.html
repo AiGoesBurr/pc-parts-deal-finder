@@ -30,14 +30,14 @@
     <div class="card p-3 h-100">
       <div class="muted small">Estimated price</div>
       <div class="fs-4 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
-      <div class="muted" style="font-size:.8rem">Confirm at the retailer</div>
+      <div class="muted small-08">Confirm at the retailer</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="card p-3 h-100">
       <div class="muted small">{{ meta.value_label }}</div>
       <div class="fs-4 fw-bold">{% if row.value %}{{ row.value|num(2) }}{% else %}<span class="muted">-</span>{% endif %}</div>
-      <div class="muted" style="font-size:.8rem">Higher is better</div>
+      <div class="muted small-08">Higher is better</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
@@ -48,14 +48,14 @@
         {% elif cat == 'gpu' and row.score %}{{ row.score|num(0) }}
         {% else %}<span class="muted">-</span>{% endif %}
       </div>
-      <div class="muted" style="font-size:.8rem">PassMark</div>
+      <div class="muted small-08">PassMark</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="card p-3 h-100">
       <div class="muted small">Lowest recorded</div>
       <div class="fs-4 fw-bold">{% if history_stats.lowest %}{{ history_stats.lowest|money }}{% else %}<span class="muted">No history</span>{% endif %}</div>
-      <div class="muted" style="font-size:.8rem">{{ history_stats.count }} snapshot{% if history_stats.count != 1 %}s{% endif %}</div>
+      <div class="muted small-08">{{ history_stats.count }} snapshot{% if history_stats.count != 1 %}s{% endif %}</div>
     </div>
   </div>
 </div>
@@ -72,7 +72,7 @@
         <table class="table table-sm mb-0">
           <tbody>
           {% for label, value in specs %}
-            <tr><th scope="row" class="muted fw-normal" style="width:42%">{{ label }}</th><td>{{ value }}</td></tr>
+            <tr><th scope="row" class="muted fw-normal spec-label">{{ label }}</th><td>{{ value }}</td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -183,8 +183,8 @@
   </div>
 
   <div class="col-lg-4">
-    <div class="card p-3 sticky-lg-top" style="top:1rem">
-      <img src="{{ part_image }}"{% if part_srcset %} srcset="{{ part_srcset }}" sizes="(max-width: 768px) 90vw, 320px"{% endif %} alt="{{ row.name }}" class="img-fluid rounded mb-3" style="max-height:180px;width:100%;object-fit:contain;background:var(--bg)" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+    <div class="card p-3 sticky-lg-top sticky-top-1">
+      <img src="{{ part_image }}"{% if part_srcset %} srcset="{{ part_srcset }}" sizes="(max-width: 768px) 90vw, 320px"{% endif %} alt="{{ row.name }}" class="img-fluid rounded mb-3 part-image" loading="lazy" referrerpolicy="no-referrer" data-hide-on-error>
       <div class="muted small">Estimated price</div>
       <div class="display-6 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
       {% if price_change_pct is not none %}
@@ -279,6 +279,9 @@
       plugins: { legend: { display: false } },
       scales: { y: { ticks: { callback: v => "{{ symbol }}" + v } } }
     }
+  });
+  document.querySelectorAll("img[data-hide-on-error]").forEach((img) => {
+    img.addEventListener("error", () => img.classList.add("d-none"));
   });
 })();
 </script>

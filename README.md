@@ -59,17 +59,35 @@ Email alerts are opt-in. Set `ALERTS_ENABLED=1`, `RESEND_API_KEY`,
 `ALERT_CRON_TOKEN` secret to the `Price alerts` workflow. Without those values
 the part pages keep the local watchlist CTA and do not collect email addresses.
 
+## Operations and observability
+
+- `/version` reports the app version, deploy commit, region, start time and
+  cache timestamp.
+- `/health` includes CSP report counts, recent deal-link health, server p50/p95/p99
+  response times and browser LCP/CLS/FCP/TTFB p75 values.
+- Browsers send Core Web Vitals with `navigator.sendBeacon` to `/api/vitals`.
+  The summary is token-protected at `/api/vitals-summary`.
+- Set `CSP_REPORT_TOKEN`, `RUM_TOKEN`, `DEAL_LINK_TOKEN` and `SITE_URL`, then
+  add matching GitHub Actions secrets/variables. The CSP, observability and
+  deal-link workflows skip cleanly when their token is missing.
+- The weekly deal-link workflow checks 40 links per run. Only 404/410 responses
+  and three consecutive connection failures hide a deal; retailer bot blocks
+  are recorded as blocked and never hide a listing.
+- Deals whose price jumps more than 3x between snapshots, or whose "was" price
+  implies an implausible discount, are dropped instead of shown as a bargain.
+
 ## Tests
 
 ```bash
 py -3.11 -m pytest -q
-cd e2e && npm ci && npx playwright install chromium && npx playwright test
+cd e2e && npm ci && npx playwright install chromium firefox webkit && npx playwright test
 py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --max-urls 50
 ```
 
-The Playwright suite covers desktop and mobile flows plus axe scans. The
-scheduled workflows also run k6 load thresholds, Lighthouse CI budgets, and a
-full sitemap/internal-link health check.
+The Playwright suite covers desktop, mobile, Firefox and WebKit flows, price
+history, compare/build/PWA/API-failure states, axe scans and visual baselines.
+The scheduled workflows also run k6 load thresholds, desktop and mobile
+Lighthouse budgets, and a full sitemap/internal-link health check.
 
 ## Adding current parts
 
@@ -415,7 +433,8 @@ Front-page picks use quality floors:
   percentages, search, minimum-discount and direct-retailer filters, discount
   sorting, relative timestamps, pagination and USD labels. The last good feed is
   saved to `data/deals_us.json.gz`, so a restart serves it immediately instead
-  of waiting for every source.
+  of waiting for every source. Dead links are hidden after a confirmed 404/410 or
+  three connection failures, and alive cards show the last link-check time.
 - Per-source deal health on `/sources`, including item counts, last successful
   fetch and the last error, so a blocked or broken source is visible instead of
   silently disappearing.
@@ -436,7 +455,9 @@ Front-page picks use quality floors:
   gallery/contact sheets, locally promoted images, and guaranteed 1200x630 PNG
   Open Graph/Twitter previews.
 - Sitemap index with a core sitemap and chunked part sitemaps (40k URLs per file).
-- Deals link to matching CPU/GPU part pages when a model key can be resolved.
+- Deals link to matching CPU/GPU/storage/memory/PSU/case part pages only when
+  the brand, model and capacity/wattage/generation agree; uncertain matches are
+  left unlinked.
 - Accessibility/SEO checks: Lighthouse 100/100/100 on the dashboard, category and
   part pages.
 

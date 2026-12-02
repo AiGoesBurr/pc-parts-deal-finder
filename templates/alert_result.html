@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Price alerts - PC Parts Deal Finder{% endblock %}
 {% block content %}
-<div class="card p-4" style="max-width:720px">
+<div class="card p-4 narrow-720">
   {% if action == "confirm" and ok %}
   <h1 class="h3">Alert confirmed</h1>
   <p>You’ll get an email when {% if part %}<strong>{{ part }}</strong>{% else %}the part{% endif %} drops to or below your target. One alert per part per day.</p>

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}PC Part Deals & Value Rankings - PC Parts Deal Finder{% endblock %}
 {% block content %}
-<div id="loadingBanner" class="alert alert-info" style="display:none">New data is being gathered. This page will refresh when it is ready.</div>
+<div id="loadingBanner" class="alert alert-info d-none">New data is being gathered. This page will refresh when it is ready.</div>
 {% for n in info.notes %}<div class="alert alert-warning small">{{ n }}</div>{% endfor %}
 
 <div class="hero mb-4 rounded">
@@ -102,7 +102,7 @@
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
           <a href="{{ newest_deal.link }}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">{{ newest_deal.title }}</a>
-          <div class="muted small">{{ newest_deal.merchant }} &middot; {{ newest_deal.pubDate|ago }}</div>
+          <div class="muted small">{{ newest_deal.merchant }} &middot; {{ newest_deal.pubDate|ago }}{% if newest_deal.last_verified %} &middot; link checked {{ newest_deal.last_verified|ago }}{% endif %}</div>
           {% if newest_deal.part %}<a class="small" href="/part/{{ newest_deal.part.cat }}/{{ newest_deal.part.slug }}">Part page: {{ newest_deal.part.name }} &rarr;</a>{% endif %}
         </div>
         {% if newest_deal.price %}<div class="fs-5">{{ '$' }}{{ newest_deal.price|num(2) }} <span class="muted small">USD</span></div>{% endif %}
@@ -198,9 +198,9 @@
   <div class="row g-2">
     {% for k, s in cat_stats.items() %}
     <div class="col-6 col-md-4 col-lg-3">
-      <a href="/category/{{ k }}" class="d-block text-decoration-none p-2 rounded border h-100" style="border-color:var(--border)!important">
+      <a href="/category/{{ k }}" class="d-block text-decoration-none p-2 rounded border h-100 border-themed">
         <span class="d-block small fw-semibold">{{ s.title }}</span>
-        <span class="muted" style="font-size:.8rem">{% if s.from %}from {{ s.from|money }}{% else %}{{ s.count|num(0) }} parts{% endif %}</span>
+        <span class="muted small-08">{% if s.from %}from {{ s.from|money }}{% else %}{{ s.count|num(0) }} parts{% endif %}</span>
       </a>
     </div>
     {% endfor %}
@@ -246,9 +246,9 @@ async function poll(){
   try {
     const r = await fetch("/api/status");
     const j = await r.json();
-    if (j.scraping) { sawScraping = true; document.getElementById("loadingBanner").style.display = "block"; setTimeout(poll, 5000); }
+    if (j.scraping) { sawScraping = true; document.getElementById("loadingBanner").classList.remove("d-none"); setTimeout(poll, 5000); }
     else {
-      document.getElementById("loadingBanner").style.display = "none";
+      document.getElementById("loadingBanner").classList.add("d-none");
       if (sawScraping && {{ info.counts.get('cpus',0) }} === 0) location.reload();
     }
   } catch(e){ setTimeout(poll, 5000); }

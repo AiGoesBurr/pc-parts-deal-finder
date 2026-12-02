@@ -64,4 +64,16 @@ jobs:
             http://127.0.0.1:5000/category/cpu
             http://127.0.0.1:5000/part/cpu/amd-ryzen-7-9800x3d
           configPath: ./perf/lighthouserc.json
+          budgetPath: ./perf/budgets.json
+          uploadArtifacts: true
+      - name: Lighthouse CI mobile
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            http://127.0.0.1:5000/
+            http://127.0.0.1:5000/deals
+            http://127.0.0.1:5000/category/cpu
+            http://127.0.0.1:5000/part/cpu/amd-ryzen-7-9800x3d
+          configPath: ./perf/lighthouserc-mobile.json
+          budgetPath: ./perf/budgets.json
           uploadArtifacts: true

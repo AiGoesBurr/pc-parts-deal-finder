@@ -28,7 +28,7 @@ async function render(){
       <ul class="small mt-2 mb-2">${CAT_ORDER.filter(c=>b.selections[c]).map(c=>`<li>${CATS[c].title}: ${esc(b.selections[c])}</li>`).join("")}</ul>
       <div>
         <a class="btn btn-sm btn-primary" href="/build?load=${encodeURIComponent(b.name)}">Load</a>
-        <button class="btn btn-sm btn-outline-danger ms-2" onclick="delBuild(${i})">Delete</button>
+        <button class="btn btn-sm btn-outline-danger ms-2" data-delete="${i}">Delete</button>
       </div>
     </div></div>`;
   }
@@ -40,6 +40,10 @@ function delBuild(i){
   saveBuilds(builds);
   render();
 }
+document.getElementById("list").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-delete]");
+  if (button) delBuild(Number(button.dataset.delete));
+});
 render();
 </script>
 {% endblock %}

@@ -31,7 +31,7 @@
 </div>
 <div class="card p-3 mb-3">
   <h2 class="h6">Manual install button</h2>
-  <button class="btn btn-sm btn-primary" id="installBtn" style="display:none">Install now</button>
+  <button class="btn btn-sm btn-primary d-none" id="installBtn">Install now</button>
   <p id="installMsg" class="muted small mt-2">If no install prompt appears, use the browser menu steps above.</p>
 </div>
 {% endblock %}
@@ -42,7 +42,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
   const btn = document.getElementById("installBtn");
-  if (btn) btn.style.display = "inline-block";
+  if (btn) btn.classList.remove("d-none");
 });
 document.getElementById("installBtn").addEventListener("click", async () => {
   if (!deferredPrompt) return;
@@ -50,7 +50,7 @@ document.getElementById("installBtn").addEventListener("click", async () => {
   const { outcome } = await deferredPrompt.userChoice;
   document.getElementById("installMsg").textContent = outcome === "accepted" ? "Installed!" : "Install cancelled.";
   deferredPrompt = null;
-  document.getElementById("installBtn").style.display = "none";
+  document.getElementById("installBtn").classList.add("d-none");
 });
 </script>
 {% endblock %}

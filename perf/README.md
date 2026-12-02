@@ -31,6 +31,10 @@ turn the run into a 429 benchmark.
 - Best Practices: 0.90
 - SEO: 0.90
 
+`perf/lighthouserc-mobile.json` runs the same pages with mobile emulation and
+uses a 0.75 performance floor. `perf/budgets.json` enforces document, script,
+stylesheet, image and total transfer-size budgets plus LCP, CLS and TBT limits.
+
 Run it against a local gunicorn server with:
 
 ```bash

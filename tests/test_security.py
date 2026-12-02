@@ -19,6 +19,7 @@ def test_security_headers_on_pages_and_api():
         assert "default-src 'self'" in csp
         assert "frame-ancestors 'none'" in csp
         assert "report-uri /api/csp-report" in csp
+        assert "unsafe-inline" not in csp
         nonce = re.search(r"'nonce-([^']+)'", csp).group(1)
         if response.content_type.startswith("text/html"):
             assert f'nonce="{nonce}"' in response.get_data(as_text=True)
@@ -48,6 +49,32 @@ def test_csp_report_endpoint_accepts_reports():
         content_type="application/csp-report",
     )
     assert response.status_code == 204
+
+
+def test_csp_reports_are_summarised(monkeypatch):
+    monkeypatch.setenv("CSP_REPORT_TOKEN", "csp-secret")
+    app_module._CSP_REPORTS.clear()
+    app_module._CSP_STATS.update(count=0, last=None)
+    client = app.test_client()
+    response = client.post(
+        "/api/csp-report",
+        json={"csp-report": {
+            "violated-directive": "script-src-elem",
+            "blocked-uri": "https://example.com/x.js",
+            "document-uri": "https://example.com/",
+        }},
+        content_type="application/csp-report",
+    )
+    assert response.status_code == 204
+    denied = client.get("/api/csp-summary", headers={"X-CSP-Token": "wrong"})
+    assert denied.status_code == 403
+    summary = client.get(
+        "/api/csp-summary", headers={"X-CSP-Token": "csp-secret"}
+    ).get_json()
+    assert summary["reports_1h"] == 1
+    assert summary["recent"][0]["directive"] == "script-src-elem"
+    health = client.get("/health").get_json()
+    assert health["csp"]["reports_1h"] == 1
 
 
 def test_static_assets_are_cacheable_but_service_worker_is_not():
