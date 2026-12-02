@@ -1,0 +1,59 @@
+name: Site health
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+    - cron: "0 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4
+      - name: Check live site
+        env:
+          BASE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.onrender.com' }}
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 4 1 * *" ]; then
+            python scripts/site_health.py --base-url "$BASE_URL" --all
+          else
+            python scripts/site_health.py --base-url "$BASE_URL" --max-urls 250
+          fi
+      - name: Open an issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `Site health check failed (${new Date().toISOString().slice(0, 10)})`;
+            const body = [
+              "The scheduled site health check failed.",
+              "",
+              `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            ].join("\n");
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100,
+            });
+            const exists = open.data.some((issue) =>
+              issue.title.startsWith("Site health check failed")
+            );
+            if (!exists) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }

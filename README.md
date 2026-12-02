@@ -59,6 +59,18 @@ Email alerts are opt-in. Set `ALERTS_ENABLED=1`, `RESEND_API_KEY`,
 `ALERT_CRON_TOKEN` secret to the `Price alerts` workflow. Without those values
 the part pages keep the local watchlist CTA and do not collect email addresses.
 
+## Tests
+
+```bash
+py -3.11 -m pytest -q
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
+py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --max-urls 50
+```
+
+The Playwright suite covers desktop and mobile flows plus axe scans. The
+scheduled workflows also run k6 load thresholds, Lighthouse CI budgets, and a
+full sitemap/internal-link health check.
+
 ## Adding current parts
 
 The PCPartPicker mirror is a 2020 snapshot. Add current storage and PSU rows by

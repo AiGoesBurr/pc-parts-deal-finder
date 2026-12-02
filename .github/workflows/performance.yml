@@ -1,0 +1,67 @@
+name: Performance budgets
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install -r requirements.txt
+          pip install --no-deps -r requirements-pcpp.txt
+      - name: Start app
+        run: |
+          gunicorn app:app --workers 1 --threads 4 --bind 127.0.0.1:5000 >/tmp/gunicorn.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:5000/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/gunicorn.log
+          exit 1
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6 thresholds
+        env:
+          BASE_URL: http://127.0.0.1:5000
+        run: k6 run perf/k6.js
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install -r requirements.txt
+          pip install --no-deps -r requirements-pcpp.txt
+      - name: Start app
+        run: |
+          gunicorn app:app --workers 1 --threads 4 --bind 127.0.0.1:5000 >/tmp/gunicorn.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:5000/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/gunicorn.log
+          exit 1
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            http://127.0.0.1:5000/
+            http://127.0.0.1:5000/deals
+            http://127.0.0.1:5000/category/cpu
+            http://127.0.0.1:5000/part/cpu/amd-ryzen-7-9800x3d
+          configPath: ./perf/lighthouserc.json
+          uploadArtifacts: true
