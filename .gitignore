@@ -26,3 +26,7 @@ run.err
 # Build output
 build/
 dist/
+
+# Coverage output
+.coverage
+htmlcov/
