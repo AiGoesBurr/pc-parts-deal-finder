@@ -379,10 +379,13 @@ function render(){
     return `<td><button class="btn btn-sm ${isW?'btn-warning':'btn-outline-warning'}" title="${isW?'Remove from watchlist':'Add to watchlist'}" aria-label="${isW?'Remove '+esc(r.name)+' from watchlist':'Add '+esc(r.name)+' to watchlist'}" aria-pressed="${isW}" onclick="toggleWatch('${CAT}','${jsArg(r.name)}',this)">${isW?'★':'☆'}</button></td>`;
   }
     if (c==="buy") {
-      if (CAT === "prebuilt") return `<td><a href="${r.link||r.source_url}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">View deal</a></td>`;
+      if (CAT === "prebuilt") {
+        const dealUrl = r.link || r.source_url;
+        return dealUrl ? `<td><a href="${esc(dealUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">View deal</a></td>` : "<td></td>";
+      }
       if (r.buy_url) {
         const label = r.buy_label || "Retailer";
-        return `<td><a href="${r.buy_url}" target="_blank" rel="noopener" class="btn btn-sm btn-success">${esc(label)}</a> ${buyLinks(r.name, label)}</td>`;
+        return `<td><a href="${esc(r.buy_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">${esc(label)}</a> ${buyLinks(r.name, label)}</td>`;
       }
       return `<td>${buyLinks(r.name)}</td>`;
     }

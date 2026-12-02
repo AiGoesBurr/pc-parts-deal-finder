@@ -13,7 +13,7 @@ from urllib.parse import urlsplit, quote, urlencode
 from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
 
 from cache import get_data, load_cache, cache_info, get_price_history, is_scraping, REGION_CURRENCY
-from images import find_photo, verified_image_url
+from images import find_photo, verified_image_url, verified_image_info
 import og_image as og_render
 import alerts as alert_store
 import deal_store
@@ -24,6 +24,8 @@ from ranking import (
 from autobuild import build_within_budget
 
 app = Flask(__name__)
+STATIC_MAX_AGE = 31536000
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = STATIC_MAX_AGE
 
 def _as_datetime(value):
     """Best-effort conversion of epoch seconds, ISO strings and RSS dates."""
@@ -299,6 +301,36 @@ def _persist_region(response):
     return response
 
 
+@app.after_request
+def _security_headers(response):
+    """Conservative headers; CSP starts report-only to avoid breaking pages."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+    )
+    response.headers.setdefault(
+        "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+    )
+    response.headers.setdefault(
+        "Content-Security-Policy-Report-Only",
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net "
+        "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self' https://pagead2.googlesyndication.com "
+        "https://*.doubleclick.net; "
+        "font-src 'self' https://cdn.jsdelivr.net; "
+        "frame-src https://googleads.g.doubleclick.net "
+        "https://*.doubleclick.net https://*.googlesyndication.com; "
+        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; "
+        "object-src 'none'",
+    )
+    return response
+
+
 @app.context_processor
 def inject_region():
     if has_request_context():
@@ -400,6 +432,11 @@ def _region():
               or "us") if has_request_context() else "us"
     return region if region in REGION_CURRENCY else "us"
 
+def _safe_http_url(value):
+    value = str(value or "").strip()
+    return value if value.startswith(("http://", "https://")) else ""
+
+
 def _rows(cat):
     cache = get_data(region=_region())
     if not cache:
@@ -410,7 +447,15 @@ def _rows(cat):
         return []
     # Cache files are scraped data. A single malformed entry must not take
     # down /api/data, /search or CSV export for the whole category.
-    return [row for row in rows if isinstance(row, dict)]
+    rows = [row for row in rows if isinstance(row, dict)]
+    if cat == "prebuilt":
+        clean = []
+        for row in rows:
+            link = (_safe_http_url(row.get("link"))
+                    or _safe_http_url(row.get("source_url")))
+            clean.append(dict(row, link=link, source_url=link))
+        rows = clean
+    return rows
 
 @app.route("/")
 def index():
@@ -620,7 +665,7 @@ def _authorized(request):
     expected = os.environ.get("SCRAPE_TOKEN")
     if expected:
         token = request.headers.get("X-Scrape-Token") or request.form.get("token")
-        return token == expected
+        return bool(token) and secrets.compare_digest(str(token), str(expected))
     # No token configured. Never trust a proxied 127.0.0.1 address on a public
     # host; require an explicit local opt-in instead.
     if os.environ.get("ENABLE_REFRESH") != "1":
@@ -653,6 +698,13 @@ def sources():
                            deal_sources=_deals_cache.get("sources") or {},
                            deals_updated=_deals_cache.get("at"))
 
+def _csv_safe(value):
+    """Neutralise spreadsheet formula prefixes in exported cells."""
+    if isinstance(value, str) and value.lstrip()[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 @app.route("/export/<cat>.csv")
 def export_csv(cat):
     if cat not in CATS:
@@ -670,10 +722,16 @@ def export_csv(cat):
                 seen.add(key)
                 fieldnames.append(key)
     buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction="ignore")
+    safe_headers = {key: _csv_safe(key) for key in fieldnames}
+    writer = csv.DictWriter(
+        buf, fieldnames=[safe_headers[key] for key in fieldnames],
+        extrasaction="ignore",
+    )
     writer.writeheader()
     for r in rows:
-        writer.writerow(r)
+        writer.writerow({
+            safe_headers[key]: _csv_safe(r.get(key)) for key in fieldnames
+        })
     return Response(buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={cat}.csv"})
 
@@ -2436,7 +2494,13 @@ def part_page(cat, slug):
     if verified_image:
         verified_absolute = (request.url_root.rstrip("/") + verified_image
                              if verified_image.startswith("/") else verified_image)
-    part_image = verified_image or proxy_image
+    image_info = verified_image_info(name)
+    if image_info:
+        part_image = image_info["src"]
+        part_srcset = image_info.get("srcset")
+    else:
+        part_image = proxy_image
+        part_srcset = None
     og_image_url = verified_absolute or (
         request.url_root.rstrip("/") + url_for("part_og_image", cat=cat, slug=slug)
     )
@@ -2476,6 +2540,7 @@ def part_page(cat, slug):
         eligible=is_eligible(cat, main),
         data_saved_ts=cache.get("_saved_at"),
         part_image=part_image,
+        part_srcset=part_srcset,
         og_image=og_image_url,
         meta_description=meta_description,
         og_title=f"{name} - Price, Specs & Value",
@@ -2548,7 +2613,10 @@ def compare():
 @app.route("/sw.js")
 def service_worker():
     from flask import send_from_directory
-    return send_from_directory(os.path.join(app.root_path, "static"), "sw.js", mimetype="application/javascript")
+    return send_from_directory(
+        os.path.join(app.root_path, "static"), "sw.js",
+        mimetype="application/javascript", max_age=0,
+    )
 
 @app.route("/health")
 def health():

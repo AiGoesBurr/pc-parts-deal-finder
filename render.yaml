@@ -2,7 +2,7 @@ services:
   - type: web
     name: pc-parts-deal-finder
     env: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && pip install --no-deps -r requirements-pcpp.txt
     startCommand: gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT --timeout 300
     envVars:
       - key: PYTHON_VERSION

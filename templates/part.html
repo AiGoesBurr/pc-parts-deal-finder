@@ -184,7 +184,7 @@
 
   <div class="col-lg-4">
     <div class="card p-3 sticky-lg-top" style="top:1rem">
-      <img src="{{ part_image }}" alt="{{ row.name }}" class="img-fluid rounded mb-3" style="max-height:180px;width:100%;object-fit:contain;background:var(--bg)" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+      <img src="{{ part_image }}"{% if part_srcset %} srcset="{{ part_srcset }}" sizes="(max-width: 768px) 90vw, 320px"{% endif %} alt="{{ row.name }}" class="img-fluid rounded mb-3" style="max-height:180px;width:100%;object-fit:contain;background:var(--bg)" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">
       <div class="muted small">Estimated price</div>
       <div class="display-6 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
       {% if price_change_pct is not none %}

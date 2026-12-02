@@ -20,6 +20,7 @@ logger = logging.getLogger("pcparts.images")
 
 CACHE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "images_v2.json")
 VERIFIED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datasets", "verified_images.json")
+THUMB_SIZES = (240, 480)
 HIT_TTL = 30 * 86400
 MISS_TTL = 3 * 86400
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
@@ -230,6 +231,34 @@ def verified_image_entry(name):
 def verified_image_url(name):
     entry = verified_image_entry(name)
     return entry.get("url") if entry else None
+
+
+def _thumb_url(url, size):
+    if not str(url).startswith("/static/img/parts/"):
+        return None
+    stem = os.path.splitext(os.path.basename(url))[0]
+    return f"/static/img/parts/thumbs/{size}/{stem}.webp"
+
+
+def verified_image_info(name):
+    """Return a display image and responsive srcset when local thumbs exist."""
+    entry = verified_image_entry(name)
+    if not entry:
+        return None
+    url = str(entry.get("url") or "")
+    if not url:
+        return None
+    if not url.startswith("/static/img/parts/"):
+        return {"src": url, "srcset": None}
+    root = os.path.dirname(os.path.abspath(__file__))
+    srcset = []
+    for size in THUMB_SIZES:
+        thumb = _thumb_url(url, size)
+        if thumb and os.path.exists(os.path.join(root, thumb.lstrip("/"))):
+            srcset.append(f"{thumb} {size}w")
+    if not srcset:
+        return {"src": url, "srcset": None}
+    return {"src": srcset[-1].split(" ")[0], "srcset": ", ".join(srcset)}
 
 
 def find_photo(name, link=None):

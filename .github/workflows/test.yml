@@ -9,4 +9,10 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements-dev.txt
-      - run: pytest -q
+      - run: pip install --no-deps -r requirements-pcpp.txt
+      - run: pytest -q --cov=app --cov=cache --cov=ranking --cov=autobuild --cov=deal_store --cov=alerts --cov=images --cov-fail-under=75
+      - name: Check part thumbnails are current
+        run: |
+          python scripts/build_part_thumbnails.py
+          test -z "$(git status --porcelain -- static/img/parts/thumbs)"
+      - run: pip-audit -r requirements.txt

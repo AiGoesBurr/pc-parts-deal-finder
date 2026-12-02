@@ -42,6 +42,8 @@ def scrape_prebuilts():
             desc = (it.findtext("description") or "").strip()
             if not title or link in seen:
                 continue
+            if not link.startswith(("http://", "https://")):
+                continue
             if not _is_prebuilt(title):
                 continue
             seen.add(link)

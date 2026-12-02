@@ -53,21 +53,42 @@ def _ensure_dir():
     os.makedirs(os.path.dirname(_cache_path()), exist_ok=True)
 
 
+PART_DEDUPE_KEYS = (
+    "name", "capacity_gb", "speed_ghz", "wattage", "form_factor", "price",
+    "source", "module_type", "storage_type", "interface", "color",
+    "modules", "module_size_gb", "psu_wattage", "side_panel", "refresh_rate",
+    "resolution", "panel_type", "connection", "style", "switches",
+    "tracking", "max_dpi", "capacity_va", "capacity_w",
+)
+
+
 def _clean_cache(data):
-    """Drop malformed rows so one bad scrape cannot 500 every consumer."""
+    """Drop malformed and exact-duplicate rows from a cache payload."""
     if not isinstance(data, dict):
         return data
-    dropped = 0
+    dropped = deduped = 0
     for key in DATA_KEYS:
         rows = data.get(key)
         if not isinstance(rows, list):
             continue
         good = [row for row in rows if isinstance(row, dict)]
-        if len(good) != len(rows):
-            dropped += len(rows) - len(good)
-            data[key] = good
-    if dropped:
-        logger.warning("dropped %d malformed cache rows", dropped)
+        dropped += len(rows) - len(good)
+        seen = set()
+        unique = []
+        for row in good:
+            ident = tuple(repr(row.get(k)) for k in PART_DEDUPE_KEYS)
+            if ident in seen:
+                deduped += 1
+                continue
+            seen.add(ident)
+            unique.append(row)
+        if len(unique) != len(rows):
+            data[key] = unique
+    if dropped or deduped:
+        logger.warning(
+            "cache cleanup: dropped %d malformed, %d duplicate rows",
+            dropped, deduped,
+        )
     return data
 
 

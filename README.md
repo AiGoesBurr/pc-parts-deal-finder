@@ -28,8 +28,13 @@ value, and lists filtered PC hardware deals.
 
 ```bash
 pip install -r requirements.txt
+pip install --no-deps -r requirements-pcpp.txt
 python app.py
 ```
+
+`requirements-pcpp.txt` is installed with `--no-deps` because the PCPartPicker
+client pins an old, vulnerable `aiohttp`; the app uses the current `aiohttp`
+from `requirements.txt` instead.
 
 Then open http://127.0.0.1:5000.
 
