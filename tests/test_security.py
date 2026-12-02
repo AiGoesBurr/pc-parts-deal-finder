@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import app as app_module
 from app import app
@@ -24,6 +25,11 @@ def test_static_assets_are_cacheable_but_service_worker_is_not():
     icon = client.get("/static/icons/icon-192.png")
     assert icon.status_code == 200
     assert "max-age=31536000" in icon.headers["Cache-Control"]
+    thumb_path = next(Path("static/img/parts/thumbs/480").glob("*.webp"))
+    thumb = client.get("/" + thumb_path.as_posix())
+    assert thumb.status_code == 200
+    assert thumb.headers["Content-Type"] == "image/webp"
+    assert "max-age=31536000" in thumb.headers["Cache-Control"]
     worker = client.get("/sw.js")
     assert worker.status_code == 200
     assert "max-age=31536000" not in worker.headers["Cache-Control"]

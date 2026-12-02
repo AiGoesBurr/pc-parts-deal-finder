@@ -2,6 +2,7 @@ import csv, gzip, io, os, logging, threading as _threading, time as _time, re as
 logger = logging.getLogger("pcparts.app")
 import hashlib
 import ipaddress
+import mimetypes
 import secrets
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -23,6 +24,7 @@ from ranking import (
 )
 from autobuild import build_within_budget
 
+mimetypes.add_type("image/webp", ".webp")
 app = Flask(__name__)
 STATIC_MAX_AGE = 31536000
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = STATIC_MAX_AGE
