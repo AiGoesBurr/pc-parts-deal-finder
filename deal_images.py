@@ -20,7 +20,8 @@ HEADERS = {
     "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
 }
 ALLOWED_HOSTS = (
-    "slickdeals.net", "techbargains.com", "dealnews.com", "bensbargains.com",
+    "slickdeals.net", "techbargains.com", "dealnews.com", "dlnws.com",
+    "bensbargains.com",
     "neweggimages.com", "newegg.com", "media-amazon.com",
     "ssl-images-amazon.com", "walmartimages.com", "bestbuy.com",
     "bbystatic.com", "target.com", "scene7.com", "costco.com",

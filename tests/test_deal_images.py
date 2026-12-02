@@ -33,6 +33,7 @@ def _png():
 def test_deal_image_host_allowlist():
     assert deal_images.allowed_url("https://www.techbargains.com/imagery/x.png")
     assert deal_images.allowed_url("https://c1.neweggimages.com/x.jpg")
+    assert deal_images.allowed_url("https://d.dlnws.com/deal.jpg")
     assert not deal_images.allowed_url("http://127.0.0.1/x.png")
     assert not deal_images.allowed_url("javascript:alert(1)")
     assert not deal_images.allowed_url("file:///etc/passwd")
