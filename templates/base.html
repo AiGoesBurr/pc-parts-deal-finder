@@ -246,7 +246,8 @@ document.querySelectorAll("[data-consent]").forEach((button) => {
 (function(){
   let lcp = 0, cls = 0, fcp = 0, sent = false;
   function send(name, value){
-    if (!Number.isFinite(value) || value <= 0) return;
+    if (!Number.isFinite(value) || value < 0) return;
+    if (value === 0 && name !== "CLS") return;
     const body = JSON.stringify({name: name, value: value, path: location.pathname});
     if (navigator.sendBeacon) {
       navigator.sendBeacon("/api/vitals", new Blob([body], {type: "application/json"}));
