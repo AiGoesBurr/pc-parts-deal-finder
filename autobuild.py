@@ -90,7 +90,10 @@ def _psu_for(ctx, needed):
 
 def _cheapest_psu(ctx, limit, needed):
     """Cheapest PSU under ``limit`` that covers the estimated load."""
-    for p in ctx["psus_sorted"]:
+    psus = ctx.get("psus_sorted") or sorted(
+        ctx.get("psus", []), key=lambda p: p.get("price") or 1e9
+    )
+    for p in psus:
         if p["price"] > limit:
             return None
         if (p.get("wattage") or 0) >= needed:
