@@ -72,6 +72,9 @@ def test_csp_reports_are_summarised(monkeypatch):
     assert response.status_code == 204
     denied = client.get("/api/csp-summary", headers={"X-CSP-Token": "wrong"})
     assert denied.status_code == 403
+    assert client.get(
+        "/api/csp-summary?token=csp-secret"
+    ).status_code == 403
     summary = client.get(
         "/api/csp-summary", headers={"X-CSP-Token": "csp-secret"}
     ).get_json()

@@ -62,8 +62,13 @@ def _allowed_request_hosts():
 
 @app.before_request
 def _validate_host():
+    raw_host = request.host or ""
+    if (not raw_host
+            or any(ch in raw_host for ch in "@\\/?#")
+            or any(ord(ch) <= 32 or ord(ch) == 127 for ch in raw_host)):
+        abort(400)
     try:
-        host = (urlsplit("//" + (request.host or "")).hostname or "").lower().rstrip(".")
+        host = (urlsplit("//" + raw_host).hostname or "").lower().rstrip(".")
     except ValueError:
         abort(400)
     allowed, configured = _allowed_request_hosts()
@@ -318,7 +323,7 @@ def csp_summary():
     expected = os.environ.get("CSP_REPORT_TOKEN")
     if not expected:
         return jsonify({"error": "not configured"}), 404
-    token = request.headers.get("X-CSP-Token") or request.args.get("token") or ""
+    token = request.headers.get("X-CSP-Token") or ""
     if not secrets.compare_digest(str(token), str(expected)):
         return jsonify({"error": "forbidden"}), 403
     now = _time.time()
@@ -337,7 +342,7 @@ def _vitals_authorised():
     expected = os.environ.get("RUM_TOKEN") or os.environ.get("CSP_REPORT_TOKEN")
     if not expected:
         return False
-    token = request.headers.get("X-RUM-Token") or request.args.get("token") or ""
+    token = request.headers.get("X-RUM-Token") or ""
     return bool(token) and secrets.compare_digest(str(token), str(expected))
 
 
@@ -1292,7 +1297,7 @@ def _deal_link_authorised():
     expected = os.environ.get("DEAL_LINK_TOKEN") or os.environ.get("ALERT_CRON_TOKEN")
     if not expected:
         return False
-    token = request.headers.get("X-Deal-Link-Token") or request.args.get("token") or ""
+    token = request.headers.get("X-Deal-Link-Token") or ""
     return bool(token) and secrets.compare_digest(str(token), str(expected))
 SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "potty", "pull-up", "pull-ups", "pull ups", "training pants", "diaper", "diapers", "wipes", "pampers", "huggies", "easy ups", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "nitro", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "tablet", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
 
@@ -3708,6 +3713,9 @@ def api_autobuild():
 
 @app.route("/search")
 def search():
+    retry = _rate_limited("search_page", 120)
+    if retry:
+        return _rate_response(retry)
     q = (request.args.get("q") or "").strip().lower()
     results = {}
     if q:
