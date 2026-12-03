@@ -71,8 +71,9 @@ def test_query_region_redirects_to_path():
     assert us.headers["Location"].endswith("/category/cpu")
 
 
-def test_sitemaps_do_not_skew_page_latency():
+def test_sitemaps_do_not_skew_page_latency(monkeypatch):
     import app as app_module
+    monkeypatch.setattr(app_module, "APP_STARTED_AT", 0)
     app_module._LATENCY_SAMPLES.clear()
     client = app.test_client()
     client.get("/sitemap.xml")

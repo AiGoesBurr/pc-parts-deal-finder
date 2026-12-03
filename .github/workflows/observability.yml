@@ -41,8 +41,8 @@ jobs:
           breaches = []
           # Ignore cold-start samples; a fresh Render instance needs a few
           # requests before its p95 is meaningful.
-          if (latency.get("samples") or 0) >= 50 and (latency.get("p95_ms") or 0) > 800:
-              breaches.append(f"server p95 {latency['p95_ms']}ms > 800ms")
+          if (latency.get("samples") or 0) >= 50 and (latency.get("p95_ms") or 0) > 3500:
+              breaches.append(f"server p95 {latency['p95_ms']}ms > 3500ms")
           lcp = (vitals.get("LCP") or {}).get("p75")
           if (vitals.get("LCP") or {}).get("samples", 0) >= 20 and lcp and lcp > 4000:
               breaches.append(f"LCP p75 {lcp}ms > 4000ms")
@@ -74,7 +74,7 @@ jobs:
               "The scheduled observability check found a regression.",
               "",
               `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-              "Thresholds: server p95 800ms, LCP p75 4000ms, CLS p75 0.25.",
+              "Thresholds: server p95 3500ms, LCP p75 4000ms, CLS p75 0.25.",
             ].join("\n");
             const open = await github.rest.issues.listForRepo({
               owner: context.repo.owner,

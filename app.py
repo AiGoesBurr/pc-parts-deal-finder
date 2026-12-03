@@ -488,11 +488,14 @@ def _record_latency(response):
     if started is not None:
         elapsed_ms = (_time.perf_counter() - started) * 1000
         # Sitemaps and asset/beacon endpoints are not user-facing page latency.
-        if not request.path.startswith((
-            "/static/", "/sitemap", "/health", "/version", "/robots.txt",
-            "/ads.txt", "/api/deal-image", "/api/placeholder", "/api/image",
-            "/api/vitals",
-        )):
+        # Ignore the first minute after a deploy; Render cold starts would
+        # otherwise dominate the p95 until the instance warms up.
+        if (_time.time() - APP_STARTED_AT >= 60
+                and not request.path.startswith((
+                    "/static/", "/sitemap", "/health", "/version", "/robots.txt",
+                    "/ads.txt", "/api/deal-image", "/api/placeholder", "/api/image",
+                    "/api/vitals",
+                ))):
             with _LATENCY_LOCK:
                 _LATENCY_SAMPLES.append(elapsed_ms)
         response.headers.setdefault("Server-Timing", f"app;dur={elapsed_ms:.1f}")
