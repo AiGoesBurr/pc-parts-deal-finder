@@ -57,19 +57,22 @@ def save(path, entries):
             os.unlink(temp_path)
 
 
-def _check_one(session, url, timeout):
+def _check_one(url, timeout):
+    # requests.Session is not documented as thread-safe, so each worker uses
+    # its own short-lived session.
     try:
-        response = session.get(
-            url,
-            timeout=timeout,
-            allow_redirects=True,
-            stream=True,
-            headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8"},
-        )
+        with requests.Session() as session:
+            response = session.get(
+                url,
+                timeout=timeout,
+                allow_redirects=True,
+                stream=True,
+                headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8"},
+            )
+            status = response.status_code
+            response.close()
     except requests.RequestException:
         return "error", None
-    status = response.status_code
-    response.close()
     if status in DEAD_STATUSES:
         return "dead", status
     if 200 <= status < 400:
@@ -104,10 +107,9 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
 
     results = {}
     if ordered:
-        session = requests.Session()
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
             futures = {
-                pool.submit(_check_one, session, link, timeout): key
+                pool.submit(_check_one, link, timeout): key
                 for key, link in ordered
             }
             for future in concurrent.futures.as_completed(futures):

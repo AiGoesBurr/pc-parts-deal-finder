@@ -146,7 +146,7 @@ def test_deal_link_status_requires_a_token(monkeypatch):
 def test_deal_health_check_classifies_statuses(monkeypatch):
     monkeypatch.setattr(
         deal_health, "_check_one",
-        lambda session, url, timeout: (
+        lambda url, timeout: (
             "dead", 404
         ) if "gone" in url else ("blocked", 403) if "blocked" in url else ("alive", 200),
     )
