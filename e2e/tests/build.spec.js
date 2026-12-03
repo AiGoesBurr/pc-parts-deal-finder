@@ -18,3 +18,14 @@ test("build suggestions, export and save work", async ({ page }) => {
   await expect(page.locator("#buildMsg")).toContainText("Saved");
   await expectNoCspViolations(page);
 });
+
+test("a low budget still shows the closest build and marks it over budget", async ({ page }) => {
+  await page.goto("/build");
+  await expect(page.locator("#sel_cpu")).toBeVisible({ timeout: 30_000 });
+  await page.locator("#budget").fill("495");
+  await page.getByRole("button", { name: "Auto-build within budget" }).click();
+  await expect(page.locator("#buildNotice")).toContainText("over budget by", {
+    timeout: 30_000,
+  });
+  await expect(page.locator("#total")).not.toHaveText("0.00");
+});

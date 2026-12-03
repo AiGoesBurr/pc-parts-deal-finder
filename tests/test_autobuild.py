@@ -11,6 +11,39 @@ def _row(name, price, **extra):
     return row
 
 
+def test_build_returns_closest_when_budget_is_too_low():
+    cache = {
+        "cpus": [{"name": "AMD Ryzen 5 7600", "price": 100, "mark": 20000,
+                  "tdp": 65}],
+        "gpus": [{"name": "Intel Arc A310", "price": 100, "score": 5000,
+                  "vram_gb": 4}],
+        "motherboard": [{"name": "Test B650", "socket": "AM5",
+                         "form_factor": "ATX", "max_ram_gb": 128,
+                         "price": 60}],
+        "memory": [{"name": "Corsair Vengeance 32 GB", "module_type": "DDR5",
+                    "capacity_gb": 32, "price": 50, "price_per_gb": 1.56}],
+        "storage": [{"name": "Samsung 990 Pro", "storage_type": "SSD",
+                     "interface": "M.2 (M)", "form_factor": "M.2-2280",
+                     "capacity_gb": 1000, "price": 40, "price_per_gb": 0.04}],
+        "psu": [{"name": "Test 650W", "wattage": 650, "price": 40,
+                 "efficiency": "80+ Gold", "atx_version": "3.1"}],
+        "case": [{"name": "Test ATX Case", "form_factor": "ATX Mid Tower",
+                  "price": 30}],
+        "cooler": [{"name": "Test Cooler", "price": 20}],
+        "_saved_at": 123,
+        "_region": "us",
+    }
+    low = autobuild.build_within_budget(cache, 300)
+    assert low["ok"] is True
+    assert low["over_budget"] is True
+    assert low["total"] > 300
+
+    fit = autobuild.build_within_budget(cache, 500)
+    assert fit["ok"] is True
+    assert fit["over_budget"] is False
+    assert fit["total"] <= 500
+
+
 def test_attempt_picks_a_cheaper_gpu_that_fits_the_total_budget():
     cpu = _row("AMD Ryzen 5 7600", 290, mark=20000, tdp=65, socket="AM5")
     board = _row("Test B650", 120, socket="AM5", form_factor="ATX", max_ram_gb=128)

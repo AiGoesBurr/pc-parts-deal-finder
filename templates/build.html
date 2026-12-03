@@ -214,6 +214,7 @@ async function applyAutoBuild(budget){
     return;
   }
   if (!j.ok){
+    clearBuild();
     applyBuildNotice("<strong>" + esc(j.message || "No build found.") + "</strong>");
     return;
   }

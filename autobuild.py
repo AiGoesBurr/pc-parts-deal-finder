@@ -29,11 +29,21 @@ def _context(cache, budget):
         if plat in boards and is_eligible("cpu", c) and c["price"] <= budget:
             cpus.append((c, plat))
     cpus.sort(key=lambda t: t[0].get("mark") or 0, reverse=True)
-    cpu_cap = budget * SHARES["cpu"] * MULTIPLIERS[-1]
+    # Keep the strongest options plus the cheapest ones. A tight budget often
+    # needs a low-cost CPU that would otherwise be pushed out by the top-N
+    # benchmark list.
+    attempt = []
+    seen = set()
+    for item in cpus[:60] + sorted(cpus, key=lambda t: t[0].get("price") or 0)[:20]:
+        key = id(item[0])
+        if key in seen:
+            continue
+        seen.add(key)
+        attempt.append(item)
     psus = [p for p in cache.get("psu", []) if is_eligible("psu", p) and is_current_psu(p)]
     return {
         "cpus": cpus,
-        "attempt_cpus": [t for t in cpus if t[0]["price"] <= cpu_cap][:60],
+        "attempt_cpus": attempt,
         "boards": boards,
         "rams": rams,
         "gpus": [g for g in cache.get("gpus", []) if is_eligible("gpu", g)],
@@ -78,16 +88,40 @@ def _psu_for(ctx, needed):
     return None
 
 
+def _cheapest_psu(ctx, limit, needed):
+    """Cheapest PSU under ``limit`` that covers the estimated load."""
+    for p in ctx["psus_sorted"]:
+        if p["price"] > limit:
+            return None
+        if (p.get("wattage") or 0) >= needed:
+            return p
+    return None
+
+
 def _attempt(cpu, plat, budget, mult, ctx):
     def cap(cat):
         return budget * SHARES[cat] * mult
-    board = _best(ctx["boards"].get(plat, []), cap("motherboard"), _cheapest)
+
+    def floor_cap(rows, cap_value):
+        """Do not exclude the cheapest compatible part just because the
+        category's share is unrealistically low for a tight budget."""
+        prices = [
+            row["price"] for row in rows
+            if isinstance(row.get("price"), (int, float)) and row["price"] > 0
+        ]
+        return max(cap_value, min(prices)) if prices else cap_value
+
+    board_rows = ctx["boards"].get(plat, [])
+    board = _best(board_rows, floor_cap(board_rows, cap("motherboard")), _cheapest)
     if board is None:
         return None
-    ram = _best(ctx["rams"].get(board_ram_type(board), []), cap("memory"), _per_gb)
-    case = _best(ctx["cases"], cap("case"), _cheapest, ok=lambda r: case_fits_board(board, r))
-    storage = _best(ctx["storages"], cap("storage"), _per_gb)
-    cooler = _best(ctx["coolers"], cap("cooler"), _cheapest)
+    ram_rows = ctx["rams"].get(board_ram_type(board), [])
+    ram = _best(ram_rows, floor_cap(ram_rows, cap("memory")), _per_gb)
+    case_rows = [r for r in ctx["cases"] if case_fits_board(board, r)]
+    case = _best(case_rows, floor_cap(case_rows, cap("case")), _cheapest,
+                 ok=lambda r: case_fits_board(board, r))
+    storage = _best(ctx["storages"], floor_cap(ctx["storages"], cap("storage")), _per_gb)
+    cooler = _best(ctx["coolers"], floor_cap(ctx["coolers"], cap("cooler")), _cheapest)
     if ram is None or case is None or storage is None or cooler is None:
         return None
     base_cost = sum(row["price"] for row in (cpu, board, ram, case, storage, cooler))
@@ -100,22 +134,39 @@ def _attempt(cpu, plat, budget, mult, ctx):
         key=lambda row: row.get("score") or 0,
         reverse=True,
     )
+    fallback = None
+    fallback_total = None
+    fallback_score = -1
     for gpu in gpus:
         if gpu["price"] > cap("gpu"):
             continue
         needed = psu_required_watts(cpu, gpu)
-        psu_cap = budget - base_cost - gpu["price"]
-        if psu_cap <= 0:
-            continue
-        psu = _best(ctx["psus"], psu_cap, _cheapest,
-                    ok=lambda r: (r.get("wattage") or 0) >= needed)
+        fit_cap = budget - base_cost - gpu["price"]
+        psu = None
+        if fit_cap > 0:
+            psu = _cheapest_psu(ctx, fit_cap, needed)
+        if psu is not None:
+            picks = {"cpu": cpu, "gpu": gpu, "motherboard": board, "memory": ram,
+                     "psu": psu, "case": case, "storage": storage,
+                     "cooler": cooler}
+            if sum(row["price"] for row in picks.values()) <= budget:
+                return picks
+        # No fitting GPU/PSU combination under the budget: remember the
+        # cheapest valid build so the UI can show how far over budget it is
+        # instead of leaving the old selection and total on screen.
+        psu = _cheapest_psu(ctx, cap("psu"), needed)
         if psu is None:
             continue
         picks = {"cpu": cpu, "gpu": gpu, "motherboard": board, "memory": ram,
                  "psu": psu, "case": case, "storage": storage, "cooler": cooler}
-        if sum(row["price"] for row in picks.values()) <= budget:
-            return picks
-    return None
+        total = sum(row["price"] for row in picks.values())
+        score = (gpu.get("score") or 0) + (cpu.get("mark") or 0)
+        if (fallback_total is None or total < fallback_total
+                or (total == fallback_total and score > fallback_score)):
+            fallback = picks
+            fallback_total = total
+            fallback_score = score
+    return fallback
 
 
 def _upgrade(picks, ctx, budget):
@@ -166,13 +217,25 @@ def _build(cache, budget):
             break
     candidates.sort(key=_score, reverse=True)
     under = None
-    for picks in candidates[:3]:
-        _upgrade(picks, ctx, budget)
+    # First consider every valid build that fits. This catches cheap builds
+    # that are not among the top few by score (for example a low-cost CPU with
+    # a small GPU) instead of incorrectly reporting "over budget" for a build
+    # whose total is already below the budget.
+    for picks in candidates:
         total = sum(p["price"] for p in picks.values())
         if total > budget:
             continue
         if under is None or _score(picks) > _score(under[1]):
             under = (total, picks)
+    # Then try upgrading the strongest candidates without going over.
+    for picks in candidates[:3]:
+        trial = dict(picks)
+        _upgrade(trial, ctx, budget)
+        total = sum(p["price"] for p in trial.values())
+        if total > budget:
+            continue
+        if under is None or _score(trial) > _score(under[1]):
+            under = (total, trial)
     if under is not None:
         total, picks = under
         over = False
