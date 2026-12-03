@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Site Status - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h2 mb-1">Site status</h1>
+    <p class="muted small mb-0">Freshness of the part data, deal snapshot and retailer feeds.</p>
+  </div>
+  <span class="badge {% if status.ok %}text-bg-success{% else %}text-bg-warning{% endif %} fs-6">{{ status.label }}</span>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">Part data</div>
+      <div class="h4 mb-1">{% if status.cache_ok %}Fresh{% else %}Needs attention{% endif %}</div>
+      <div class="small muted">{% if cache_saved_at %}Refreshed {{ cache_saved_at|ago }}{% else %}No snapshot yet{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">Deal snapshot</div>
+      <div class="h4 mb-1">{{ status.deals_count|num(0) }} deals</div>
+      <div class="small muted">{% if deals_updated %}Updated {{ deals_updated|ago }}{% else %}Waiting for first refresh{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">Deal sources</div>
+      <div class="h4 mb-1">{{ status.healthy_sources }}/{{ status.total_sources }} healthy</div>
+      <div class="small muted">A source can fail without hiding the other feeds.</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="muted small">Email alerts</div>
+      <div class="h4 mb-1">{% if status.alerts_configured %}Available{% else %}Local watchlist only{% endif %}</div>
+      <div class="small muted">Double opt-in; one alert per part per day.</div>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5">Deal source health</h2>
+{% if sources %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col" class="text-end">Items</th><th scope="col">Last success</th><th scope="col">Last attempt</th><th scope="col">Error</th></tr></thead>
+    <tbody>
+      {% for name, s in sources.items() %}
+      <tr>
+        <td>{{ name }}</td>
+        <td>{% if s.healthy %}<span class="badge text-bg-success">OK</span>{% elif s.stale %}<span class="badge text-bg-warning">Stale</span>{% else %}<span class="badge text-bg-warning">Degraded</span>{% endif %}</td>
+        <td class="text-end">{{ s.count|num(0) }}</td>
+        <td class="small">{% if s.last_success %}{{ s.last_success|ago }}{% if s.age_hours is not none %} ({{ s.age_hours|num(1) }}h){% endif %}{% else %}never{% endif %}</td>
+        <td class="small">{% if s.last_attempt %}{{ s.last_attempt|ago }}{% else %}-{% endif %}</td>
+        <td class="small muted">{{ s.error or "" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted small">No deal refresh has run yet.</p>
+{% endif %}
+
+<p class="small muted mt-3">A stale source means its last successful refresh is more than 24 hours old or its latest attempt failed. The site keeps serving the last good snapshot rather than blanking the page.</p>
+<p><a href="/deals">Browse deals</a> &middot; <a href="/sources">How sources work</a> &middot; <a href="/methodology">How we rank</a> &middot; <a href="/contact">Report a problem</a></p>
+{% endblock %}

@@ -82,7 +82,7 @@
         {% endif %}
         <div class="flex-grow-1">
           <a href="{{ d.link }}" target="_blank" rel="noopener nofollow" class="fw-semibold text-decoration-none d-block">{{ d.title }}</a>
-          <div class="muted small">{{ d.merchant }}{% if d.source and d.source != d.merchant %} &middot; via {{ d.source }}{% endif %}{% if d.badge %} &middot; <span class="text-warning">{{ d.badge }}</span>{% endif %} &middot; {{ d.pubDate|ago }}{% if d.last_verified %} &middot; link checked {{ d.last_verified|ago }}{% endif %}</div>
+          <div class="muted small">{{ d.merchant }}{% if d.source and d.source != d.merchant %} &middot; via {{ d.source }}{% endif %}{% if d.badge %} &middot; <span class="text-warning">{{ d.badge }}</span>{% endif %} &middot; {{ d.pubDate|ago }}{% if d.stale %} <span class="badge text-bg-warning" title="This deal is more than {{ stale_days }} days old; confirm the price at the retailer">Price may be stale</span>{% endif %}{% if d.last_verified %} &middot; link checked {{ d.last_verified|ago }}{% endif %}</div>
           {% if d.part %}<a class="small" href="/part/{{ d.part.cat }}/{{ d.part.slug }}">Part page: {{ d.part.name }} &rarr;</a>{% endif %}
         </div>
       </div>
@@ -93,6 +93,9 @@
           {% if d.discount_pct %}<span class="badge text-bg-success">-{{ d.discount_pct|num(0) }}%</span>{% endif %}
           {% if d.was_price %}<span class="muted small text-decoration-line-through">{{ '$' }}{{ d.was_price|num(2) }}</span>{% endif %}
           {% if d.price %}<span class="fw-bold">{{ '$' }}{{ d.price|num(2) }}</span>{% endif %}
+          <button type="button" class="btn btn-sm btn-outline-warning"
+                  data-report-link="{{ d.link }}" data-report-title="{{ d.title }}"
+                  data-report-source="{{ d.source or d.merchant }}">Report</button>
           <a href="{{ d.link }}" target="_blank" rel="noopener nofollow" class="btn btn-sm btn-primary">View deal</a>
         </div>
       </div>
@@ -116,6 +119,36 @@
   {% endif %}
 </nav>
 {% endif %}
+
+<div class="modal fade" id="dealReportModal" tabindex="-1" aria-labelledby="dealReportTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-bg-dark">
+      <form id="dealReportForm">
+        <div class="modal-header border-secondary">
+          <h2 class="modal-title h5" id="dealReportTitle">Report this deal</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small muted" id="dealReportName"></p>
+          <label class="form-label small" for="dealReportReason">What is wrong?</label>
+          <select class="form-select form-select-sm mb-3" id="dealReportReason" name="reason">
+            <option value="expired">Expired or no longer available</option>
+            <option value="wrong_price">Wrong price</option>
+            <option value="not_pc">Not a PC product</option>
+            <option value="other">Something else</option>
+          </select>
+          <label class="form-label small" for="dealReportDetails">Details (optional)</label>
+          <textarea class="form-control form-control-sm" id="dealReportDetails" name="details" maxlength="500" rows="3" placeholder="What should we check?"></textarea>
+          <div class="small mt-2" id="dealReportStatus" role="status" aria-live="polite"></div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-warning" id="dealReportSubmit">Send report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 {% endif %}
 {% endblock %}
 {% block scripts %}
@@ -130,6 +163,61 @@ document.querySelectorAll("img[data-image-fallback]").forEach((img) => {
     if (badge) badge.classList.remove("d-none");
   });
 });
+
+const reportModalElement = document.getElementById("dealReportModal");
+const reportModal = reportModalElement && window.bootstrap
+  ? new bootstrap.Modal(reportModalElement) : null;
+let reportTarget = null;
+document.querySelectorAll("[data-report-link]").forEach((button) => {
+  button.addEventListener("click", () => {
+    reportTarget = {
+      link: button.dataset.reportLink || "",
+      title: button.dataset.reportTitle || "",
+      source: button.dataset.reportSource || "",
+    };
+    const name = document.getElementById("dealReportName");
+    if (name) name.textContent = reportTarget.title;
+    const form = document.getElementById("dealReportForm");
+    if (form) form.reset();
+    const status = document.getElementById("dealReportStatus");
+    if (status) { status.className = "small mt-2"; status.textContent = ""; }
+    if (reportModal) reportModal.show();
+  });
+});
+const reportForm = document.getElementById("dealReportForm");
+if (reportForm) {
+  reportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!reportTarget) return;
+    const submit = document.getElementById("dealReportSubmit");
+    const status = document.getElementById("dealReportStatus");
+    const reason = document.getElementById("dealReportReason");
+    const details = document.getElementById("dealReportDetails");
+    if (submit) submit.disabled = true;
+    if (status) { status.className = "small mt-2 text-info"; status.textContent = "Sending..."; }
+    try {
+      const response = await fetch("/api/deals/report", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          ...reportTarget,
+          reason: reason ? reason.value : "other",
+          details: details ? details.value : "",
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Could not send the report.");
+      if (status) { status.className = "small mt-2 text-success"; status.textContent = payload.message || "Thanks — we will review this deal."; }
+      reportForm.reset();
+      reportTarget = null;
+      setTimeout(() => { if (reportModal) reportModal.hide(); }, 1200);
+    } catch (error) {
+      if (status) { status.className = "small mt-2 text-danger"; status.textContent = error.message || "Could not send the report. Try again later."; }
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  });
+}
 {% if deals_loading %}setTimeout(() => location.reload(), 8000);{% endif %}
 </script>
 {% endblock %}

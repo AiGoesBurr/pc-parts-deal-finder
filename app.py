@@ -24,6 +24,7 @@ from images import find_photo, verified_image_url, verified_image_info
 import og_image as og_render
 import alerts as alert_store
 import deal_store
+import deal_reports
 import deal_images
 import deal_health
 from ranking import (
@@ -98,6 +99,15 @@ def _as_datetime(value):
         return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
     except (TypeError, ValueError):
         return None
+
+
+def _age_days(value, now=None):
+    """Return the age of a timestamp in days, or None when it is unknown."""
+    dt = _as_datetime(value)
+    if not dt:
+        return None
+    now = now or datetime.now(timezone.utc)
+    return max(0.0, (now - dt).total_seconds() / 86400)
 
 
 @app.template_filter("num")
@@ -1147,13 +1157,79 @@ def refresh():
 def install():
     return render_template("install.html", cats=CATS)
 
+def _source_health(sources, now=None):
+    """Add freshness and overall health flags to source records."""
+    now = _time.time() if now is None else now
+    result = {}
+    for name, record in (sources or {}).items():
+        if not isinstance(record, dict):
+            continue
+        last_success = _as_datetime(record.get("last_success"))
+        age_hours = None
+        if last_success:
+            age_hours = max(0.0, (now - last_success.timestamp()) / 3600)
+        healthy = bool(last_success and age_hours is not None
+                       and age_hours <= 24 and not record.get("error"))
+        stale = bool(last_success and age_hours is not None and age_hours > 24)
+        result[name] = {
+            **record,
+            "age_hours": round(age_hours, 1) if age_hours is not None else None,
+            "healthy": healthy,
+            "stale": stale,
+        }
+    return result
+
+
 @app.route("/sources")
 def sources():
     info = cache_info(get_data(region=_region()))
     _ensure_deals_loaded()
     return render_template("sources.html", info=info, cats=CATS,
-                           deal_sources=_deals_cache.get("sources") or {},
+                           deal_sources=_source_health(_deals_cache.get("sources")),
                            deals_updated=_deals_cache.get("at"))
+
+
+@app.route("/status")
+def status_page():
+    """Public reliability summary: part data, deal snapshot and source health."""
+    _ensure_deals_loaded()
+    us_cache = get_data(region="us") or {}
+    saved_at = us_cache.get("_saved_at")
+    cache_age = None
+    if saved_at:
+        try:
+            cache_age = max(0.0, (_time.time() - float(saved_at)) / 3600)
+        except (TypeError, ValueError):
+            pass
+    deals_at = _deals_cache.get("at")
+    deal_age = None
+    if deals_at:
+        try:
+            deal_age = max(0.0, (_time.time() - float(deals_at)) / 3600)
+        except (TypeError, ValueError):
+            pass
+    sources = _source_health(_deals_cache.get("sources"))
+    healthy_sources = sum(1 for item in sources.values() if item.get("healthy"))
+    total_sources = len(sources)
+    deals_count = len(_deals_cache.get("data") or [])
+    cache_ok = bool(us_cache) and cache_age is not None and cache_age <= 7 * 24
+    deals_ok = deals_count > 0 and (deal_age is None or deal_age <= 24)
+    okay = cache_ok and deals_ok and (not total_sources or healthy_sources > 0)
+    status = {
+        "ok": okay,
+        "label": "Healthy" if okay else "Degraded",
+        "cache_ok": cache_ok,
+        "deals_ok": deals_ok,
+        "cache_age_hours": round(cache_age, 1) if cache_age is not None else None,
+        "deal_age_hours": round(deal_age, 1) if deal_age is not None else None,
+        "deals_count": deals_count,
+        "healthy_sources": healthy_sources,
+        "total_sources": total_sources,
+        "alerts_configured": alert_store.enabled(),
+    }
+    return render_template("status.html", cats=CATS, status=status,
+                           sources=sources, deals_updated=deals_at,
+                           cache_saved_at=saved_at)
 
 def _csv_safe(value):
     """Neutralise spreadsheet formula prefixes in exported cells."""
@@ -1424,6 +1500,8 @@ WORKSTATION_CPU_RE = _re.compile(
     r"\b(?:threadripper(?:\s+pro)?|epyc|xeon|opteron)\b",
     _re.I,
 )
+STALE_DEAL_DAYS = 3
+STALE_PART_PRICE_DAYS = 14
 DEAL_JUNK_RE = _re.compile(
     r"\b(?:luggage|suitcase|carry[- ]?on|tote\s+bag|"
     r"gas\s+range|electric\s+range|freestanding\s+range|"
@@ -2460,20 +2538,47 @@ def _parse_newegg_deals(payload, deals, seen, now=None):
         )
 
 
+NEWEGG_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.newegg.com/",
+    "Origin": "https://www.newegg.com",
+}
+
+
 def _fetch_newegg_deals(deals, seen):
+    """Fetch Newegg's Shell Shocker data, with a browser-challenge fallback."""
+    payload = None
+    errors = []
     try:
         import requests
         response = requests.get(
-            NEWEGG_DEAL_API,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                                   "pcparts-deal-finder/1.0",
-                     "Accept": "application/json"},
-            timeout=10,
+            NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=15
         )
         response.raise_for_status()
         payload = response.json()
     except Exception as exc:
-        return 0, str(exc)
+        errors.append(str(exc))
+    if payload is None:
+        try:
+            import cloudscraper
+            scraper = cloudscraper.create_scraper(
+                browser={"browser": "chrome", "platform": "windows", "mobile": False}
+            )
+            response = scraper.get(
+                NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=25
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except Exception as exc:
+            errors.append(str(exc))
+    if payload is None:
+        return 0, " | ".join(errors[:2])
     before = len(deals)
     _parse_newegg_deals(payload, deals, seen)
     return len(deals) - before, None
@@ -2563,7 +2668,15 @@ def _fetch_microcenter_deals(deals, seen):
     errors = []
     for url in MICROCENTER_DEAL_URLS:
         try:
-            response = scraper.get(url, timeout=20)
+            response = scraper.get(
+                url,
+                timeout=25,
+                headers={
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9",
+                    "Referer": "https://www.microcenter.com/",
+                },
+            )
             response.raise_for_status()
             html = response.text
         except Exception as exc:
@@ -2892,13 +3005,53 @@ def deals():
     for deal in all_deals[(page - 1) * per_page:page * per_page]:
         item = dict(deal)
         item["part"] = _match_deal_part(deal, part_index)
+        age = _age_days(deal.get("pubDate") or deal.get("first_seen"))
+        item["age_days"] = age
+        item["stale"] = age is not None and age >= STALE_DEAL_DAYS
         page_deals.append(item)
     return render_template("deals.html", deals=page_deals,
                            sort=sort, cat=cat, cats=CATS, page=page, pages=pages, total=total,
                            per_page=per_page, deals_updated=_deals_cache.get("at"),
                            deals_loading=bool(_deals_cache.get("loading")),
                            deals_stale=bool(_deals_cache.get("at")) and deals_age > 6 * 3600,
+                           stale_days=STALE_DEAL_DAYS,
                            q=q, direct=direct, min_off=min_off)
+
+
+REPORT_REASONS = {"expired", "wrong_price", "not_pc", "other"}
+
+
+@app.route("/api/deals/report", methods=["POST"])
+def api_deal_report():
+    retry = _rate_limited("deal_report", 10)
+    if retry:
+        return _rate_response(retry)
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"ok": False, "error": "invalid request"}), 400
+    link = _safe_http_url(str(data.get("link") or "")[:2000])
+    title = " ".join(str(data.get("title") or "").split())[:300]
+    reason = str(data.get("reason") or "other")[:40]
+    details = " ".join(str(data.get("details") or "").split())[:500]
+    source = " ".join(str(data.get("source") or "").split())[:100]
+    if not link or not title or reason not in REPORT_REASONS:
+        return jsonify({"ok": False, "error": "invalid report"}), 400
+    deal_reports.add({
+        "link": link,
+        "title": title,
+        "source": source,
+        "reason": reason,
+        "details": details,
+    })
+    logger.warning("deal report %s: %s | %s", reason, link, title[:120])
+    return jsonify({"ok": True, "message": "Thanks — we will review this deal."})
+
+
+@app.route("/api/deal-reports")
+def api_deal_reports():
+    if not _deal_link_authorised():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    return jsonify({"reports": deal_reports.recent(request.args.get("limit", 50))})
 
 @app.route("/api/deal-links/check", methods=["POST"])
 def api_deal_links_check():
@@ -3477,6 +3630,11 @@ def part_page(cat, slug):
     price_change = main.get("price_change_pct")
     if price_change is not None and abs(price_change) > 50:
         price_change = None
+    price_age_days = _age_days(main.get("price_updated"))
+    price_stale = (
+        price_age_days is not None
+        and price_age_days >= STALE_PART_PRICE_DAYS
+    )
     build_url = None
     if cat in PART_BUILD_CATS:
         build_url = "/build?" + urlencode({cat: name})
@@ -3503,6 +3661,9 @@ def part_page(cat, slug):
         exact_label=exact_label,
         build_url=build_url,
         price_change_pct=price_change,
+        price_stale=price_stale,
+        price_age_days=price_age_days,
+        stale_part_days=STALE_PART_PRICE_DAYS,
         eligible=is_eligible(cat, main),
         data_saved_ts=cache.get("_saved_at"),
         part_image=part_image,
@@ -3760,7 +3921,7 @@ def _sitemap_xml(urls):
 def _core_sitemap_urls():
     paths = ["/", "/deals", "/build", "/compat", "/leaderboard",
              "/guide/best-budget-gaming-pc", "/install", "/methodology",
-             "/sources", "/about", "/contact", "/privacy", "/buildtemplates"]
+             "/sources", "/status", "/about", "/contact", "/privacy", "/buildtemplates"]
     for cat in CATS:
         paths.append("/category/" + cat)
     urls = []

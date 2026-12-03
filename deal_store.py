@@ -3,22 +3,58 @@
 The parts cache lives in ``cache.py``; this module keeps the deal feed in the
 same spirit so a restart can serve the last good snapshot instead of an empty
 page. The payload is a dict with ``deals``, ``sources`` and timestamps.
+
+On Render the container filesystem is ephemeral, so the same snapshot is also
+mirrored to Upstash when it is configured. A deploy therefore loads the last
+successful deal feed from Upstash instead of starting with an empty page.
 """
 
+import base64
 import gzip
 import json
+import logging
 import os
 
+from lib import redis as upstash
+
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+REMOTE_PREFIX = "pcparts:deals:"
+logger = logging.getLogger(__name__)
 
 
 def _path(region="us"):
     return os.path.join(DATA_DIR, f"deals_{region}.json.gz")
 
 
-def load(region="us", path=None):
-    """Return the stored snapshot, or an empty dict when none is readable."""
-    path = os.fspath(path) if path is not None else _path(region)
+def _remote_key(region):
+    return f"{REMOTE_PREFIX}{region}"
+
+
+def _serialize(payload):
+    raw = json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    return "gz:" + base64.b64encode(gzip.compress(raw, compresslevel=9)).decode("ascii")
+
+
+def _deserialize(value):
+    if not isinstance(value, str) or not value:
+        return None
+    if value.startswith("gz:"):
+        try:
+            raw = gzip.decompress(base64.b64decode(value[3:], validate=True))
+        except (ValueError, TypeError):
+            return None
+    else:
+        raw = value.encode("utf-8")
+    try:
+        payload = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _load_file(path):
     candidates = [path]
     if path.endswith(".gz"):
         candidates.append(path[:-3])
@@ -39,8 +75,22 @@ def load(region="us", path=None):
     return {}
 
 
-def save(payload, region="us", path=None):
-    """Atomically write the snapshot. Missing data directories are created."""
+def load(region="us", path=None, remote=None):
+    """Return the stored snapshot, or an empty dict when none is readable."""
+    use_remote = (path is None) if remote is None else bool(remote)
+    if use_remote and upstash.configured():
+        try:
+            payload = _deserialize(upstash.get(_remote_key(region)))
+            if payload:
+                return payload
+        except Exception as exc:
+            logger.warning("deal snapshot remote read failed: %s", exc)
+    return _load_file(os.fspath(path) if path is not None else _path(region))
+
+
+def save(payload, region="us", path=None, remote=None):
+    """Atomically write the snapshot to disk and mirror it to Upstash."""
+    use_remote = (path is None) if remote is None else bool(remote)
     path = os.fspath(path) if path is not None else _path(region)
     directory = os.path.dirname(path)
     if directory:
@@ -56,3 +106,8 @@ def save(payload, region="us", path=None):
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(temporary, path)
+    if use_remote and upstash.configured():
+        try:
+            upstash.set(_remote_key(region), _serialize(payload))
+        except Exception as exc:
+            logger.warning("deal snapshot remote write failed: %s", exc)

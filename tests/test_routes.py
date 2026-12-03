@@ -7,7 +7,7 @@ import app as app_module
 
 def test_pages():
     c = app.test_client()
-    paths = ["/", "/category/cpu", "/category/gpu", "/category/prebuilt", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact"]
+    paths = ["/", "/category/cpu", "/category/gpu", "/category/prebuilt", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/status", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact"]
     for p in paths:
         assert c.get(p).status_code == 200, p
     assert c.get("/health").status_code in (200, 503)
@@ -638,6 +638,33 @@ def test_api_data_exposes_exact_buy_url(monkeypatch):
     payload = app.test_client().get("/api/data/storage?limit=1").get_json()
     assert payload["rows"][0]["buy_url"] == "https://www.newegg.com/p/N82E16820156416"
     assert payload["rows"][0]["buy_label"] == "Newegg"
+
+
+def test_deals_show_stale_badge_and_report_action(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    deal = {
+        "title": "AMD Ryzen 7 9800X3D 8-Core Desktop CPU",
+        "link": "https://example.com/deal",
+        "desc": "",
+        "pubDate": (now - timedelta(days=6)).isoformat(),
+        "price": 399.99,
+        "cat": "cpu",
+        "merchant": "Example",
+        "source": "Example",
+        "image": None,
+        "was_price": None,
+        "discount_pct": None,
+        "badge": None,
+    }
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": now.timestamp(), "data": [deal], "loading": False,
+        "sources": {}, "loaded": True,
+    })
+    html = app.test_client().get("/deals").get_data(as_text=True)
+    assert "Price may be stale" in html
+    assert "data-report-link=\"https://example.com/deal\"" in html
+    assert "Report this deal" in html
 
 
 def test_ensure_deals_loaded_from_snapshot(monkeypatch):

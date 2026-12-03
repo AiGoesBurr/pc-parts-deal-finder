@@ -30,6 +30,7 @@
     <div class="card p-3 h-100">
       <div class="muted small">Estimated price</div>
       <div class="fs-4 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
+      {% if price_stale %}<div><span class="badge text-bg-warning" title="Last price update was {{ price_age_days|round(0)|int }} days ago">Price may be stale</span></div>{% endif %}
       <div class="muted small-08">Confirm at the retailer</div>
     </div>
   </div>
@@ -187,6 +188,7 @@
       <img src="{{ part_image }}"{% if part_srcset %} srcset="{{ part_srcset }}" sizes="(max-width: 768px) 90vw, 320px"{% endif %} alt="{{ row.name }}" class="img-fluid rounded mb-3 part-image" loading="lazy" referrerpolicy="no-referrer" data-hide-on-error>
       <div class="muted small">Estimated price</div>
       <div class="display-6 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
+      {% if price_stale %}<div><span class="badge text-bg-warning" title="Last price update was {{ price_age_days|round(0)|int }} days ago">Price may be stale</span></div>{% endif %}
       {% if price_change_pct is not none %}
       <div class="small {% if price_change_pct < 0 %}price-down{% elif price_change_pct > 0 %}price-up{% else %}price-flat{% endif %}">
         {% if price_change_pct < 0 %}&darr;{% elif price_change_pct > 0 %}&uarr;{% endif %}

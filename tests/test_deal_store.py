@@ -32,3 +32,44 @@ def test_deal_store_save_without_directory(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     deal_store.save({"deals": [], "sources": {}}, path="deals.json.gz")
     assert (tmp_path / "deals.json.gz").exists()
+
+
+def test_deal_store_remote_roundtrip_and_fallbacks(tmp_path, monkeypatch):
+    stored = {}
+    monkeypatch.setattr(deal_store.upstash, "configured", lambda: True)
+    monkeypatch.setattr(
+        deal_store.upstash, "set",
+        lambda key, value: stored.__setitem__(key, value),
+    )
+    monkeypatch.setattr(deal_store.upstash, "get", lambda key: stored.get(key))
+    path = tmp_path / "deals_us.json.gz"
+    payload = {"_saved_at": 1.0, "deals": [{"title": "Remote GPU"}], "sources": {}}
+
+    deal_store.save(payload, path=path, remote=True)
+    assert path.exists()
+    assert stored["pcparts:deals:us"].startswith("gz:")
+    assert deal_store.load(path=path, remote=True) == payload
+
+    # A broken remote read must fall back to the local snapshot.
+    def broken_get(key):
+        raise RuntimeError("upstash unavailable")
+
+    monkeypatch.setattr(deal_store.upstash, "get", broken_get)
+    assert deal_store.load(path=path, remote=True) == payload
+
+    # A failed remote write must not prevent the local snapshot from working.
+    monkeypatch.setattr(
+        deal_store.upstash, "set",
+        lambda key, value: (_ for _ in ()).throw(RuntimeError("upstash unavailable")),
+    )
+    deal_store.save(payload, path=path, remote=True)
+    assert deal_store.load(path=path) == payload
+
+
+def test_deal_store_rejects_corrupt_remote_payload(tmp_path, monkeypatch):
+    monkeypatch.setattr(deal_store.upstash, "configured", lambda: True)
+    monkeypatch.setattr(deal_store.upstash, "get", lambda key: "not-json")
+    path = tmp_path / "deals_us.json.gz"
+    payload = {"deals": [{"title": "Local fallback"}], "sources": {}}
+    deal_store.save(payload, path=path, remote=False)
+    assert deal_store.load(path=path, remote=True) == payload
