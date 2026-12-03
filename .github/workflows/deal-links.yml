@@ -21,7 +21,7 @@ jobs:
       - name: Check a sample of live deal links
         env:
           DEAL_LINK_TOKEN: ${{ secrets.DEAL_LINK_TOKEN }}
-          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.onrender.com' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
         run: |
           python - <<'PY'
           import os

@@ -22,7 +22,7 @@ jobs:
       - name: Check recent CSP reports
         env:
           CSP_REPORT_TOKEN: ${{ secrets.CSP_REPORT_TOKEN }}
-          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.onrender.com' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
         run: |
           python - <<'PY'
           import os

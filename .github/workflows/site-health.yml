@@ -22,7 +22,7 @@ jobs:
       - run: pip install requests beautifulsoup4
       - name: Check live site
         env:
-          BASE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.onrender.com' }}
+          BASE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
         run: |
           if [ "${{ github.event.schedule }}" = "0 4 1 * *" ]; then
             python scripts/site_health.py --base-url "$BASE_URL" --all

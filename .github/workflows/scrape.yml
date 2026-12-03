@@ -57,6 +57,6 @@ jobs:
           for region in ${REGIONS//,/ }; do
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
               -X POST -H "X-Scrape-Token: $SCRAPE_TOKEN" \
-              "https://pc-parts-an-deals.onrender.com/api/scrape?region=$region")
+              "https://pc-parts-an-deals.foo/api/scrape?region=$region")
             echo "$region HTTP status: $HTTP_CODE"
           done
