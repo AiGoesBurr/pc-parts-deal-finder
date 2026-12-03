@@ -93,6 +93,21 @@ def _save_all(records):
     os.replace(tmp, STORE_FILE)
 
 
+def _header_text(value, limit=150):
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _token_equal(stored, supplied):
+    """Constant-time token check that rejects missing/malformed values."""
+    left, right = str(stored or ""), str(supplied or "")
+    if not left or not right:
+        return False
+    try:
+        return secrets.compare_digest(left, right)
+    except (TypeError, ValueError):
+        return False
+
+
 def _send(to_email, subject, html_body, text_body, token, base_url=None):
     if not (RESEND_KEY and FROM_EMAIL):
         return False, "email provider not configured"
@@ -131,7 +146,7 @@ def _unsubscribe_url(base_url, token):
 def _send_confirmation(record, base_url):
     name = html.escape(record["name"])
     confirm = _confirm_url(base_url, record["token"])
-    subject = f"Confirm your price alert for {record['name']}"
+    subject = f"Confirm your price alert for {_header_text(record['name'])}"
     text = (
         f"Confirm your price alert for {record['name']} at {record['target']:.2f}.\n\n"
         f"{confirm}\n\n"
@@ -155,7 +170,7 @@ def _send_alert(record, price, base_url):
     prefix = "" if region == "us" else "/" + region
     link = f"{root}{prefix}/part/{record['cat']}/{record.get('slug') or ''}"
     unsub = _unsubscribe_url(base_url, record["token"])
-    subject = f"Price drop: {record['name']} is now {price:.2f}"
+    subject = f"Price drop: {_header_text(record['name'])} is now {price:.2f}"
     text = (
         f"{record['name']} is now {price:.2f} (target {record['target']:.2f}).\n\n"
         f"{link}\n\nUnsubscribe: {unsub}\n"
@@ -241,7 +256,9 @@ def confirm(token):
         records = _load_all()
         if records is None:
             return STORAGE_ERROR
-        record = next((r for r in records if r.get("token") == token), None)
+        record = next(
+            (r for r in records if _token_equal(r.get("token"), token)), None
+        )
         if not record:
             return None
         record["confirmed"] = True
@@ -258,7 +275,7 @@ def unsubscribe(token):
         records = _load_all()
         if records is None:
             return None
-        kept = [r for r in records if r.get("token") != token]
+        kept = [r for r in records if not _token_equal(r.get("token"), token)]
         if len(kept) == len(records):
             return False
         try:

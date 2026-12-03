@@ -1,4 +1,5 @@
 import re
+from collections import deque
 from pathlib import Path
 
 import app as app_module
@@ -124,6 +125,25 @@ def test_prebuilt_rows_drop_non_http_links(monkeypatch):
     assert rows[0]["link"] == ""
     assert rows[0]["source_url"] == ""
     assert rows[1]["link"] == "https://example.com/deal"
+
+
+def test_expensive_public_routes_are_rate_limited():
+    client = app.test_client()
+    routes = [
+        ("/api/og/site.png", "api_og", 120),
+        ("/export/cpu.csv", "export_csv", 30),
+        ("/alerts/confirm?token=missing", "alerts_confirm", 60),
+        ("/alerts/unsubscribe?token=missing", "alerts_unsubscribe", 60),
+    ]
+    for path, key, limit in routes:
+        app_module._RATE_BUCKETS.clear()
+        app_module._RATE_BUCKETS[(key, "127.0.0.1")] = deque(
+            [app_module._time.monotonic()] * limit
+        )
+        response = client.get(path)
+        assert response.status_code == 429, path
+        assert response.headers["Retry-After"]
+    app_module._RATE_BUCKETS.clear()
 
 
 def test_scrape_endpoint_requires_constant_time_token(monkeypatch):

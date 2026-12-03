@@ -1164,6 +1164,9 @@ def _csv_safe(value):
 
 @app.route("/export/<cat>.csv")
 def export_csv(cat):
+    retry = _rate_limited("export_csv", 30)
+    if retry:
+        return _rate_response(retry)
     if cat not in CATS:
         return "not found", 404
     rows = _rows(cat)
@@ -3358,6 +3361,9 @@ _OG_CACHE = {}
 @app.route("/api/og/site.png")
 def site_og_image():
     """1200x630 social preview used by pages without a specific photo."""
+    retry = _rate_limited("api_og", 120)
+    if retry:
+        return _rate_response(retry)
     site_host = urlsplit(_page_origin()).hostname or "pc-parts-an-deals.foo"
     key = ("site", site_host)
     png = _OG_CACHE.get(key)
@@ -3376,6 +3382,9 @@ def site_og_image():
 @app.route("/api/og/<cat>/<slug>.png")
 def part_og_image(cat, slug):
     """Guaranteed 1200x630 PNG social preview for a part page."""
+    retry = _rate_limited("api_og", 120)
+    if retry:
+        return _rate_response(retry)
     if cat not in CATS:
         abort(404)
     matches = _find_part_matches(get_data(region=_region()), cat, slug)
@@ -3907,6 +3916,11 @@ def api_alerts():
 
 @app.route("/alerts/confirm")
 def alerts_confirm():
+    retry = _rate_limited("alerts_confirm", 60)
+    if retry:
+        return ("Too many requests. Try again shortly.", 429,
+                {"Retry-After": str(retry), "Cache-Control": "no-store",
+                 "X-Robots-Tag": "noindex"})
     token = request.args.get("token", "")
     record = alert_store.confirm(token) if token else None
     if record is alert_store.STORAGE_ERROR:
@@ -3920,6 +3934,11 @@ def alerts_confirm():
 
 @app.route("/alerts/unsubscribe")
 def alerts_unsubscribe():
+    retry = _rate_limited("alerts_unsubscribe", 60)
+    if retry:
+        return ("Too many requests. Try again shortly.", 429,
+                {"Retry-After": str(retry), "Cache-Control": "no-store",
+                 "X-Robots-Tag": "noindex"})
     token = request.args.get("token", "")
     result = alert_store.unsubscribe(token) if token else False
     if result is None:

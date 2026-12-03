@@ -13,6 +13,14 @@ def _configure(tmp_path, monkeypatch):
     monkeypatch.delenv("RENDER", raising=False)
 
 
+def test_token_comparison_handles_missing_and_mismatched_values():
+    assert alerts._token_equal("abc123", "abc123")
+    assert not alerts._token_equal("abc123", "abc124")
+    assert not alerts._token_equal(None, "abc123")
+    assert not alerts._token_equal(None, None)
+    assert not alerts._token_equal("abc123", "")
+
+
 def test_enabled_requires_configuration(monkeypatch):
     monkeypatch.setenv("ALERTS_ENABLED", "0")
     assert not alerts.enabled()
@@ -149,6 +157,24 @@ def test_alert_email_links_to_the_subscribers_region(tmp_path, monkeypatch):
     }
     assert alerts._send_alert(record, 450, "https://example.com")[0]
     assert "https://example.com/uk/part/gpu/nvidia-rtx-5070" in captured["html"]
+
+
+def test_alert_email_headers_strip_newlines(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    captured = {}
+
+    def fake_send(email, subject, html_body, text_body, token, base_url=None):
+        captured["subject"] = subject
+        return True, ""
+
+    monkeypatch.setattr(alerts, "_send", fake_send)
+    record = {
+        "email": "a@example.com", "name": "Part\r\nBcc: attacker@example.com",
+        "target": 100, "token": "t", "cat": "cpu", "slug": "x",
+    }
+    assert alerts._send_confirmation(record, "https://example.com")[0]
+    assert "\n" not in captured["subject"]
+    assert "\r" not in captured["subject"]
 
 
 def test_run_sends_once_per_day_and_skips_above_target(tmp_path, monkeypatch):
