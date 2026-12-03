@@ -1525,12 +1525,16 @@ PART_MODEL_STOPWORDS = {
     "mhz", "mini", "m2", "non", "nvme", "of", "pc", "pcie", "power", "psu",
     "ram", "registered", "s", "sata", "series", "solid", "state", "supply",
     "tb", "the", "tower", "udimm", "unbuffered", "w", "watt", "watts",
-    "with", "gold", "platinum", "titanium", "bronze", "plus", "80",
+    "with", "without", "gold", "platinum", "titanium", "bronze", "plus", "80",
+    "ai", "best", "computing", "duty", "for", "gaming", "heavy", "max",
+    "maximum", "read", "seq", "sequential", "speed", "speeds", "to", "up",
+    "workstation", "workstations", "write",
 }
 PART_MODEL_SPEC_RE = _re.compile(
     r"\b(?:pcie|gen|ddr)\s*\d+(?:\.\d+)?\b|"
-    r"\b\d+(?:\.\d+)?\s*(?:ghz|mhz|gbps|v)\b|"
+    r"\b\d+(?:\.\d+)?\s*(?:ghz|mhz|gbps|mb/s|v)\b|"
     r"\bm\.?\s*2(?:[-\s]\d+)?\b|"
+    r"\bx\d+\b|"
     r"\batx\s*\d+(?:\.\d+)?\b",
     _re.I,
 )
@@ -1579,7 +1583,9 @@ def _title_ddr_generation(text):
 
 
 def _model_tokens(name, brand):
-    text = (name or "").lower()
+    # Retailer names often append marketing copy and SKUs after a comma. The
+    # product identity is the segment before it.
+    text = (name or "").split(",")[0].lower()
     for alias in PART_BRAND_ALIASES.get((brand or "").lower(), (brand or "",)):
         text = text.replace(alias.lower(), " ")
     text = _re.sub(r"\b\d+(?:\.\d+)?\s*(?:tb|gb|w)\b", " ", text)

@@ -49,6 +49,21 @@ def test_deal_matches_storage_memory_psu_and_case():
         assert match["confidence"] >= app_module.PART_MATCH_MIN_CONFIDENCE
 
 
+def test_retailer_marketing_tails_do_not_block_matching():
+    rows = {"storage": [{
+        "name": "SAMSUNG SSD 9100 PRO 2TB, PCIe 5.0x4 M.2 2280, "
+                "Seq. Read Speeds Up to 14,700MB/s, Gaming",
+        "brand": "Samsung",
+        "capacity_gb": 2000,
+        "price": 349.99,
+    }]}
+    index = ({}, {}, app_module._build_extra_part_index(rows))
+    title = ("Samsung SSD 9100 PRO 2TB, PCIe 5.0x4 M.2 2280, "
+             "Up to 14,700MB/s | NVMe Internal Solid State")
+    match = app_module._match_deal_part({"title": title, "cat": "storage"}, index)
+    assert match and match["slug"].startswith("samsung-ssd-9100-pro-2tb")
+
+
 def test_deal_matching_rejects_uncertain_specs():
     index = ({}, {}, _extra_index())
     rejected = [
