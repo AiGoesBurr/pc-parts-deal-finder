@@ -71,6 +71,17 @@ def test_query_region_redirects_to_path():
     assert us.headers["Location"].endswith("/category/cpu")
 
 
+def test_sitemaps_do_not_skew_page_latency():
+    import app as app_module
+    app_module._LATENCY_SAMPLES.clear()
+    client = app.test_client()
+    client.get("/sitemap.xml")
+    client.get("/health")
+    assert len(app_module._LATENCY_SAMPLES) == 0
+    client.get("/")
+    assert len(app_module._LATENCY_SAMPLES) == 1
+
+
 def test_404_json_for_api_and_html_for_pages():
     client = app.test_client()
     api = client.get("/api/not-a-route")

@@ -19,7 +19,11 @@ def test_security_headers_on_pages_and_api():
         assert "default-src 'self'" in csp
         assert "frame-ancestors 'none'" in csp
         assert "report-uri /api/csp-report" in csp
-        assert "unsafe-inline" not in csp
+        assert "style-src-attr 'unsafe-inline'" in csp
+        for directive in csp.split("; "):
+            name, _, value = directive.partition(" ")
+            if name in ("script-src", "script-src-elem", "style-src", "style-src-elem"):
+                assert "unsafe-inline" not in value, (name, value)
         nonce = re.search(r"'nonce-([^']+)'", csp).group(1)
         if response.content_type.startswith("text/html"):
             assert f'nonce="{nonce}"' in response.get_data(as_text=True)

@@ -487,8 +487,14 @@ def _record_latency(response):
     started = getattr(g, "request_started", None)
     if started is not None:
         elapsed_ms = (_time.perf_counter() - started) * 1000
-        with _LATENCY_LOCK:
-            _LATENCY_SAMPLES.append(elapsed_ms)
+        # Sitemaps and asset/beacon endpoints are not user-facing page latency.
+        if not request.path.startswith((
+            "/static/", "/sitemap", "/health", "/version", "/robots.txt",
+            "/ads.txt", "/api/deal-image", "/api/placeholder", "/api/image",
+            "/api/vitals",
+        )):
+            with _LATENCY_LOCK:
+                _LATENCY_SAMPLES.append(elapsed_ms)
         response.headers.setdefault("Server-Timing", f"app;dur={elapsed_ms:.1f}")
     return response
 
@@ -497,9 +503,10 @@ def _record_latency(response):
 def _security_headers(response):
     """Security headers plus a nonce-based CSP.
 
-    Inline <script>/<style> blocks carry the request nonce. Legacy HTML
-    attributes are scoped separately so inline event/style attributes keep
-    working while script and style elements are locked down.
+    Inline <script>/<style> elements carry the request nonce. Style attributes
+    stay allowed because Google advertising injects them at runtime; script
+    and style elements remain locked down, and no event handler attributes are
+    permitted.
     """
     nonce = getattr(g, "csp_nonce", "")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -520,6 +527,7 @@ def _security_headers(response):
         "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
         f"style-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
         f"style-src-elem 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+        "style-src-attr 'unsafe-inline'; "
         "img-src 'self' data: https:; "
         "connect-src 'self' https://cdn.jsdelivr.net "
         "https://pagead2.googlesyndication.com https://*.doubleclick.net; "
