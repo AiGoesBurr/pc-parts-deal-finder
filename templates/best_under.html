@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Best {{ meta.title }} Under ${{ budget }} - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/category/{{ cat }}">{{ meta.title }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Under ${{ budget }}</li>
+  </ol>
+</nav>
+<h1 class="h2">Best {{ meta.title }} under ${{ budget }}</h1>
+<p class="muted">Ranked by {{ meta.value_label }} from the current dataset. These are estimates from public benchmark and retailer data; confirm the live price before buying.</p>
+
+{% if items %}
+<div class="row g-3">
+  {% for item in items %}
+  <div class="col-md-6 col-xl-4">
+    <article class="card p-3 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between gap-2 align-items-start">
+        <div>
+          <a class="fw-semibold text-decoration-none" href="{{ item.url }}">{{ item.row.name }}</a>
+          <div class="muted small">{{ item.spec }}</div>
+        </div>
+        <div class="text-end text-nowrap">
+          <div class="fw-bold">{{ item.row.price|money }}</div>
+          <div class="small muted">{{ item.row.value|num(2) }} value</div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="btn btn-sm btn-outline-light" href="{{ item.url }}">Details</a>
+        {% if item.buy_url %}<a class="btn btn-sm btn-success" href="{{ item.buy_url }}" target="_blank" rel="noopener nofollow sponsored">Buy</a>{% endif %}
+      </div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="muted">No eligible {{ meta.title|lower }} are currently under ${{ budget }}. Try a higher budget or browse the full category.</p>
+{% endif %}
+
+<div class="card p-3 mt-3">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="fw-semibold">Other budgets:</span>
+    {% for option in budget_options %}
+    <a class="btn btn-sm {% if option == budget %}btn-primary{% else %}btn-outline-light{% endif %}" href="/best/{{ cat }}/under/{{ option }}">${{ option }}</a>
+    {% endfor %}
+    <a class="btn btn-sm btn-outline-light" href="/category/{{ cat }}">All {{ meta.title }}</a>
+  </div>
+</div>
+<p class="small muted mt-3">How value is calculated: {{ meta.value_label }}. Prices and availability can change; use the retailer link for the current price.</p>
+{% endblock %}

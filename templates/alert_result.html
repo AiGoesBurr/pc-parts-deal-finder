@@ -23,6 +23,12 @@
     <input type="hidden" name="token" value="{{ token }}">
     <button class="btn btn-outline-danger" type="submit">Unsubscribe</button>
   </form>
+  {% elif action == "manage" and ok %}
+  <h1 class="h3">Check your inbox</h1>
+  <p>We sent a new confirmation link for <strong>{{ part }}</strong>. The new target is active after you confirm it.</p>
+  {% elif action == "manage" %}
+  <h1 class="h3">Could not update this alert</h1>
+  <p class="muted">{{ message or "The manage link may have expired." }}</p>
   {% elif action == "error" %}
   <h1 class="h3">Alerts temporarily unavailable</h1>
   <p class="muted">We could not reach alert storage. Your subscription was not changed. Please try this link again in a few minutes.</p>

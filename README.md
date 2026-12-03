@@ -65,7 +65,7 @@ first visitor. Regions without a committed snapshot are labelled in the selector
 and are gathered on demand; the page says so rather than showing US prices in
 another currency.
 
-The price history file keeps 30 daily snapshots and is loaded from either
+The price history file keeps up to 365 daily snapshots and is loaded from either
 `price_history_{region}.json` or the committed `.json.gz` snapshot, whichever is
 newer.
 
@@ -83,11 +83,41 @@ instance, set `ENABLE_REFRESH=1`. `/refresh` and `/api/scrape` also require
 
 Email alerts are opt-in. Set `ALERTS_ENABLED=1`, `RESEND_API_KEY`,
 `ALERT_FROM_EMAIL`, `ALERT_BASE_URL`, and Upstash credentials; add the
-`ALERT_CRON_TOKEN` secret to the `Price alerts` workflow. Without those values
-the part pages keep the local watchlist CTA and do not collect email addresses.
+`ALERT_CRON_TOKEN` secret to the `Price alerts` workflow and the weekly
+`Weekly price digest` workflow. Without those values the part pages keep the
+local watchlist CTA and do not collect email addresses. Confirmation and alert
+emails include a manage link; the weekly digest sends at most one summary per
+address per week.
+
+### Email deliverability
+
+- Verify the sending subdomain in Resend before enabling alerts. The expected
+  records are an SPF TXT record on `send.<mail-domain>`, the Resend DKIM TXT
+  record on `resend._domainkey.<mail-domain>`, and the Amazon SES feedback MX.
+- Add a DMARC record on `_dmarc.<mail-domain>` (start with `p=none` and a
+  reporting address, then tighten to `quarantine`).
+- Set `RESEND_WEBHOOK_SECRET` and point a Resend webhook at
+  `/api/resend-webhook`. Hard bounces and complaints are signature-verified and
+  suppress the address from future alerts.
+- Monitor the Resend dashboard for bounces and complaints; the application
+  removes suppressed addresses from the alert store.
 
 ## Operations and observability
 
+- Deal snapshots are mirrored to Upstash (`pcparts:deals:<region>`) when it is
+  configured, so a new Render container loads the last successful feed instead
+  of showing an empty deals page until the first refresh completes.
+- `/status` is a public reliability summary for part data, the deal snapshot
+  and per-source freshness. `/sources` shows the same source health with more
+  detail.
+- `/api/deal-reports` is a token-protected moderation queue (`X-Deal-Link-Token`
+  with `DEAL_LINK_TOKEN` or `ALERT_CRON_TOKEN`). Users submit reports through
+  the Report action on deal cards.
+- `/api/insights` returns aggregate outbound-click and zero-result-search
+  counters. It accepts `X-Insights-Token` using `RUM_TOKEN`,
+  `CSP_REPORT_TOKEN`, or `DEAL_LINK_TOKEN`. Set `AMAZON_ASSOCIATE_TAG` to add an
+  Amazon Associates tag to outbound Amazon links, and `GO_LINK_SECRET` to keep
+  first-party `/go` redirect signatures stable across restarts.
 - `/version` reports the app version, deploy commit, region, start time, uptime
   and the last deal-feed update time.
 - `/health` includes CSP report counts, recent deal-link health, server p50/p95/p99
@@ -462,7 +492,11 @@ Front-page picks use quality floors:
   to the canonical URL and the sitemap includes eligible part pages.
 - Part pages include Add to Build, local watchlist and Add to Compare actions.
 - Price history charts where at least two snapshots exist, backed by committed
-  history snapshots and 30-day history retention.
+  history snapshots and up to one year of price history retention.
+- Best-under-budget landing pages (for example `/best/cpu/under/1000`) with
+  canonical URLs and sitemap entries.
+- Public `/status` page, per-source freshness, stale-price badges and a Report
+  action that feeds a private moderation queue.
 - Deal feed (Slickdeals, TechBargains, DealNews, Ben's Bargains,
   r/buildapcsales, Newegg Shell Shocker and Micro Center Top Deals) filtered to
   PC parts, deduplicated, with merchant names, sale/original prices, discount
@@ -481,7 +515,7 @@ Front-page picks use quality floors:
 - `/health` endpoint plus a scheduled health-check workflow for cache freshness
   and scrape availability.
 - Rate limits on `/api/data` and `/api/autobuild`.
-- Optional email price alerts with double opt-in and unsubscribe, backed by Upstash Redis and Resend. Disabled unless `ALERTS_ENABLED=1`, `RESEND_API_KEY`, `ALERT_FROM_EMAIL` and Upstash are configured.
+- Optional email price alerts with double opt-in, a manage/unsubscribe page, and a weekly digest, backed by Upstash Redis and Resend. Disabled unless `ALERTS_ENABLED=1`, `RESEND_API_KEY`, `ALERT_FROM_EMAIL` and Upstash are configured. The weekly digest workflow is `.github/workflows/alerts-digest.yml`.
 - Saved builds, local watchlist, compare selections and theme choice stored in
   browser local storage.
 - No account required.
@@ -506,7 +540,7 @@ Front-page picks use quality floors:
 - Prices are estimates from public sources, not live retailer inventory.
 - Email alerts are optional and off by default. The local watchlist works without accounts, email or configuration.
 - Email alerts require Resend, Upstash and the alert cron token; without them the part page shows a clear local-only note.
-- Price history is limited to the most recent 30 daily snapshots and depends on
+- Price history keeps up to 365 daily snapshots and depends on
   the scheduled scrape running successfully.
 - The simple cookie banner is not a certified CMP for EEA/UK ad traffic.
 - Retailer prices are estimates; use the retailer link for the live price.

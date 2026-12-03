@@ -2,9 +2,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-import csv, gzip, io, json, os, logging, threading as _threading, time as _time, re as _re
+import base64, csv, gzip, io, json, os, logging, threading as _threading, time as _time, re as _re
 logger = logging.getLogger("pcparts.app")
 import hashlib
+import hmac
 import ipaddress
 import math
 import mimetypes
@@ -16,7 +17,7 @@ from collections import deque, OrderedDict
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
-from urllib.parse import urlsplit, quote, urlencode
+from urllib.parse import parse_qsl, urlsplit, quote, urlencode, urlunsplit
 from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
 
 from cache import get_data, load_cache, cache_info, get_price_history, is_scraping, REGION_CURRENCY
@@ -27,6 +28,7 @@ import deal_store
 import deal_reports
 import deal_images
 import deal_health
+import analytics
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
     board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
@@ -899,6 +901,44 @@ def _safe_http_url(value):
     return raw
 
 
+_GO_SECRET = (os.environ.get("GO_LINK_SECRET") or secrets.token_hex(32)).encode("utf-8")
+AMAZON_HOST_RE = _re.compile(
+    r"(^|\.)amazon\.(?:com|co\.uk|ca|com\.au|de|fr|es|it|in|ie|com\.be|"
+    r"se|nl|com\.br|com\.mx|co\.jp|com\.tr|ae|sg|pl)$",
+    _re.I,
+)
+
+
+def _go_signature(url):
+    return hmac.new(_GO_SECRET, str(url).encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+def _signed_go_path(url):
+    """Return a tamper-proof first-party redirect path for an outbound URL."""
+    return "/go?" + urlencode({"u": url, "sig": _go_signature(url)})
+
+
+app.jinja_env.globals["outbound_url"] = _signed_go_path
+
+
+def _affiliate_url(url):
+    tag = (os.environ.get("AMAZON_ASSOCIATE_TAG") or "").strip()
+    if not tag:
+        return url
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if not AMAZON_HOST_RE.search(host):
+        return url
+    query = [
+        (key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+        if key.lower() != "tag"
+    ]
+    query.append(("tag", tag))
+    return urlunsplit((
+        parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment
+    ))
+
+
 def _rows(cat):
     cache = get_data(region=_region())
     if not cache:
@@ -1098,12 +1138,104 @@ def api_data(cat):
         if isinstance(row, dict):
             exact = _exact_retailer_url(row, region)
             page.append(dict(row,
-                             buy_url=exact,
+                             buy_url=_signed_go_path(exact) if exact else None,
                              buy_label=_retailer_label(row) if exact else "",
                              slug=part_slug(row.get("name") or "")))
         else:
             page.append(row)
     return jsonify({"total": len(rows_sorted), "rows": page, "cat": cat})
+
+BUILD_PART_FIELDS = {
+    "cpu": ("name", "price", "socket", "tdp", "mark"),
+    "gpu": ("name", "price", "score", "length"),
+    "memory": ("name", "price", "module_type", "capacity_gb"),
+    "storage": ("name", "price", "storage_type", "capacity_gb"),
+    "psu": ("name", "price", "wattage"),
+    "motherboard": ("name", "price", "socket", "max_ram_gb", "form_factor"),
+    "case": ("name", "price", "form_factor"),
+    "cooler": ("name", "price", "radiator_size"),
+}
+
+
+@app.route("/api/build-parts/<cat>")
+def api_build_parts(cat):
+    """Compact part list for the build calculator (no table-only columns)."""
+    retry = _rate_limited("api_build_parts", 240)
+    if retry:
+        return _rate_response(retry)
+    if cat not in CATS:
+        return jsonify({"error": "unknown"}), 404
+    fields = BUILD_PART_FIELDS.get(cat, ("name", "price"))
+    rows = [
+        row for row in _rows(cat)
+        if isinstance(row, dict) and row.get("name") and is_eligible(cat, row)
+    ]
+    rows.sort(key=lambda row: row.get("value") or 0, reverse=True)
+    payload = [
+        {key: row.get(key) for key in fields if row.get(key) is not None}
+        for row in rows[:2000]
+    ]
+    return jsonify({"cat": cat, "rows": payload})
+
+
+@app.route("/api/compare-parts/<cat>")
+def api_compare_parts(cat):
+    """Return only the up-to-six rows selected on the compare page."""
+    retry = _rate_limited("api_compare_parts", 60)
+    if retry:
+        return _rate_response(retry)
+    if cat not in CATS:
+        return jsonify({"error": "unknown"}), 404
+    names = [name for name in request.args.getlist("name") if name][:6]
+    if not names:
+        return jsonify({"cat": cat, "rows": []})
+    wanted = set(names)
+    rows = {
+        row.get("name"): row for row in _rows(cat)
+        if isinstance(row, dict) and row.get("name") in wanted
+    }
+    return jsonify({
+        "cat": cat,
+        "rows": [
+            dict(rows[name], slug=part_slug(name))
+            for name in names if name in rows
+        ],
+    })
+
+
+def _insights_authorised():
+    expected = (
+        os.environ.get("RUM_TOKEN")
+        or os.environ.get("CSP_REPORT_TOKEN")
+        or os.environ.get("DEAL_LINK_TOKEN")
+    )
+    if not expected:
+        return False
+    token = request.headers.get("X-Insights-Token") or ""
+    return bool(token) and secrets.compare_digest(str(token), str(expected))
+
+
+@app.route("/go")
+def go():
+    """First-party outbound redirect with click counting and optional affiliate tag."""
+    retry = _rate_limited("go", 240)
+    if retry:
+        return _rate_response(retry)
+    target = _safe_http_url(request.args.get("u") or "")
+    signature = request.args.get("sig") or ""
+    if not target or not hmac.compare_digest(signature, _go_signature(target)):
+        abort(400)
+    target = _affiliate_url(target)
+    analytics.track_async("outbound", urlsplit(target).hostname or "unknown")
+    return redirect(target, code=302)
+
+
+@app.route("/api/insights")
+def api_insights():
+    if not _insights_authorised():
+        return jsonify({"error": "forbidden"}), 403
+    return jsonify(analytics.summary(request.args.get("days", 7)))
+
 
 @app.route("/api/meta/<cat>")
 def api_meta(cat):
@@ -2997,6 +3129,8 @@ def deals():
     per_page = 24
     all_deals = fetch_deals(sort, cat, q=q, direct=direct, min_off=min_off or None)
     total = len(all_deals)
+    if q and total == 0:
+        analytics.track_async("deal_search_miss", q[:80])
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
     deals_age = _time.time() - float(_deals_cache.get("at") or 0)
@@ -3437,14 +3571,14 @@ def _part_history_stats(history):
             points.append({"ts": item.get("ts"), "price": price})
     points.sort(key=lambda item: item.get("ts") or 0)
     prices = [p["price"] for p in points]
-    cutoff = _time.time() - 30 * 86400
+    cutoff = _time.time() - 90 * 86400
     recent = [p["price"] for p in points if (p.get("ts") or 0) >= cutoff]
     return {
         "points": points,
         "count": len(points),
         "lowest": min(prices) if prices else None,
         "highest": max(prices) if prices else None,
-        "low30": min(recent) if recent else None,
+        "low90": min(recent) if recent else None,
         "latest": points[-1]["price"] if points else None,
     }
 
@@ -3588,7 +3722,7 @@ def part_page(cat, slug):
         variants.append(dict(
             variant,
             _spec=_part_spec(cat, variant),
-            buy_url=exact,
+            buy_url=_signed_go_path(exact) if exact else None,
             buy_label=_retailer_label(variant) if exact else "",
         ))
     main = variants[0] if variants else dict(matches[0])
@@ -3607,6 +3741,7 @@ def part_page(cat, slug):
     image_params = {"q": name, "cat": cat}
     if exact_url:
         image_params["link"] = exact_url
+        exact_url = _signed_go_path(exact_url)
     proxy_image = _page_origin() + url_for("api_image", **image_params)
     verified_image = verified_image_url(name)
     verified_absolute = None
@@ -3677,6 +3812,59 @@ def part_page(cat, slug):
         json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url, og_image_url),
         currency_code=REGION_CURRENCY.get(region, "USD"),
         symbol=symbol,
+    )
+
+
+BEST_UNDER_BUDGETS = {
+    "cpu": (300, 500, 750, 1000, 1500, 2000),
+    "gpu": (300, 500, 750, 1000, 1500, 2000),
+    "prebuilt": (500, 750, 1000, 1500, 2000, 3000),
+}
+DEFAULT_BEST_BUDGETS = (200, 300, 500, 750, 1000)
+BEST_UNDER_LIMIT = 12
+
+
+@app.route("/best/<cat>/under/<int:budget>")
+def best_under(cat, budget):
+    if cat not in CATS or budget < 50 or budget > 10000:
+        abort(404)
+    region = _region()
+    rows = [
+        row for row in _rows(cat)
+        if isinstance(row, dict)
+        and row.get("price") is not None
+        and row["price"] <= budget
+        and is_eligible(cat, row)
+    ]
+    rows.sort(key=lambda row: row.get("value") or 0, reverse=True)
+    items = []
+    for row in rows[:BEST_UNDER_LIMIT]:
+        exact = _exact_retailer_url(row, region)
+        items.append({
+            "row": row,
+            "spec": _part_spec(cat, row),
+            "url": url_for("part_page", cat=cat, slug=part_slug(row.get("name") or "")),
+            "buy_url": _signed_go_path(exact) if exact else None,
+        })
+    options = BEST_UNDER_BUDGETS.get(cat, DEFAULT_BEST_BUDGETS)
+    url = _region_url(url_for("best_under", cat=cat, budget=budget))
+    meta_description = (
+        f"Best value {CATS[cat]['title'].lower()} under ${budget}, "
+        f"ranked by benchmark score per dollar using current estimates."
+    )
+    return render_template(
+        "best_under.html",
+        cats=CATS,
+        cat=cat,
+        meta=CATS[cat],
+        budget=budget,
+        items=items,
+        budget_options=options,
+        region=region,
+        canonical_url=url,
+        meta_description=meta_description,
+        og_title=f"Best {CATS[cat]['title']} under ${budget}",
+        og_description=meta_description,
     )
 
 
@@ -3900,6 +4088,8 @@ def search():
             rows = [r for r in _rows(cat) if q in (r.get("name") or "").lower() or q in (r.get("brand") or "").lower() or q in str(r.get("model") or "").lower()]
             if rows:
                 results[cat] = (meta, rows[:60])
+        if not results:
+            analytics.track_async("search_miss", q[:80])
     return render_template("search.html", q=request.args.get("q") or "", results=results, cats=CATS)
 
 SITEMAP_CHUNK = 40000
@@ -3924,6 +4114,8 @@ def _core_sitemap_urls():
              "/sources", "/status", "/about", "/contact", "/privacy", "/buildtemplates"]
     for cat in CATS:
         paths.append("/category/" + cat)
+        for budget in BEST_UNDER_BUDGETS.get(cat, DEFAULT_BEST_BUDGETS):
+            paths.append(f"/best/{cat}/under/{budget}")
     urls = []
     for region in _available_regions():
         prefix = _region_path(region)
@@ -4085,6 +4277,57 @@ def api_alerts():
 _ALERT_HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 
 
+@app.route("/alerts/manage", methods=["GET", "POST"])
+def alerts_manage():
+    retry = _rate_limited("alerts_manage", 60)
+    if retry:
+        return ("Too many requests. Try again shortly.", 429,
+                {**_ALERT_HEADERS, "Retry-After": str(retry)})
+    token = (request.values.get("token") or "").strip()
+    record = alert_store.lookup(token) if token else None
+    if record is alert_store.STORAGE_ERROR:
+        return render_template("alert_result.html", cats=CATS, ok=False,
+                               action="error"), 503, _ALERT_HEADERS
+    if not record:
+        return render_template("alert_result.html", cats=CATS, ok=False,
+                               action="manage", message="Manage link not found."), 404, _ALERT_HEADERS
+    if request.method == "GET":
+        return render_template(
+            "alert_manage.html", cats=CATS, record=record, token=token,
+        ), 200, _ALERT_HEADERS
+    action = request.form.get("action") or ""
+    if action == "unsubscribe":
+        result = alert_store.unsubscribe(token)
+        if result is None:
+            return render_template("alert_result.html", cats=CATS, ok=False,
+                                   action="error"), 503, _ALERT_HEADERS
+        return render_template("alert_result.html", cats=CATS, ok=bool(result),
+                               action="unsubscribe"), (
+            200 if result else 404
+        ), _ALERT_HEADERS
+    if action == "update":
+        try:
+            target = float(request.form.get("target") or "")
+        except (TypeError, ValueError):
+            target = None
+        if target is None or not math.isfinite(target) or target <= 0 or target > 100000:
+            return render_template(
+                "alert_manage.html", cats=CATS, record=record, token=token,
+                error="Enter a target price between 0 and 100,000.",
+            ), 400, _ALERT_HEADERS
+        ok, message = alert_store.subscribe(
+            record["email"], record["cat"], record["name"], target,
+            record.get("region") or "us", record.get("slug") or "",
+            alert_store.BASE_URL or request.url_root,
+        )
+        return render_template(
+            "alert_result.html", cats=CATS, ok=ok, action="manage",
+            part=record.get("name"), message=message,
+        ), (200 if ok else 502), _ALERT_HEADERS
+    return render_template("alert_manage.html", cats=CATS, record=record,
+                           token=token, error="Unknown action."), 400, _ALERT_HEADERS
+
+
 @app.route("/alerts/confirm", methods=["GET", "POST"])
 def alerts_confirm():
     retry = _rate_limited("alerts_confirm", 60)
@@ -4158,6 +4401,86 @@ def _alert_price(cat, name, region):
     rows = cache.get(key, []) or []
     row = next((r for r in rows if r.get("name") == name), None)
     return row.get("price") if row else None
+
+
+def _resend_signature_ok(raw):
+    secret = os.environ.get("RESEND_WEBHOOK_SECRET") or ""
+    if not secret:
+        return False
+    message_id = request.headers.get("svix-id") or ""
+    timestamp = request.headers.get("svix-timestamp") or ""
+    signatures = request.headers.get("svix-signature") or ""
+    if not (message_id and timestamp and signatures):
+        return False
+    try:
+        stamp = int(timestamp)
+    except ValueError:
+        return False
+    if abs(_time.time() - stamp) > 300:
+        return False
+    encoded = secret[6:] if secret.startswith("whsec_") else secret
+    try:
+        key = base64.b64decode(encoded)
+    except (TypeError, ValueError):
+        return False
+    expected = base64.b64encode(
+        hmac.new(
+            key,
+            f"{message_id}.{timestamp}.".encode("utf-8") + raw,
+            hashlib.sha256,
+        ).digest()
+    ).decode("ascii")
+    for part in signatures.split():
+        if part.startswith("v1,") and hmac.compare_digest(part[3:], expected):
+            return True
+    return False
+
+
+@app.route("/api/resend-webhook", methods=["POST"])
+def resend_webhook():
+    """Handle Resend bounce/complaint events after Svix signature validation."""
+    if not os.environ.get("RESEND_WEBHOOK_SECRET"):
+        return jsonify({"error": "not configured"}), 404
+    raw = request.get_data(cache=False)[:65536]
+    if not _resend_signature_ok(raw):
+        return jsonify({"error": "invalid signature"}), 403
+    try:
+        payload = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    event = str(payload.get("type") or "")
+    if event in ("email.bounced", "email.complained"):
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        recipients = data.get("to") or []
+        if isinstance(recipients, str):
+            recipients = [recipients]
+        for email in recipients[:10]:
+            removed = alert_store.suppress(email, reason=event)
+            logger.warning(
+                "resend %s suppressed %s (%s records removed)",
+                event, str(email)[:200], removed,
+            )
+    return "", 204
+
+
+@app.route("/api/alerts/digest", methods=["POST"])
+def api_alerts_digest():
+    expected = os.environ.get("ALERT_CRON_TOKEN")
+    if not expected:
+        return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
+    token = request.headers.get("X-Alert-Token") or request.form.get("token")
+    if not token or not secrets.compare_digest(token, expected):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    if not alert_store.enabled():
+        return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
+    result = alert_store.digest(
+        _alert_price, alert_store.BASE_URL or request.url_root
+    )
+    if result.get("error"):
+        return jsonify({"ok": False, **result}), 503
+    return jsonify({"ok": True, **result})
 
 
 @app.route("/api/alerts/run", methods=["POST"])

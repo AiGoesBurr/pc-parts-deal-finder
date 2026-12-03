@@ -225,6 +225,45 @@ def test_alert_email_headers_strip_newlines(tmp_path, monkeypatch):
     assert "\r" not in captured["subject"]
 
 
+def test_bounce_suppression_blocks_resubscribe(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    alerts._save_all([
+        {"email": "user@example.com", "cat": "cpu", "name": "CPU A", "target": 200,
+         "confirmed": True, "token": "a", "slug": "cpu-a", "region": "us"},
+    ])
+    assert alerts.suppress("User@Example.com", reason="email.bounced") == 1
+    assert alerts._load_all() == []
+    assert alerts.is_suppressed("user@example.com")
+    ok, message = alerts.subscribe(
+        "user@example.com", "cpu", "CPU A", 200, "us", "cpu-a",
+        "https://example.com",
+    )
+    assert not ok and "cannot receive" in message
+
+
+def test_weekly_digest_sends_one_email_per_address(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    sent = []
+    monkeypatch.setattr(
+        alerts, "_send",
+        lambda *args, **kwargs: (sent.append(args), (True, ""))[1],
+    )
+    now = 1_000_000
+    alerts._save_all([
+        {"email": "user@example.com", "cat": "cpu", "name": "CPU A", "target": 200,
+         "confirmed": True, "token": "a", "slug": "cpu-a", "region": "us"},
+        {"email": "user@example.com", "cat": "gpu", "name": "GPU B", "target": 300,
+         "confirmed": True, "token": "b", "slug": "gpu-b", "region": "us"},
+    ])
+    result = alerts.digest(lambda cat, name, region: 100, "https://example.com", now=now)
+    assert result["sent"] == 1
+    assert len(sent) == 1
+    assert all(record.get("last_digest") for record in alerts._load_all())
+    again = alerts.digest(lambda cat, name, region: 100, "https://example.com", now=now + 60)
+    assert again["sent"] == 0
+    assert len(sent) == 1
+
+
 def test_run_sends_once_per_day_and_skips_above_target(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     alerts._save_all([

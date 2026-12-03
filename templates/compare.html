@@ -156,14 +156,16 @@ async function load(){
   if (help) help.style.display = "none";
   let j;
   try {
-    const res = await fetch("/api/data/"+CAT+"?limit=100000&region="+encodeURIComponent(REGION));
+    const params = new URLSearchParams();
+    [...selected].forEach(name => params.append("name", name));
+    const res = await fetch("/api/compare-parts/"+CAT+"?"+params.toString());
     if (!res.ok) throw new Error("HTTP " + res.status);
     j = await res.json();
   } catch (e) {
     msg.textContent = "Could not load the selected parts. Refresh and try again.";
     return;
   }
-  const items = (j.rows || []).filter(r => selected.has(r.name));
+  const items = j.rows || [];
   if (items.length < 2) { msg.textContent = "Selected items not found in this category."; return; }
   msg.textContent = "";
   const skip = ["source","source_url","prev_price","price_change_pct","category","link","percent","model","slug","buy_url","buy_label","price_updated","price_source","_spec","rating","promo"];

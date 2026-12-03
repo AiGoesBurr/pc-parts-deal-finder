@@ -599,7 +599,7 @@ def _do_scrape(region="us"):
                     if pm:
                         snap["prices"][k] = pm
                 h.append(snap)
-                h = h[-30:]
+                h = h[-365:]
                 _save_history(h, region)
         except Exception as exc:
             logger.warning("could not update price history: %s", exc)

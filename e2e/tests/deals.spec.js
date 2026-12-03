@@ -15,5 +15,9 @@ test("deals category filter and prebuilt cards work", async ({ page }) => {
   await expect(page).toHaveURL(/cat=prebuilt/);
   await expect(page.locator("article.card").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("article.card").first()).toContainText("Prebuilts");
+
+  await page.getByRole("button", { name: "Report" }).first().click();
+  await expect(page.locator("#dealReportModal")).toBeVisible();
+  await page.locator("#dealReportModal").getByRole("button", { name: "Cancel" }).click();
   await expectNoCspViolations(page);
 });

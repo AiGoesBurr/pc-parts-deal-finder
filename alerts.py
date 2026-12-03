@@ -36,8 +36,11 @@ CONFIRMATION_COOLDOWN = 60
 # flood an inbox or burn the email provider quota.
 EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
 EMAIL_CONFIRMATIONS_PER_DAY = 20
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 _RUN_LOCK = threading.Lock()
+SUPPRESS_FILE = os.path.join(DATA_DIR, "alert_suppressions.json")
+SUPPRESS_KEY = "pcparts:alert_suppressions"
+MAX_SUPPRESSED = 5000
 
 
 def enabled():
@@ -98,6 +101,77 @@ def _save_all(records):
     os.replace(tmp, STORE_FILE)
 
 
+def _load_suppressed():
+    if upstash.configured():
+        try:
+            data = upstash.get_json(SUPPRESS_KEY)
+            if isinstance(data, list):
+                return [item for item in data if isinstance(item, dict)]
+            if data is None:
+                return []
+        except Exception:
+            pass
+    try:
+        with open(SUPPRESS_FILE, encoding="utf-8") as handle:
+            data = json.load(handle)
+        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError):
+        return []
+
+
+def _save_suppressed(records):
+    records = records[-MAX_SUPPRESSED:]
+    if upstash.configured():
+        try:
+            upstash.set_json(SUPPRESS_KEY, records)
+            return
+        except Exception:
+            pass
+    os.makedirs(os.path.dirname(SUPPRESS_FILE), exist_ok=True)
+    tmp = SUPPRESS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(records, handle, ensure_ascii=False)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, SUPPRESS_FILE)
+
+
+def is_suppressed(email):
+    email = str(email or "").strip().lower()
+    if not email:
+        return False
+    return any(
+        item.get("email") == email for item in _load_suppressed()
+    )
+
+
+def suppress(email, reason="bounce"):
+    """Stop future alert mail to an address after a bounce or complaint."""
+    email = str(email or "").strip().lower()
+    if not email:
+        return 0
+    with _LOCK:
+        records = _load_all()
+        if records is None:
+            return 0
+        kept = [record for record in records if record.get("email") != email]
+        removed = len(records) - len(kept)
+        if removed:
+            _save_all(kept)
+        suppressions = [
+            item for item in _load_suppressed() if item.get("email") != email
+        ]
+        suppressions.append({
+            "email": email,
+            "reason": str(reason)[:40],
+            "at": time.time(),
+        })
+        _save_suppressed(suppressions)
+        return removed
+
+
 def _header_text(value, limit=150):
     return " ".join(str(value or "").split())[:limit]
 
@@ -151,19 +225,27 @@ def _unsubscribe_url(base_url, token):
     return f"{root.rstrip('/')}/alerts/unsubscribe?token={token}"
 
 
+def _manage_url(base_url, token):
+    root = base_url or BASE_URL or ""
+    return f"{root.rstrip('/')}/alerts/manage?token={token}"
+
+
 def _send_confirmation(record, base_url):
     name = html.escape(record["name"])
     confirm = _confirm_url(base_url, record["token"])
+    manage = _manage_url(base_url, record["token"])
     subject = f"Confirm your price alert for {_header_text(record['name'])}"
     text = (
         f"Confirm your price alert for {record['name']} at {record['target']:.2f}.\n\n"
         f"{confirm}\n\n"
+        f"Manage this alert later: {manage}\n\n"
         f"If you did not request this, ignore this email.\n"
     )
     body = (
         f"<p>Confirm your price alert for <strong>{name}</strong> at "
         f"{record['target']:.2f}.</p>"
         f"<p><a href=\"{html.escape(confirm)}\">Confirm the alert</a></p>"
+        f"<p class=\"small\"><a href=\"{html.escape(manage)}\">Manage this alert</a></p>"
         f"<p>If you did not request this, ignore this email.</p>"
     )
     return _send(record["email"], subject, body, text, record["token"], base_url)
@@ -178,16 +260,18 @@ def _send_alert(record, price, base_url):
     prefix = "" if region == "us" else "/" + region
     link = f"{root}{prefix}/part/{record['cat']}/{record.get('slug') or ''}"
     unsub = _unsubscribe_url(base_url, record["token"])
+    manage = _manage_url(base_url, record["token"])
     subject = f"Price drop: {_header_text(record['name'])} is now {price:.2f}"
     text = (
         f"{record['name']} is now {price:.2f} (target {record['target']:.2f}).\n\n"
-        f"{link}\n\nUnsubscribe: {unsub}\n"
+        f"{link}\n\nManage: {manage}\nUnsubscribe: {unsub}\n"
     )
     body = (
         f"<p><strong>{name}</strong> is now <strong>{price:.2f}</strong> "
         f"(your target was {record['target']:.2f}).</p>"
         f"<p><a href=\"{html.escape(link)}\">View the part page</a></p>"
-        f"<p><a href=\"{html.escape(unsub)}\">Unsubscribe</a></p>"
+        f"<p class=\"small\"><a href=\"{html.escape(manage)}\">Manage this alert</a> &middot; "
+        f"<a href=\"{html.escape(unsub)}\">Unsubscribe</a></p>"
     )
     return _send(record["email"], subject, body, text, record["token"], base_url)
 
@@ -195,6 +279,8 @@ def _send_alert(record, price, base_url):
 def subscribe(email, cat, name, target, region, slug, base_url):
     email = email.strip().lower()
     with _LOCK:
+        if is_suppressed(email):
+            return False, "this email address cannot receive alerts"
         records = _load_all()
         if records is None:
             return False, "alert storage is unavailable"
@@ -314,6 +400,93 @@ def unsubscribe(token):
         except Exception:
             return None
         return True
+
+
+def _send_digest(email, hits, base_url):
+    root = (base_url or BASE_URL or "").rstrip("/")
+    subject = f"{len(hits)} PC part price alert{'s' if len(hits) != 1 else ''} this week"
+    text_lines = []
+    html_items = []
+    for record, price in hits:
+        region = str(record.get("region") or "us").strip().lower()
+        if not re.fullmatch(r"[a-z]{2}", region):
+            region = "us"
+        prefix = "" if region == "us" else "/" + region
+        link = f"{root}{prefix}/part/{record['cat']}/{record.get('slug') or ''}"
+        manage = _manage_url(base_url, record["token"])
+        text_lines.append(
+            f"{record['name']} is now {price:.2f} (target {record['target']:.2f}).\n"
+            f"{link}\nManage: {manage}"
+        )
+        html_items.append(
+            f"<li><a href=\"{html.escape(link)}\">{html.escape(record['name'])}</a> "
+            f"is now <strong>{price:.2f}</strong> "
+            f"(target {record['target']:.2f}). "
+            f"<a href=\"{html.escape(manage)}\">Manage</a></li>"
+        )
+    text = "\n\n".join(text_lines) + "\n\nManage your alerts from the links above."
+    body = (
+        "<p>Your price alerts hit their targets this week:</p><ul>"
+        + "".join(html_items)
+        + "</ul><p class=\"small\">Manage or unsubscribe from each alert using its link.</p>"
+    )
+    return _send(email, subject, body, text, hits[0][0]["token"], base_url)
+
+
+def digest(price_lookup, base_url, now=None):
+    """Send at most one weekly summary email per address."""
+    today = date.today().isoformat() if now is None else date.fromtimestamp(now).isoformat()
+    checked = sent = failed = 0
+    if not _RUN_LOCK.acquire(blocking=False):
+        return {"checked": 0, "sent": 0, "failed": 0,
+                "storage": storage_label(), "error": "alert digest already running"}
+    try:
+        with _LOCK:
+            records = _load_all()
+            if records is None:
+                return {"checked": 0, "sent": 0, "failed": 0,
+                        "storage": storage_label(),
+                        "error": "alert storage is unavailable"}
+            work = [dict(record) for record in records]
+        groups = {}
+        for record in work:
+            if not record.get("confirmed"):
+                continue
+            checked += 1
+            price = price_lookup(
+                record.get("cat"), record.get("name"),
+                record.get("region") or "us",
+            )
+            if price is None or price > float(record.get("target") or 0):
+                continue
+            groups.setdefault(record.get("email"), []).append((record, price))
+        for email, hits in groups.items():
+            if all(record.get("last_digest") == today for record, _ in hits):
+                continue
+            success, _ = _send_digest(email, hits, base_url)
+            if not success:
+                failed += 1
+                continue
+            sent += 1
+            with _LOCK:
+                current = _load_all()
+                if current is None:
+                    failed += 1
+                    continue
+                changed = False
+                for record in current:
+                    if record.get("email") == email:
+                        record["last_digest"] = today
+                        changed = True
+                if changed:
+                    try:
+                        _save_all(current)
+                    except Exception:
+                        failed += 1
+    finally:
+        _RUN_LOCK.release()
+    return {"checked": checked, "sent": sent, "failed": failed,
+            "storage": storage_label()}
 
 
 def run(price_lookup, base_url):

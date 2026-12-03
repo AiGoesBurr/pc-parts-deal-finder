@@ -13,6 +13,8 @@ const pages = [
   ["/compare?cat=cpu", "#partSearch"],
   ["/watchlist", "#wtable"],
   ["/part/cpu/amd-ryzen-7-9800x3d", "h1"],
+  ["/status", "h1"],
+  ["/best/cpu/under/1000", "h1"],
 ];
 
 for (const [path, selector] of pages) {

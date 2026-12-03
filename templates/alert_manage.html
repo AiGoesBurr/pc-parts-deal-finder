@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Manage price alert - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="card p-4 narrow-720">
+  <h1 class="h3">Manage your price alert</h1>
+  <p class="mb-1"><strong>{{ record.name }}</strong></p>
+  <p class="muted small">
+    Status: {% if record.confirmed %}<span class="badge text-bg-success">Confirmed</span>{% else %}<span class="badge text-bg-warning">Awaiting confirmation</span>{% endif %}
+    &middot; Current target: {{ record.target|money }}
+  </p>
+  {% if error %}<div class="alert alert-warning small">{{ error }}</div>{% endif %}
+  <form method="post" action="/alerts/manage" class="mt-3">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="action" value="update">
+    <label class="form-label small" for="alertTarget">New target price</label>
+    <div class="input-group input-group-sm mb-2">
+      <span class="input-group-text">$</span>
+      <input class="form-control" id="alertTarget" name="target" type="number" min="1" step="0.01" value="{{ record.target }}" required>
+      <button class="btn btn-primary" type="submit">Update target</button>
+    </div>
+    <p class="muted small">Changing the target sends a new confirmation email before the alert becomes active again.</p>
+  </form>
+  <form method="post" action="/alerts/manage" class="mt-3">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="action" value="unsubscribe">
+    <button class="btn btn-sm btn-outline-danger" type="submit">Unsubscribe from this alert</button>
+  </form>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-sm btn-outline-light" href="/">Dashboard</a>
+    <a class="btn btn-sm btn-outline-light" href="/contact">Contact</a>
+  </div>
+</div>
+{% endblock %}

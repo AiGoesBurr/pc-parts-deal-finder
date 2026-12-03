@@ -205,6 +205,22 @@ def _summary(row):
     return {"name": row.get("name"), "brand": row.get("brand"), "price": row.get("price")}
 
 
+def _explanations(picks, needed_watts):
+    cpu, gpu = picks["cpu"], picks["gpu"]
+    board, ram = picks["motherboard"], picks["memory"]
+    storage, psu = picks["storage"], picks["psu"]
+    return {
+        "cpu": f"Strong CPU Mark ({cpu.get('mark') or 'n/a'}) for this platform and budget.",
+        "gpu": f"Highest GPU score that fits after the rest of the build (G3D {gpu.get('score') or 'n/a'}).",
+        "motherboard": f"Lowest-priced board for the {board.get('socket') or 'CPU'} socket.",
+        "memory": f"Best price per GB for {ram.get('module_type') or 'the board memory type'}.",
+        "storage": f"Best price per GB with {storage.get('capacity_gb') or 'the available'} GB capacity.",
+        "psu": f"Cheapest PSU covering the estimated {needed_watts} W load.",
+        "case": "Lowest-priced case that fits the motherboard form factor.",
+        "cooler": "Lowest-priced cooler in the current data; verify socket clearance.",
+    }
+
+
 def _build(cache, budget):
     if not cache or not cache.get("cpus"):
         return {"ok": False, "budget": budget, "warnings": DATA_NOTES,
@@ -255,6 +271,8 @@ def _build(cache, budget):
     if over:
         warnings = warnings + ["This is the closest build we could make; it is over your budget by "
                                + "{:.2f}".format(total - budget) + "."]
+    needed_watts = psu_required_watts(picks["cpu"], picks["gpu"])
+    gpu_score = picks["gpu"].get("score") or 0
     return {
         "ok": True,
         "budget": budget,
@@ -263,6 +281,9 @@ def _build(cache, budget):
         "over_budget": over,
         "platform": cpu_socket(picks["cpu"].get("name")),
         "picks": {cat: _summary(row) for cat, row in picks.items()},
+        "explanations": _explanations(picks, needed_watts),
+        "power_watts": needed_watts,
+        "fps_1440p": max(15, min(240, round(gpu_score / 300))) if gpu_score else None,
         "warnings": warnings,
     }
 

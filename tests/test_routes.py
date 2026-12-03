@@ -629,6 +629,49 @@ def test_exact_retailer_url():
     assert app_module._retailer_label({"price_link": "x", "price_source": "Newegg"}) == "Newegg"
 
 
+def test_best_under_page_filters_by_budget(monkeypatch):
+    rows = [
+        {"name": "Ryzen 7 9800X3D", "price": 479.99, "mark": 41000, "value": 85.4},
+        {"name": "Ryzen 9 9950X3D", "price": 699.99, "mark": 50000, "value": 71.4},
+        {"name": "Threadripper PRO 5995WX", "price": 5000, "mark": 90000, "value": 18.0},
+    ]
+    monkeypatch.setattr(app_module, "_rows", lambda cat: rows)
+    html = app.test_client().get("/best/cpu/under/1000").get_data(as_text=True)
+    assert "Best CPUs under $1000" in html
+    assert "Ryzen 7 9800X3D" in html
+    assert "Threadripper PRO 5995WX" not in html
+    sitemap = app.test_client().get("/sitemap-core.xml").get_data(as_text=True)
+    assert "/best/cpu/under/1000" in sitemap
+
+
+def test_build_parts_endpoint_returns_only_build_fields(monkeypatch):
+    rows = [{
+        "name": "AMD Ryzen 7 9800X3D", "price": 479.99, "socket": "AM5",
+        "tdp": 120, "mark": 41000, "value": 85.4, "brand": "AMD",
+    }]
+    monkeypatch.setattr(app_module, "_rows", lambda cat: rows)
+    payload = app.test_client().get("/api/build-parts/cpu").get_json()
+    assert payload["cat"] == "cpu"
+    row = payload["rows"][0]
+    assert row["name"] == "AMD Ryzen 7 9800X3D"
+    assert row["socket"] == "AM5"
+    assert "brand" not in row
+
+
+def test_compare_parts_endpoint_returns_only_selected_rows(monkeypatch):
+    rows = [
+        {"name": "CPU A", "price": 100, "value": 1.0},
+        {"name": "CPU B", "price": 200, "value": 2.0},
+        {"name": "CPU C", "price": 300, "value": 3.0},
+    ]
+    monkeypatch.setattr(app_module, "_rows", lambda cat: rows)
+    payload = app.test_client().get(
+        "/api/compare-parts/cpu?name=CPU%20B&name=CPU%20A"
+    ).get_json()
+    assert [row["name"] for row in payload["rows"]] == ["CPU B", "CPU A"]
+    assert all(row["slug"] for row in payload["rows"])
+
+
 def test_api_data_exposes_exact_buy_url(monkeypatch):
     row = {
         "name": "Test SSD", "brand": "Test", "price": 99.99, "value": 1.0,
@@ -636,7 +679,9 @@ def test_api_data_exposes_exact_buy_url(monkeypatch):
     }
     monkeypatch.setattr(app_module, "_rows", lambda cat: [row])
     payload = app.test_client().get("/api/data/storage?limit=1").get_json()
-    assert payload["rows"][0]["buy_url"] == "https://www.newegg.com/p/N82E16820156416"
+    buy_url = payload["rows"][0]["buy_url"]
+    assert buy_url.startswith("/go?")
+    assert "N82E16820156416" in buy_url
     assert payload["rows"][0]["buy_label"] == "Newegg"
 
 
@@ -986,6 +1031,79 @@ def test_alert_links_do_not_change_state_on_get(monkeypatch, tmp_path):
     )
     assert done.status_code == 200
     assert alerts.lookup(token) is None
+
+
+def test_resend_webhook_verifies_signature_and_suppresses(monkeypatch, tmp_path):
+    import base64
+    import hashlib
+    import hmac
+    import time
+    import alerts
+
+    _configure_resend = str(tmp_path / "alerts.json")
+    monkeypatch.setattr(alerts, "STORE_FILE", _configure_resend)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
+    key = b"test-webhook-secret"
+    monkeypatch.setenv(
+        "RESEND_WEBHOOK_SECRET",
+        "whsec_" + base64.b64encode(key).decode("ascii"),
+    )
+    body = b'{"type":"email.bounced","data":{"to":["user@example.com"]}}'
+    stamp = str(int(time.time()))
+    message_id = "msg_1"
+    signature = base64.b64encode(
+        hmac.new(key, f"{message_id}.{stamp}.".encode("utf-8") + body,
+                 hashlib.sha256).digest()
+    ).decode("ascii")
+    client = app.test_client()
+    bad = client.post(
+        "/api/resend-webhook", data=body,
+        headers={"svix-id": message_id, "svix-timestamp": stamp,
+                 "svix-signature": "v1,bad"},
+    )
+    assert bad.status_code == 403
+    good = client.post(
+        "/api/resend-webhook", data=body,
+        headers={"svix-id": message_id, "svix-timestamp": stamp,
+                 "svix-signature": "v1," + signature},
+    )
+    assert good.status_code == 204
+    assert alerts.is_suppressed("user@example.com")
+
+
+def test_alert_manage_page_updates_and_unsubscribes(monkeypatch, tmp_path):
+    import alerts
+    app_module._RATE_BUCKETS.clear()
+    monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
+    monkeypatch.setattr(
+        alerts, "_send_confirmation", lambda record, base_url: (True, "")
+    )
+    assert alerts.subscribe(
+        "user@example.com", "gpu", "Intel Arc B580", 200, "us",
+        "intel-arc-b580", "https://example.test",
+    )[0]
+    token = alerts._load_all()[0]["token"]
+    client = app.test_client()
+
+    page = client.get("/alerts/manage?token=" + token)
+    assert page.status_code == 200
+    assert "Manage your price alert" in page.get_data(as_text=True)
+
+    changed = client.post(
+        "/alerts/manage", data={"token": token, "action": "update", "target": "250"}
+    )
+    assert changed.status_code == 200
+    record = alerts._load_all()[0]
+    assert record["target"] == 250 and record["confirmed"] is False
+    new_token = record["token"]
+
+    removed = client.post(
+        "/alerts/manage",
+        data={"token": new_token, "action": "unsubscribe"},
+    )
+    assert removed.status_code == 200
+    assert alerts._load_all() == []
 
 
 def test_alert_store_double_opt_in(monkeypatch, tmp_path):

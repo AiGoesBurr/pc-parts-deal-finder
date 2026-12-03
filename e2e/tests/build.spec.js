@@ -8,6 +8,8 @@ test("build suggestions, export and save work", async ({ page }) => {
 
   await page.getByRole("button", { name: "Auto-suggest build" }).click();
   await expect(page.locator("#total")).not.toHaveText("0.00", { timeout: 30_000 });
+  await expect(page.locator("#buildWhy")).toBeVisible();
+  await expect(page.locator("#buildWhy")).toContainText("Estimated load");
 
   await page.getByRole("button", { name: "Export build" }).click();
   await expect(page.locator("#exportBox")).toBeVisible();

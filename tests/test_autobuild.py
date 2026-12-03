@@ -37,6 +37,9 @@ def test_build_returns_closest_when_budget_is_too_low():
     assert low["ok"] is True
     assert low["over_budget"] is True
     assert low["total"] > 300
+    assert low["power_watts"] >= 65
+    assert low["fps_1440p"] is not None
+    assert "cpu" in low["explanations"] and "gpu" in low["explanations"]
 
     fit = autobuild.build_within_budget(cache, 500)
     assert fit["ok"] is True

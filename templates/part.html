@@ -94,9 +94,9 @@
       {% if history_stats.count >= 2 %}
       <canvas id="priceHistory" height="170" role="img" aria-label="Price history chart for {{ row.name }}"></canvas>
       <div class="row g-2 small mt-2">
-        <div class="col-6 col-md-3"><span class="muted">Lowest:</span> {{ history_stats.lowest|money }}</div>
+        <div class="col-6 col-md-3"><span class="muted">Lowest recorded:</span> {{ history_stats.lowest|money }}</div>
+        <div class="col-6 col-md-3"><span class="muted">90-day low:</span> {% if history_stats.low90 %}{{ history_stats.low90|money }}{% else %}-{% endif %}</div>
         <div class="col-6 col-md-3"><span class="muted">Highest:</span> {{ history_stats.highest|money }}</div>
-        <div class="col-6 col-md-3"><span class="muted">30-day low:</span> {% if history_stats.low30 %}{{ history_stats.low30|money }}{% else %}-{% endif %}</div>
         <div class="col-6 col-md-3"><span class="muted">Snapshots:</span> {{ history_stats.count }}</div>
       </div>
       <details class="mt-3">

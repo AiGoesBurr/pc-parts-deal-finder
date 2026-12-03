@@ -7,6 +7,7 @@
 <h1 class="h2">PC build cost calculator</h1>
 <p class="muted small">Pick one part from each category to estimate total build cost, or let auto-build choose parts that fit together for your budget.</p>
 <div id="buildNotice" class="card p-3 mb-3 small d-none"></div>
+<div id="buildWhy" class="card p-3 mb-3 small d-none"></div>
 <div class="mb-3">
   <button id="autoSuggestBtn" class="btn btn-sm btn-primary">Auto-suggest build</button>
   <button id="clearBuildBtn" class="btn btn-sm btn-outline-light ms-2">Clear</button>
@@ -49,7 +50,7 @@ let cache = {};
 async function loadCat(cat){
   if (cache[cat]) return cache[cat];
   try {
-    const r = await fetch("/api/data/"+cat+"?sort=value&order=desc&limit=1500&eligible=1&region="+encodeURIComponent(REGION));
+    const r = await fetch("/api/build-parts/"+cat);
     const j = await r.json();
     cache[cat] = j.rows || [];
   } catch (e) {
@@ -76,7 +77,11 @@ async function renderForm(){
       <select class="form-select form-select-sm" id="sel_${cat}" data-build-select>
         <option value="">-- none --</option>
         ${rows.map(r=>`<option value="${esc(r.name)}" data-price="${r.price||0}">${esc(r.name)} — ${CURRENCY}${fmt(r.price)}</option>`).join("")}
-      </select>`;
+      </select>
+      <div class="d-flex gap-1 mt-1">
+        <button type="button" class="btn btn-sm btn-outline-light" data-swap="cheaper" data-cat="${cat}">Cheaper</button>
+        <button type="button" class="btn btn-sm btn-outline-light" data-swap="stronger" data-cat="${cat}">Stronger</button>
+      </div>`;
     container.appendChild(col);
   });
   const params = new URLSearchParams(location.search);
@@ -123,6 +128,7 @@ function updateTotal(){
   }
   document.getElementById("total").textContent = total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById("breakdown").innerHTML = bd.join("<br>");
+  applyBuildWhy(null);
   try {
     const url = new URL(location.href);
     for (const cat of CAT_ORDER) {
@@ -206,6 +212,26 @@ function applyBuildNotice(html){
   el.classList.remove("d-none");
   el.innerHTML = html;
 }
+function applyBuildWhy(j){
+  const el = document.getElementById("buildWhy");
+  if (!el) return;
+  if (!j || !j.explanations){
+    el.classList.add("d-none");
+    el.innerHTML = "";
+    return;
+  }
+  const rows = Object.keys(j.explanations).map(cat =>
+    `<li><strong>${esc((CATS[cat] || {}).title || cat)}:</strong> ${esc(j.explanations[cat])}</li>`
+  ).join("");
+  const metrics = [];
+  if (j.power_watts) metrics.push(`<span><strong>Estimated load:</strong> ${j.power_watts} W</span>`);
+  if (j.fps_1440p) metrics.push(`<span><strong>Rough 1440p:</strong> ~${j.fps_1440p} FPS</span>`);
+  el.innerHTML =
+    '<div class="muted small mb-2">Why these parts: estimates are approximate and depend on the game, settings and CPU.</div>' +
+    (metrics.length ? `<div class="d-flex flex-wrap gap-3 mb-2">${metrics.join("")}</div>` : "") +
+    `<ul class="mb-0">${rows}</ul>`;
+  el.classList.remove("d-none");
+}
 async function applyAutoBuild(budget){
   applyBuildNotice("Building a compatible list...");
   let j;
@@ -238,6 +264,7 @@ async function applyAutoBuild(budget){
     " of " + CURRENCY + j.budget + (j.leftover >= 0 ? " (" + CURRENCY + j.leftover.toFixed(2) + " left)." : " (over budget by " + CURRENCY + Math.abs(j.leftover).toFixed(2) + ").") +
     "<ul class='mb-0 mt-1'>" + (j.warnings || []).map(w => "<li>" + esc(w) + "</li>").join("") + "</ul>"
   );
+  applyBuildWhy(j);
 }
 async function autoSuggest(){
   const b = parseFloat(document.getElementById("budget").value) || 1000;
@@ -247,6 +274,47 @@ async function autoBuildBudget(){
   const budget = parseFloat(document.getElementById("budget").value);
   if (!budget || budget <= 0){ showMsg("Enter a budget."); return; }
   await applyAutoBuild(budget);
+}
+function swapPart(cat, direction){
+  const sel = document.getElementById("sel_"+cat);
+  if (!sel) return;
+  const rows = (cache[cat] || []).filter(r => r && r.name && r.price !== undefined);
+  if (!rows.length) return;
+  const cpu = (cache.cpu || []).find(r => r.name === (document.getElementById("sel_cpu")?.value || ""));
+  const mb = (cache.motherboard || []).find(r => r.name === (document.getElementById("sel_motherboard")?.value || ""));
+  const gpu = (cache.gpu || []).find(r => r.name === (document.getElementById("sel_gpu")?.value || ""));
+  let allowed = rows;
+  if (cat === "cpu" && mb) {
+    const socket = normSocket(mb.socket);
+    allowed = rows.filter(r => !socket || normSocket(r.socket) === socket);
+  } else if (cat === "motherboard" && cpu) {
+    const socket = normSocket(cpu.socket);
+    allowed = rows.filter(r => !socket || normSocket(r.socket) === socket);
+  } else if (cat === "memory" && mb) {
+    const ramType = expectedRam(mb);
+    if (ramType) allowed = rows.filter(r => !r.module_type || r.module_type === ramType);
+  } else if (cat === "psu" && (cpu || gpu)) {
+    let load = 150 + (cpu ? (cpu.tdp || 105) : 0) + (gpu ? gpuWatts(gpu.score) : 0);
+    allowed = rows.filter(r => (r.wattage || 0) >= load);
+  }
+  if (!allowed.length) allowed = rows;
+  const current = rows.find(r => r.name === sel.value);
+  const metric = cat === "cpu" ? "mark" : (cat === "gpu" ? "score" : "price");
+  const sorted = [...allowed].sort((a,b) => (a[metric] || 0) - (b[metric] || 0));
+  let candidate = null;
+  if (direction === "cheaper") {
+    const cheaper = sorted.filter(r => current && (r.price || 0) < (current.price || 0));
+    candidate = cheaper.length ? cheaper[cheaper.length - 1] : sorted[0];
+  } else {
+    const stronger = sorted.filter(r => current && (r[metric] || 0) > (current[metric] || 0));
+    candidate = stronger.length ? stronger[0] : sorted[sorted.length - 1];
+  }
+  if (!candidate) return;
+  for (let i=0;i<sel.options.length;i++) {
+    if (sel.options[i].value === candidate.name) { sel.selectedIndex = i; break; }
+  }
+  updateTotal();
+  showMsg((direction === "cheaper" ? "Cheaper" : "Stronger") + " option selected: " + candidate.name + ". Check compatibility below.");
 }
 function clearBuild(){
   for (const cat of CAT_ORDER){
@@ -299,6 +367,13 @@ function exportBuild(){
   }
   lines.push("");
   lines.push("Estimated total: " + CURRENCY + total.toFixed(2));
+  lines.push("", "PCPartPicker search links:");
+  for (const cat of CAT_ORDER){
+    const sel = document.getElementById("sel_"+cat);
+    if (sel && sel.value) {
+      lines.push(CATS[cat].title + ": https://pcpartpicker.com/search/?q=" + encodeURIComponent(sel.value));
+    }
+  }
   document.getElementById("exportText").value = lines.join("\n");
   document.getElementById("exportBox").classList.remove("d-none");
 }
@@ -310,6 +385,10 @@ function copyExport(){
 }
 document.getElementById("buildForm").addEventListener("change", (event) => {
   if (event.target.matches("select")) updateTotal();
+});
+document.getElementById("buildForm").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-swap]");
+  if (button) swapPart(button.dataset.cat, button.dataset.swap);
 });
 const bindBuild = (id, fn) => {
   const el = document.getElementById(id);
