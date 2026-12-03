@@ -741,6 +741,7 @@ def test_client_ip_validation_and_fallback():
 def test_alerts_are_disabled_and_cron_is_protected(monkeypatch):
     monkeypatch.delenv("ALERTS_ENABLED", raising=False)
     monkeypatch.delenv("ALERT_CRON_TOKEN", raising=False)
+    monkeypatch.setattr(app_module.alert_store.upstash, "configured", lambda: False)
     c = app.test_client()
     response = c.post("/api/alerts", json={"email": "a@example.com", "cat": "gpu",
                                            "name": "Intel Arc B580", "target": 200,
@@ -754,8 +755,7 @@ def test_alerts_are_disabled_and_cron_is_protected(monkeypatch):
 def test_alert_store_double_opt_in(monkeypatch, tmp_path):
     import alerts
     monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
-    monkeypatch.setattr(alerts, "UPSTASH_URL", "")
-    monkeypatch.setattr(alerts, "UPSTASH_TOKEN", None)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
     monkeypatch.setattr(alerts, "_send_confirmation", lambda record, base_url: (True, ""))
     ok, message = alerts.subscribe("user@example.com", "gpu", "Intel Arc B580", 200, "us",
                                    "intel-arc-b580", "https://example.test")

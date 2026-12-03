@@ -5,8 +5,7 @@ import alerts
 
 def _configure(tmp_path, monkeypatch):
     monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
-    monkeypatch.setattr(alerts, "UPSTASH_URL", "")
-    monkeypatch.setattr(alerts, "UPSTASH_TOKEN", None)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
     monkeypatch.setattr(alerts, "RESEND_KEY", "test-key")
     monkeypatch.setattr(alerts, "FROM_EMAIL", "alerts@example.com")
     monkeypatch.setattr(alerts, "BASE_URL", "https://example.com")
@@ -102,14 +101,10 @@ def test_run_sends_once_per_day_and_skips_above_target(tmp_path, monkeypatch):
 def test_upstash_storage_roundtrip(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     store = {}
-    def fake_upstash(method, path, body=None):
-        if path.startswith("set/"):
-            store[path[4:]] = body
-            return {"result": "OK"}
-        return {"result": store.get(path[4:])}
-    monkeypatch.setattr(alerts, "UPSTASH_URL", "https://upstash.example")
-    monkeypatch.setattr(alerts, "UPSTASH_TOKEN", "token")
-    monkeypatch.setattr(alerts, "_upstash", fake_upstash)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: True)
+    monkeypatch.setattr(alerts.upstash, "set",
+                        lambda key, value: store.__setitem__(key, value) or "OK")
+    monkeypatch.setattr(alerts.upstash, "get", lambda key: store.get(key))
     records = [{"token": "t", "email": "a@example.com"}]
     alerts._save_all(records)
     assert alerts._load_all() == records

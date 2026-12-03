@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 import csv, gzip, io, json, os, logging, threading as _threading, time as _time, re as _re
 logger = logging.getLogger("pcparts.app")
 import hashlib

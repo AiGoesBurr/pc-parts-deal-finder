@@ -36,6 +36,11 @@ python app.py
 client pins an old, vulnerable `aiohttp`; the app uses the current `aiohttp`
 from `requirements.txt` instead.
 
+Create a local `.env` from `.env.example`. `python-dotenv` loads it at startup;
+the file is gitignored. Upstash Redis REST credentials (`UPSTASH_REDIS_REST_URL`
+and `UPSTASH_REDIS_REST_TOKEN`) are used through `lib/redis.py` for persistent
+email-alert storage.
+
 Then open http://127.0.0.1:5000.
 
 On first run the app scrapes all sources (may take a few minutes) and caches the

@@ -15,10 +15,10 @@ from datetime import date
 
 import requests
 
+from lib import redis as upstash
+
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "alerts.json")
-UPSTASH_URL = (os.environ.get("UPSTASH_REDIS_REST_URL") or "").rstrip("/")
-UPSTASH_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
 RESEND_KEY = os.environ.get("RESEND_API_KEY")
 FROM_EMAIL = os.environ.get("ALERT_FROM_EMAIL")
 BASE_URL = (os.environ.get("ALERT_BASE_URL") or "").rstrip("/")
@@ -31,29 +31,19 @@ def enabled():
         return False
     if not (RESEND_KEY and FROM_EMAIL):
         return False
-    if os.environ.get("RENDER") and not (UPSTASH_URL and UPSTASH_TOKEN):
+    if os.environ.get("RENDER") and not upstash.configured():
         return False
     return True
 
 
 def storage_label():
-    return "upstash" if (UPSTASH_URL and UPSTASH_TOKEN) else "file"
-
-
-def _upstash(method, path, body=None):
-    headers = {"Authorization": f"Bearer {UPSTASH_TOKEN}"}
-    response = requests.request(
-        method, f"{UPSTASH_URL}/{path}", headers=headers, data=body, timeout=8
-    )
-    response.raise_for_status()
-    return response.json()
+    return "upstash" if upstash.configured() else "file"
 
 
 def _load_all():
-    if UPSTASH_URL and UPSTASH_TOKEN:
+    if upstash.configured():
         try:
-            payload = _upstash("GET", f"get/{STORE_KEY}")
-            raw = payload.get("result")
+            raw = upstash.get(STORE_KEY)
             if raw:
                 data = json.loads(raw)
                 return data if isinstance(data, list) else []
@@ -70,8 +60,8 @@ def _load_all():
 
 def _save_all(records):
     raw = json.dumps(records, ensure_ascii=False)
-    if UPSTASH_URL and UPSTASH_TOKEN:
-        _upstash("POST", f"set/{STORE_KEY}", raw)
+    if upstash.configured():
+        upstash.set(STORE_KEY, raw)
         return
     os.makedirs(os.path.dirname(STORE_FILE), exist_ok=True)
     tmp = STORE_FILE + ".tmp"
