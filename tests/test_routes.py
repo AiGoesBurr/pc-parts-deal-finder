@@ -729,6 +729,19 @@ def test_deal_accessories_are_not_pc_parts():
     assert app_module._deal_category("Monitor Stand for 27 inch Display") == "other"
 
 
+def test_funko_and_vinyl_figures_are_filtered_from_deals():
+    titles = [
+        "Funko Pop! Moments Mandalorian & Grogu w/ Polar Mouse Droid Vinyl Figure $10.50",
+        "Funko Pop! Movies: Dune - Paul Atreides",
+        "POP! Vinyl figure Marvel Spider-Man",
+        "Collectible Figure DC Batman",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+
+
 def test_deal_part_matching_respects_the_deal_category():
     index = app_module._deal_part_index("us")
     cooler = app_module._match_deal_part(
