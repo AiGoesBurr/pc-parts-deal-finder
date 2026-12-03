@@ -37,22 +37,24 @@ async function render(){
     const alert = (w.threshold && price !== null && price !== undefined && price <= w.threshold) ? "watch-hit" : "";
     const changeStr = change===null||change===undefined ? "-" : (change>0?"+":"")+Number(change).toLocaleString(undefined,{maximumFractionDigits:2})+"%";
     return `<tr class="${alert}">
-      <td class="small"><a href="${regionPath("/part/" + w.cat + "/" + ((item && item.slug) || slugify(w.name)))}" class="text-decoration-none">${esc(w.name)}</a></td>
+      <td class="small"><a href="${regionPath("/part/" + encodeURIComponent(w.cat) + "/" + ((item && item.slug) || slugify(w.name)))}" class="text-decoration-none">${esc(w.name)}</a></td>
       <td>${esc((cats[w.cat]||{}).title||w.cat)}</td>
       <td>${money(price)}</td>
-      <td><input type="number" step="0.01" class="form-control form-control-sm w-100px" value="${esc(w.threshold||"")}" aria-label="Target price for ${esc(w.name)}" data-threshold="${esc(w.cat)}" data-name="${encodeURIComponent(w.name)}"></td>
+      <td><input type="number" step="0.01" class="form-control form-control-sm w-100px" value="${esc(w.threshold||"")}" aria-label="Target price for ${esc(w.name)}" data-threshold="${encodeURIComponent(w.cat)}" data-name="${encodeURIComponent(w.name)}"></td>
       <td>${changeStr}</td>
-      <td><button class="btn btn-sm btn-outline-danger" aria-label="Remove ${esc(w.name)} from watchlist" data-remove="${w.cat}" data-name="${encodeURIComponent(w.name)}">Remove</button></td>
+      <td><button class="btn btn-sm btn-outline-danger" aria-label="Remove ${esc(w.name)} from watchlist" data-remove="${encodeURIComponent(w.cat)}" data-name="${encodeURIComponent(w.name)}">Remove</button></td>
     </tr>`;
   }).join("");
 }
 function setThreshold(cat,name,val){
+  cat = decodeURIComponent(cat);
   const w = JSON.parse(localStorage.getItem("watchlist")||"[]");
   const it = w.find(x=>x.cat===cat && x.name===decodeURIComponent(name));
   if (it) it.threshold = val ? parseFloat(val) : null;
   localStorage.setItem("watchlist", JSON.stringify(w));
 }
 function removeWatch(cat,name){
+  cat = decodeURIComponent(cat);
   let w = JSON.parse(localStorage.getItem("watchlist")||"[]");
   w = w.filter(x=>!(x.cat===cat && x.name===decodeURIComponent(name)));
   localStorage.setItem("watchlist", JSON.stringify(w));

@@ -46,17 +46,17 @@ def test_fetch_resizes_and_caches(tmp_path, monkeypatch):
     monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
     calls = []
 
-    def fake_get(*args, **kwargs):
-        calls.append(args[0])
-        return FakeResponse(_png())
+    def fake_download(url):
+        calls.append(url)
+        return _png()
 
-    monkeypatch.setattr(deal_images.requests, "get", fake_get)
+    monkeypatch.setattr(deal_images, "_download", fake_download)
     url = "https://www.techbargains.com/imagery/deal.png"
     first = deal_images.fetch(url, 160)
     second = deal_images.fetch(url, 160)
     assert first and first[:4] == b"RIFF"
     assert second == first
-    assert len(calls) == 1
+    assert calls == [url]
 
 
 def test_fetch_rejects_oversize_and_non_image(tmp_path, monkeypatch):

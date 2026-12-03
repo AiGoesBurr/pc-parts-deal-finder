@@ -1092,6 +1092,9 @@ def api_data(cat):
 
 @app.route("/api/meta/<cat>")
 def api_meta(cat):
+    retry = _rate_limited("api_meta", 120)
+    if retry:
+        return _rate_response(retry)
     if cat not in CATS:
         return jsonify({"error": "unknown"}), 404
     rows = _rows(cat)
@@ -3632,6 +3635,9 @@ def api_status():
 
 @app.route("/api/history")
 def api_history():
+    retry = _rate_limited("api_history", 120)
+    if retry:
+        return _rate_response(retry)
     cat = request.args.get("cat", "")
     name = request.args.get("name", "")
     if not cat or not name:

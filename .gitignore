@@ -15,6 +15,8 @@ run.err
 
 # Secrets and API keys
 .env
+.env*
+!.env.example
 *.env
 
 # Temp

@@ -20,6 +20,9 @@ MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 MAX_REDIRECTS = 4
 TIMEOUT = (3.05, 8)
+# Make Pillow reject oversized images before decoding instead of relying only
+# on the explicit size check below.
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 _CACHE_LOCK = threading.Lock()
 _CACHE_WRITES = 0
 HEADERS = {
@@ -185,7 +188,8 @@ def fetch(url, width=160):
             out = io.BytesIO()
             image.save(out, "WEBP", quality=82, method=6)
             payload = out.getvalue()
-    except (OSError, ValueError, requests.RequestException):
+    except (OSError, ValueError, requests.RequestException,
+            Image.DecompressionBombError):
         return None
     try:
         _save_cached(path, payload)
