@@ -18,6 +18,7 @@ PAGES = [
     "/", "/deals", "/category/cpu", "/category/prebuilt",
     "/part/cpu/amd-ryzen-7-9800x3d", "/build", "/compat",
     "/leaderboard", "/sources", "/version",
+    "/uk", "/uk/category/cpu", "/de/category/cpu",
 ]
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 

@@ -7,11 +7,14 @@
 <meta property="og:title" content="{{ og_title|default('PC Parts Deal Finder') }}">
 <meta property="og:description" content="{{ og_description|default('Compare PC parts by value and find the best deals, with honest price estimates and region-aware retailer links.') }}">
 <meta property="og:type" content="website">
-<meta property="og:url" content="{{ canonical_url|default(request.base_url) }}">
+<meta property="og:url" content="{{ canonical_url|default(region_canonical) }}">
 <meta property="og:image" content="{% if og_image %}{{ og_image }}{% else %}{{ request.url_root.rstrip('/') }}/static/icons/icon-512.png{% endif %}">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="{% if og_image %}{{ og_image }}{% else %}{{ request.url_root.rstrip('/') }}/static/icons/icon-512.png{% endif %}">
-<link rel="canonical" href="{{ canonical_url|default(request.base_url) }}">
+<link rel="canonical" href="{{ canonical_url|default(region_canonical) }}">
+{% if region_noindex %}<meta name="robots" content="noindex, follow">{% endif %}
+{% for alt in hreflang_links %}<link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.url }}">
+{% endfor %}
 <link rel="icon" type="image/png" href="/static/icons/icon-192.png">
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#1c1c1e">
@@ -198,10 +201,17 @@ const CURRENCY = "{{ currency_symbol }}";
 const ADSENSE_CLIENT = "{{ adsense_client }}";
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(()=>{})); }
 
+const REGION_CODES = {{ region_codes|tojson }};
 function setRegion(value){
   document.cookie = "region=" + encodeURIComponent(value) + ";path=/;max-age=31536000;samesite=Lax";
-  const url = new URL(window.location.href);
-  url.searchParams.set("region", value);
+  const prefix = new RegExp("^/(" + REGION_CODES.filter((code) => code !== "us").join("|") + ")(?=/|$)");
+  const path = window.location.pathname.replace(prefix, "") || "/";
+  const params = new URLSearchParams(window.location.search);
+  params.delete("region");
+  const base = value === "us" ? "" : "/" + value;
+  const url = new URL(base + path, window.location.origin);
+  url.search = params.toString();
+  url.hash = window.location.hash;
   window.location.href = url.toString();
 }
 function applyTheme(t){

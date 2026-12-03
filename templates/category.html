@@ -283,6 +283,8 @@ function fmt(v, decimals){
 
 let loadSeq = 0;
 async function loadData(){
+  // An immediate sort/page action supersedes a debounced filter reload.
+  clearTimeout(window._loadTimer);
   const seq = ++loadSeq;
   const requestedPage = page;
   const params = new URLSearchParams();

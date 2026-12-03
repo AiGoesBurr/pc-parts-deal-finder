@@ -456,6 +456,26 @@ def _persist_region(response):
 def _new_csp_nonce():
     g.csp_nonce = secrets.token_urlsafe(16)
     g.request_started = _time.perf_counter()
+    g.region_prefix = request.environ.get("app.region_prefix", "")
+    if g.region_prefix == "/us" and request.method in ("GET", "HEAD"):
+        target = request.path
+        if request.query_string:
+            target += "?" + request.query_string.decode("latin-1")
+        return redirect(target, code=301)
+    # Old ?region= links should land on the path-based regional URL once.
+    if (not g.region_prefix and request.method in ("GET", "HEAD")
+            and not request.path.startswith(
+                ("/api/", "/static/", "/sitemap", "/export/", "/sw.js")
+            )):
+        wanted = request.args.get("region")
+        if wanted in REGION_CURRENCY and wanted != "us":
+            args = request.args.to_dict(flat=False)
+            args.pop("region", None)
+            target = "/" + wanted + request.path
+            if args:
+                target += "?" + urlencode(args, doseq=True)
+            return redirect(target, code=301)
+    return None
 
 
 @app.after_request
@@ -508,6 +528,46 @@ def _security_headers(response):
     return response
 
 
+@app.after_request
+def _prefix_region_links(response):
+    """Keep internal links inside the active regional URL space."""
+    prefix = getattr(g, "region_prefix", "")
+    if not prefix or response.mimetype != "text/html" or response.direct_passthrough:
+        return response
+    html = response.get_data(as_text=True)
+    if not html:
+        return response
+
+    def repl(match):
+        attr, path = match.group(1), match.group(2)
+        if path.startswith(("//", prefix + "/", prefix + "?")):
+            return match.group(0)
+        if path == prefix:
+            return match.group(0)
+        if path.startswith(("/static/", "/api/", "/sitemap", "/robots.txt",
+                            "/sw.js", "/manifest", "/favicon")):
+            return match.group(0)
+        return f'{attr}="{prefix}{path}"'
+
+    html = _re.sub(r'\b(href|action)="(/[^"]*)"', repl, html)
+    html = html.replace(
+        'window.location.href = "/compare',
+        f'window.location.href = "{prefix}/compare',
+    )
+    response.set_data(html)
+    return response
+
+
+def _available_regions():
+    data_dir = os.path.join(os.path.dirname(__file__), "data")
+    regions = []
+    for region in REGION_CURRENCY:
+        if (os.path.exists(os.path.join(data_dir, f"cache_{region}.json"))
+                or os.path.exists(os.path.join(data_dir, f"cache_{region}.json.gz"))):
+            regions.append(region)
+    return regions
+
+
 @app.context_processor
 def inject_region():
     if has_request_context():
@@ -522,21 +582,27 @@ def inject_region():
         saved_ts = cache.get("_saved_at")
     is_local = has_request_context() and request.remote_addr in ("127.0.0.1", "::1", "localhost")
     g.currency_symbol = sym
-    data_dir = os.path.join(os.path.dirname(__file__), "data")
-    available_regions = []
-    for r in REGION_CURRENCY:
-        if (os.path.exists(os.path.join(data_dir, f"cache_{r}.json"))
-                or os.path.exists(os.path.join(data_dir, f"cache_{r}.json.gz"))):
-            available_regions.append(r)
+    available_regions = _available_regions()
     age_days = None
     if saved_ts:
         age_days = max(0.0, (_time.time() - float(saved_ts)) / 86400)
+    region_available = reg in available_regions
+    noindex = (
+        not region_available
+        or request.endpoint is None
+        or request.endpoint in ("search", "watchlist", "savedbuilds")
+    )
     return {"region": reg, "currency_symbol": sym,
             "is_local": is_local,
             "show_refresh": os.environ.get("ENABLE_REFRESH") == "1",
             "retailers": RETAILERS.get(reg, RETAILERS["us"]),
             "available_regions": available_regions,
-            "region_has_data": reg in available_regions,
+            "region_codes": list(REGION_CURRENCY),
+            "region_has_data": region_available,
+            "region_prefix": getattr(g, "region_prefix", ""),
+            "region_canonical": _region_url(),
+            "hreflang_links": _hreflang_links(available_regions) if not noindex else [],
+            "region_noindex": noindex,
             "data_saved_ts": saved_ts,
             "data_age_days": age_days,
             "prices_are_recent": age_days is not None and age_days <= 14,
@@ -568,6 +634,43 @@ CATS = {
     "thermal_paste": {"key": "thermal_paste", "title": "Thermal Paste", "value_col": "value", "value_label": "Value (1/$)"},
     "surge_protector": {"key": "surge_protector", "title": "Surge Protectors", "value_col": "value", "value_label": "Value (1/$)"},
 }
+
+_PART_SLUG_CACHE = {}
+
+
+def _part_slug_sets(region):
+    cache = get_data(region=region) or {}
+    key = (region, cache.get("_saved_at") or id(cache))
+    cached = _PART_SLUG_CACHE.get(key)
+    if cached is not None:
+        return cached
+    sets = {}
+    for cat, meta in CATS.items():
+        slugs = set()
+        for row in cache.get(meta["key"], []) or []:
+            if isinstance(row, dict) and row.get("name"):
+                slugs.add(part_slug(row["name"]))
+        sets[cat] = slugs
+    if len(_PART_SLUG_CACHE) > 10:
+        _PART_SLUG_CACHE.clear()
+    _PART_SLUG_CACHE[key] = sets
+    return sets
+
+
+def _part_hreflang(cat, slug):
+    """Only advertise regional variants that actually have this part."""
+    links = []
+    regions = _available_regions()
+    for region in regions:
+        if slug in _part_slug_sets(region).get(cat, set()):
+            links.append({
+                "lang": REGION_HREFLANG[region],
+                "url": _region_url(region=region),
+            })
+    if "us" in regions and slug in _part_slug_sets("us").get(cat, set()):
+        links.append({"lang": "x-default", "url": _region_url(region="us")})
+    return links
+
 
 # Leaderboards are recommendations, so they use the same current-part floors as
 # the front page. Category tables still show the complete dataset.
@@ -604,11 +707,73 @@ def _dedupe_models(cat, rows):
             best[key] = row
     return list(best.values())
 
+REGION_HREFLANG = {
+    "us": "en-US", "uk": "en-GB", "ca": "en-CA", "au": "en-AU",
+    "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "it": "it-IT",
+    "in": "en-IN", "nz": "en-NZ", "ie": "en-IE", "be": "nl-BE",
+    "se": "sv-SE",
+}
+
+
+class _RegionPrefixMiddleware:
+    """Serve every page under /uk, /ca, /au, /de, ... without duplicating routes."""
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO") or "/"
+        first, _, rest = path.lstrip("/").partition("/")
+        prefix = ""
+        if first in REGION_CURRENCY:
+            prefix = "/" + first
+            environ["app.region"] = first
+            environ["PATH_INFO"] = "/" + rest if rest else "/"
+        environ["app.region_prefix"] = prefix
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = _RegionPrefixMiddleware(app.wsgi_app)
+
+
 def _region():
-    region = (request.args.get("region")
-              or request.cookies.get("region")
-              or "us") if has_request_context() else "us"
+    if not has_request_context():
+        return "us"
+    forced = request.environ.get("app.region")
+    if forced in REGION_CURRENCY:
+        return forced
+    region = request.args.get("region") or "us"
     return region if region in REGION_CURRENCY else "us"
+
+
+def _region_path(region):
+    return "" if region == "us" else "/" + region
+
+
+def _region_url(path=None, region=None, external=True):
+    """Absolute URL for the current page in a given region."""
+    path = request.path if path is None else path
+    region = _region() if region is None else region
+    base = request.host_url.rstrip("/") if external else ""
+    return f"{base}{_region_path(region)}{path}"
+
+
+def _hreflang_links(available_regions=None):
+    if not has_request_context():
+        return []
+    if request.path.startswith(("/api/", "/static/", "/sitemap", "/export/", "/alerts/")):
+        return []
+    regions = available_regions or ["us"]
+    links = []
+    for region in ["us", "uk", "ca", "au", "de", "fr", "es", "it", "in", "nz", "ie", "be", "se"]:
+        if region not in regions:
+            continue
+        links.append({
+            "lang": REGION_HREFLANG[region],
+            "url": _region_url(region=region),
+        })
+    links.append({"lang": "x-default", "url": _region_url(region="us")})
+    return links
 
 def _safe_http_url(value):
     value = str(value or "").strip()
@@ -3049,7 +3214,7 @@ def part_page(cat, slug):
     build_url = None
     if cat in PART_BUILD_CATS:
         build_url = "/build?" + urlencode({cat: name})
-    url = request.url_root.rstrip("/") + url_for("part_page", cat=cat, slug=slug)
+    url = _region_url(url_for("part_page", cat=cat, slug=slug))
     meta_description = (
         f"{name} specs, benchmark score, estimated price and value ranking. "
         f"Compare alternatives and retailer links."
@@ -3081,6 +3246,7 @@ def part_page(cat, slug):
         og_title=f"{name} - Price, Specs & Value",
         og_description=meta_description,
         canonical_url=url,
+        hreflang_links=_part_hreflang(cat, slug),
         json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url, og_image_url),
         currency_code=REGION_CURRENCY.get(region, "USD"),
         symbol=symbol,
@@ -3315,25 +3481,41 @@ def _sitemap_xml(urls):
 
 
 def _core_sitemap_urls():
-    urls = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard",
-            "/guide/best-budget-gaming-pc", "/install", "/methodology", "/sources", "/about", "/contact"]
+    paths = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard",
+             "/guide/best-budget-gaming-pc", "/install", "/methodology",
+             "/sources", "/about", "/contact"]
     for cat in CATS:
-        urls.append("/category/" + cat)
+        paths.append("/category/" + cat)
+    urls = []
+    for region in _available_regions():
+        prefix = _region_path(region)
+        for path in paths:
+            urls.append(prefix + path if path != "/" else prefix + "/")
     return urls
 
 
+_PART_SITEMAP_CACHE = {}
+
+
 def _part_sitemap_urls():
-    cache = get_data(region="us") or {}
+    regions = _available_regions()
+    key = tuple(
+        (region, (get_data(region=region) or {}).get("_saved_at"))
+        for region in regions
+    )
+    cached = _PART_SITEMAP_CACHE.get(key)
+    if cached is not None:
+        return cached
     urls = []
-    for cat, meta in CATS.items():
-        seen = set()
-        for row in cache.get(meta["key"], []) or []:
-            if not isinstance(row, dict) or not is_eligible(cat, row):
-                continue
-            slug = part_slug(row.get("name") or "")
-            if slug and slug not in seen:
-                seen.add(slug)
-                urls.append(f"/part/{cat}/{slug}")
+    for region in regions:
+        prefix = _region_path(region)
+        sets = _part_slug_sets(region)
+        for cat in CATS:
+            for slug in sorted(sets.get(cat, ())):
+                urls.append(f"{prefix}/part/{cat}/{slug}")
+    if len(_PART_SITEMAP_CACHE) > 4:
+        _PART_SITEMAP_CACHE.clear()
+    _PART_SITEMAP_CACHE[key] = urls
     return urls
 
 

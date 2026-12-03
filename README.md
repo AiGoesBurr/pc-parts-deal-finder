@@ -50,6 +50,13 @@ The price history file keeps 30 daily snapshots and is loaded from either
 `price_history_{region}.json` or the committed `.json.gz` snapshot, whichever is
 newer.
 
+Regional pages use path prefixes rather than query strings: `/uk/...`,
+`/ca/...`, `/au/...`, `/de/...`, etc. Every page has a self-canonical URL plus
+`hreflang` alternates for the regions that have a committed snapshot, with
+`x-default` pointing at the US page. Old `?region=uk` links redirect to the
+path URL, and region pages that have no local data are marked `noindex` rather
+than being indexed as empty duplicates.
+
 The manual refresh button is disabled by default. To show it on a private
 instance, set `ENABLE_REFRESH=1`. `/refresh` and `/api/scrape` also require
 `SCRAPE_TOKEN` in production.
@@ -454,6 +461,9 @@ Front-page picks use quality floors:
   placeholder fallback, one-click browser collection, a batch review
   gallery/contact sheets, locally promoted images, and guaranteed 1200x630 PNG
   Open Graph/Twitter previews.
+- Region-path SEO (`/uk`, `/ca`, `/au`, `/de`, etc.) with self-canonicals,
+  reciprocal hreflang alternates, `x-default`, and region-aware sitemap URLs.
+  Regions without local data are `noindex`.
 - Sitemap index with a core sitemap and chunked part sitemaps (40k URLs per file).
 - Deals link to matching CPU/GPU/storage/memory/PSU/case part pages only when
   the brand, model and capacity/wattage/generation agree; uncertain matches are

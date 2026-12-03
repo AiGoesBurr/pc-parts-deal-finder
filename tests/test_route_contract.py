@@ -38,6 +38,39 @@ def test_public_routes_contract():
         assert response.status_code == status, (path, response.status_code)
 
 
+def test_regional_paths_are_self_canonical_with_hreflang():
+    client = app.test_client()
+    home = client.get("/uk")
+    assert home.status_code == 200
+    html = home.get_data(as_text=True)
+    assert 'href="http://localhost/uk/"' in html
+    assert 'hreflang="en-GB"' in html
+    assert 'hreflang="x-default"' in html
+    assert 'href="/uk/deals"' in html
+
+    category = client.get("/uk/category/cpu").get_data(as_text=True)
+    assert 'href="http://localhost/uk/category/cpu"' in category
+    assert 'href="/uk/deals"' in category
+    assert 'hreflang="en-US"' in category
+    assert 'hreflang="de-DE"' in category
+
+    core = client.get("/sitemap-core.xml").get_data(as_text=True)
+    assert "http://localhost/uk/category/cpu" in core
+    parts = client.get("/sitemap-parts-1.xml").get_data(as_text=True)
+    assert "http://localhost/uk/part/cpu/" in parts
+
+
+def test_query_region_redirects_to_path():
+    client = app.test_client()
+    response = client.get("/deals?region=uk&q=ssd")
+    assert response.status_code == 301
+    assert response.headers["Location"].endswith("/uk/deals?q=ssd")
+
+    us = client.get("/us/category/cpu")
+    assert us.status_code == 301
+    assert us.headers["Location"].endswith("/category/cpu")
+
+
 def test_404_json_for_api_and_html_for_pages():
     client = app.test_client()
     api = client.get("/api/not-a-route")

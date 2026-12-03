@@ -9,7 +9,11 @@ test("region switcher preserves the selected market", async ({ page }) => {
     await page.locator(".navbar-toggler").click();
   }
   await region.selectOption("uk");
-  await page.waitForURL(/region=uk/, { timeout: 20_000 });
+  await page.waitForURL(/\/uk\/?$/, { timeout: 20_000 });
   await expect(region).toHaveValue("uk");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/uk\/?$/
+  );
   await expectNoCspViolations(page);
 });
