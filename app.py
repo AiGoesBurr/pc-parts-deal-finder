@@ -1311,6 +1311,7 @@ def _is_power_tool_router(title):
 
 COMPLETE_SYSTEM_RE = _re.compile(
     r"\b(?:gaming\s+desktop|gaming\s+pc|pre-?built|desktop\s+pc|desktop\s+computer|"
+    r"cyberpower\s*pc|ideacentre|msi\s+crosshair|omnibook|vivobook|"
     r"all-in-one|lg\s+gram|geekbook|thinkpad|ideapad|macbook|chromebook|"
     r"galaxy\s+book|msi\s+(?:titan|raider|stealth)|"
     r"asus\s+(?:zephyrus|flow|rog\s+strix\s+scar|tuf\s+gaming\s+[af]\d))\b",
@@ -1406,6 +1407,29 @@ APPLE_PRODUCT_RE = _re.compile(
     r"ipad|iphone|airpods?|homepod|apple\s+watch)\b",
     _re.I,
 )
+DEAL_JUNK_RE = _re.compile(
+    r"\b(?:luggage|suitcase|carry[- ]?on|tote\s+bag|"
+    r"gas\s+range|electric\s+range|freestanding\s+range|"
+    r"steam\s*&?\s*scrub\s+mop|steam\s+mop|\bmop\b|"
+    r"memory\s+foam|pillows?|mattress|bedding|"
+    r"drum\s+kit|musical\s+instrument|audition\s+speakers?|"
+    r"car\s+speakers?|component\s+car\s+speakers?|"
+    r"cd\s+player|"
+    r"kids?\s+digital\s+camera|digital\s+camera|"
+    r"energy\s+monitor|circuit\s+sensors?|"
+    r"printer|milwaukee|dewalt|de\s*walt|makita|ryobi|"
+    r"bosch|ridgid|porter[- ]?cable|metabo|hilti|festool|kobalt|"
+    r"craftsman|skil|worx)\b",
+    _re.I,
+)
+CONSOLE_ITEM_RE = _re.compile(
+    r"\b(?:playstation|ps[345]|xbox|nintendo\s+switch|joy[- ]?con)\b",
+    _re.I,
+)
+PC_CONTEXT_RE = _re.compile(
+    r"\b(?:pc|computer|desktop|laptop|windows|mac)\b",
+    _re.I,
+)
 MONITOR_DEAL_RE = _re.compile(r"\b(?:monitor|display)\b", _re.I)
 MONITOR_SPEC_RE = _re.compile(
     r"\b(?:4k|5k|1440p|1080p|qhd|uhd|oled|ips|\d{2,3}\s*hz|"
@@ -1415,14 +1439,18 @@ MONITOR_SPEC_RE = _re.compile(
 
 
 def _is_known_non_pc_deal(title):
-    """Obvious grocery/baby/power-tool/home-audio items."""
+    """Obvious grocery/baby/power-tool/home-audio/console items."""
+    text = title or ""
+    if CONSOLE_ITEM_RE.search(text) and not PC_CONTEXT_RE.search(text):
+        return True
     return bool(
-        _is_power_tool_router(title)
-        or _is_home_audio(title)
-        or KNOWN_NON_PC_DEAL_RE.search(title or "")
-        or DEAL_ACCESSORY_RE.search(title or "")
-        or FUNKO_RE.search(title or "")
-        or APPLE_PRODUCT_RE.search(title or "")
+        _is_power_tool_router(text)
+        or _is_home_audio(text)
+        or KNOWN_NON_PC_DEAL_RE.search(text)
+        or DEAL_ACCESSORY_RE.search(text)
+        or FUNKO_RE.search(text)
+        or APPLE_PRODUCT_RE.search(text)
+        or DEAL_JUNK_RE.search(text)
     )
 
 

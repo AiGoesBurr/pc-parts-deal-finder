@@ -761,6 +761,48 @@ def test_apple_products_are_filtered_from_deals():
         assert app_module._deal_category(title) == "other", title
 
 
+def test_household_and_console_items_are_filtered_from_deals():
+    titles = [
+        'Bonroam 20" Hardside Carry On Luggage Suitcase Set with Laptop Tote Bag $59.99',
+        "Samsung 30 in. 5 Burner Freestanding Gas Range with WiFi $659.99",
+        "Milwaukee M18 TOP-OFF 175W Power Supply Starter Kit $209",
+        "Wegrower Portable Electronic Roll-Up Drum Kit with Built-In Speakers $28.48",
+        "JBL 6.5-inch 2-Way Component Car Speakers (Pair) $124.99",
+        "Fosi Audio Headphones or Desktop CD Player",
+        "Hyperkin Joy-Track Duo Mouse Grips for Nintendo Switch 2 Joy-Con $2.39",
+        "Mouse: P.I. For Hire (PS5) $19.99",
+        "Baskbed Memory Foam Cooling Pillows (2-Pack) $32.49",
+        "AI Kids Digital Camera w/ WiFi and 32GB Card $29.99",
+        "Shark All-in-One Steam & Scrub Mop $119.99",
+        "Canon MegaTank G3270 All-in-One Inkjet Printer $144",
+        "Refoss EM16P Smart Home Energy Monitor with Circuit Sensors $151.98",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+
+    # PC accessories that mention console compatibility must stay.
+    assert not app_module._is_known_non_pc_deal(
+        "ReliGow Wireless Gaming Headset with Charging Station for PC, PS4, PS5, Xbox"
+    )
+    assert not app_module._is_known_non_pc_deal(
+        "WD_Black 6TB P10 Game Drive, Works with PlayStation, Xbox, & PC"
+    )
+
+
+def test_complete_systems_are_categorized_as_prebuilts():
+    titles = [
+        "CyberPower PC, Intel Core Ultra 9 285, RTX 5070 Ti 16GB, 32GB DDR5, 2TB SSD",
+        "IdeaCentre Tower 8L: i5-14400, 16GB DDR5, 512GB SSD $535.88",
+        'HP OmniBook 3 14 inch Next Gen AI PC, 2K OLED Display, Snapdragon X',
+        'ASUS VivoBook S16: 16" FHD+ OLED 120Hz Touch, Ryzen AI 9 465',
+        'MSI Crosshair 16: 16" QHD+ IPS 240Hz, i9-14900HX, RTX 5070',
+    ]
+    for title in titles:
+        assert app_module._deal_category(title) == "prebuilt", title
+
+
 def test_deal_part_matching_respects_the_deal_category():
     index = app_module._deal_part_index("us")
     cooler = app_module._match_deal_part(
