@@ -3914,39 +3914,64 @@ def api_alerts():
     return jsonify({"ok": True, "message": "Check your inbox to confirm the alert."})
 
 
-@app.route("/alerts/confirm")
+_ALERT_HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+
+
+@app.route("/alerts/confirm", methods=["GET", "POST"])
 def alerts_confirm():
     retry = _rate_limited("alerts_confirm", 60)
     if retry:
         return ("Too many requests. Try again shortly.", 429,
-                {"Retry-After": str(retry), "Cache-Control": "no-store",
-                 "X-Robots-Tag": "noindex"})
-    token = request.args.get("token", "")
+                {**_ALERT_HEADERS, "Retry-After": str(retry)})
+    token = (request.values.get("token") or "").strip()
+    if request.method == "GET":
+        record = alert_store.lookup(token) if token else None
+        if record is alert_store.STORAGE_ERROR:
+            return render_template("alert_result.html", cats=CATS, ok=False,
+                                   action="error"), 503, _ALERT_HEADERS
+        if not record:
+            return render_template("alert_result.html", cats=CATS, ok=False,
+                                   action="confirm"), 404, _ALERT_HEADERS
+        return render_template(
+            "alert_result.html", cats=CATS, ok=False, action="confirm_pending",
+            token=token, part=record.get("name"),
+        ), 200, _ALERT_HEADERS
     record = alert_store.confirm(token) if token else None
     if record is alert_store.STORAGE_ERROR:
         return render_template("alert_result.html", cats=CATS, ok=False,
-                               action="error"), 503
+                               action="error"), 503, _ALERT_HEADERS
     return render_template("alert_result.html", cats=CATS, ok=bool(record), action="confirm",
                            part=record.get("name") if record else None), (
         200 if record else 404
-    ), {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+    ), _ALERT_HEADERS
 
 
-@app.route("/alerts/unsubscribe")
+@app.route("/alerts/unsubscribe", methods=["GET", "POST"])
 def alerts_unsubscribe():
     retry = _rate_limited("alerts_unsubscribe", 60)
     if retry:
         return ("Too many requests. Try again shortly.", 429,
-                {"Retry-After": str(retry), "Cache-Control": "no-store",
-                 "X-Robots-Tag": "noindex"})
-    token = request.args.get("token", "")
+                {**_ALERT_HEADERS, "Retry-After": str(retry)})
+    token = (request.values.get("token") or "").strip()
+    if request.method == "GET":
+        record = alert_store.lookup(token) if token else None
+        if record is alert_store.STORAGE_ERROR:
+            return render_template("alert_result.html", cats=CATS, ok=False,
+                                   action="error"), 503, _ALERT_HEADERS
+        if not record:
+            return render_template("alert_result.html", cats=CATS, ok=False,
+                                   action="unsubscribe"), 404, _ALERT_HEADERS
+        return render_template(
+            "alert_result.html", cats=CATS, ok=False, action="unsubscribe_pending",
+            token=token, part=record.get("name"),
+        ), 200, _ALERT_HEADERS
     result = alert_store.unsubscribe(token) if token else False
     if result is None:
         return render_template("alert_result.html", cats=CATS, ok=False,
-                               action="error"), 503
+                               action="error"), 503, _ALERT_HEADERS
     return render_template("alert_result.html", cats=CATS, ok=result, action="unsubscribe"), (
         200 if result else 404
-    ), {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+    ), _ALERT_HEADERS
 
 
 def _alert_price(cat, name, region):

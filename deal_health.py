@@ -11,11 +11,13 @@ import ipaddress
 import json
 import os
 import socket
+import ssl
 import tempfile
 import time
 from urllib.parse import urljoin, urlsplit
 
-import requests
+import certifi
+import urllib3
 
 import url_guard
 
@@ -27,6 +29,14 @@ USER_AGENT = (
 DEAD_STATUSES = {404, 410}
 BLOCKED_STATUSES = {401, 403, 405, 429}
 MAX_CONSECUTIVE_ERRORS = 3
+MAX_REDIRECTS = 5
+
+_TLS_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+_TLS_CONTEXT.minimum_version = ssl.TLSVersion.TLSv1_2
+
+
+class _UnsafeTarget(Exception):
+    """Raised when a hostname does not resolve exclusively to public IPs."""
 
 
 def link_key(link):
@@ -61,6 +71,32 @@ def save(path, entries):
             os.unlink(temp_path)
 
 
+def _resolve_public_ips(host, port=443):
+    """Resolve a hostname once and reject it unless every answer is public.
+
+    The returned address is the only address the caller may connect to. That
+    keeps a second DNS answer (rebinding) from redirecting the request to an
+    internal host after validation.
+    """
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise _UnsafeTarget() from exc
+    addresses = []
+    for info in infos:
+        address = str(info[4][0]).split("%", 1)[0]
+        try:
+            if not ipaddress.ip_address(address).is_global:
+                raise _UnsafeTarget()
+        except ValueError as exc:
+            raise _UnsafeTarget() from exc
+        if address not in addresses:
+            addresses.append(address)
+    if not addresses:
+        raise _UnsafeTarget()
+    return addresses
+
+
 def _public_url(url):
     """Reject localhost/private addresses before any outbound request.
 
@@ -78,50 +114,105 @@ def _public_url(url):
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return False
     try:
-        infos = socket.getaddrinfo(parts.hostname, None)
-    except OSError:
+        _resolve_public_ips(parts.hostname, parts.port or 443)
+    except _UnsafeTarget:
         return False
-    if not infos:
-        return False
-    for info in infos:
-        address = info[4][0].split("%", 1)[0]
-        try:
-            if not ipaddress.ip_address(address).is_global:
-                return False
-        except ValueError:
-            return False
     return True
 
 
+def _pinned_get(url, timeout):
+    """Fetch a URL by connecting to the already-validated IP, not a new DNS answer.
+
+    TLS verification and SNI still use the original hostname, and the Host
+    header is preserved, so this behaves like a normal request while removing
+    the DNS-rebinding window between validation and connection.
+    """
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    scheme = parts.scheme
+    port = parts.port or (443 if scheme == "https" else 80)
+    addresses = _resolve_public_ips(host, port)
+    target = parts.path or "/"
+    if parts.query:
+        target += "?" + parts.query
+    host_header = f"[{host}]" if ":" in host else host
+    if port not in (80, 443):
+        host_header += f":{port}"
+    headers = {
+        "Host": host_header,
+        "User-Agent": USER_AGENT,
+        "Accept": "text/html,*/*;q=0.8",
+    }
+    last_error = None
+    # Prefer IPv4 for the common case, then fall back to the other validated
+    # addresses if that connection fails.
+    for address in sorted(addresses, key=lambda value: ":" in value):
+        pool = None
+        try:
+            if scheme == "https":
+                pool = urllib3.HTTPSConnectionPool(
+                    address,
+                    port=port,
+                    timeout=timeout,
+                    maxsize=1,
+                    block=True,
+                    retries=False,
+                    ssl_context=_TLS_CONTEXT,
+                    assert_hostname=host,
+                    server_hostname=host,
+                )
+            else:
+                pool = urllib3.HTTPConnectionPool(
+                    address,
+                    port=port,
+                    timeout=timeout,
+                    maxsize=1,
+                    block=True,
+                    retries=False,
+                )
+            response = pool.urlopen(
+                "GET",
+                target,
+                headers=headers,
+                redirect=False,
+                retries=False,
+                preload_content=False,
+                timeout=urllib3.Timeout(connect=timeout, read=timeout),
+            )
+            try:
+                return response.status, response.headers.get("Location")
+            finally:
+                response.release_conn()
+                response.close()
+        except (urllib3.exceptions.HTTPError, ssl.SSLError, OSError) as exc:
+            last_error = exc
+        finally:
+            if pool is not None:
+                pool.close()
+    if last_error is not None:
+        raise last_error
+    raise _UnsafeTarget()
+
+
 def _check_one(url, timeout):
-    # requests.Session is not documented as thread-safe, so each worker uses
-    # its own short-lived session.
     status = None
     url = url_guard.normalize_http_url(url)
     if not url or not _public_url(url):
         return "blocked", None
     try:
-        with requests.Session() as session:
-            for _ in range(5):
-                response = session.get(
-                    url,
-                    timeout=timeout,
-                    allow_redirects=False,
-                    stream=True,
-                    headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8"},
-                )
-                status = response.status_code
-                location = response.headers.get("Location")
-                response.close()
-                if status in (301, 302, 303, 307, 308) and location:
-                    url = url_guard.normalize_http_url(urljoin(url, location))
-                    if not url or not _public_url(url):
-                        return "blocked", None
-                    continue
-                break
-            else:
-                return "blocked", None
-    except requests.RequestException:
+        for _ in range(MAX_REDIRECTS + 1):
+            status, location = _pinned_get(url, timeout)
+            if status in (301, 302, 303, 307, 308) and location:
+                url = url_guard.normalize_http_url(urljoin(url, location))
+                if not url or not _public_url(url):
+                    return "blocked", None
+                continue
+            break
+        else:
+            return "blocked", None
+    except _UnsafeTarget:
+        return "blocked", None
+    except (urllib3.exceptions.HTTPError, ssl.SSLError, OSError, ValueError):
         return "error", None
     if status in DEAD_STATUSES:
         return "dead", status

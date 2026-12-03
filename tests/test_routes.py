@@ -902,6 +902,45 @@ def test_alerts_are_disabled_and_cron_is_protected(monkeypatch):
     assert c.get("/alerts/unsubscribe?token=missing").status_code == 404
 
 
+def test_alert_links_do_not_change_state_on_get(monkeypatch, tmp_path):
+    import alerts
+    app_module._RATE_BUCKETS.clear()
+    monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
+    monkeypatch.setattr(
+        alerts, "_send_confirmation", lambda record, base_url: (True, "")
+    )
+    assert alerts.subscribe(
+        "user@example.com", "gpu", "Intel Arc B580", 200, "us",
+        "intel-arc-b580", "https://example.test",
+    )[0]
+    token = alerts._load_all()[0]["token"]
+    client = app.test_client()
+
+    pending = client.get("/alerts/confirm?token=" + token)
+    assert pending.status_code == 200
+    html = pending.get_data(as_text=True)
+    assert "Confirm alert" in html and token in html
+    assert alerts.lookup(token)["confirmed"] is False
+
+    done = client.post("/alerts/confirm", data={"token": token})
+    assert done.status_code == 200
+    assert alerts.lookup(token)["confirmed"] is True
+
+    pending = client.get("/alerts/unsubscribe?token=" + token)
+    assert pending.status_code == 200
+    html = pending.get_data(as_text=True)
+    assert "Unsubscribe" in html and token in html
+    assert alerts.lookup(token) is not None
+
+    done = client.post(
+        "/alerts/unsubscribe?token=" + token,
+        data={"List-Unsubscribe": "One-Click"},
+    )
+    assert done.status_code == 200
+    assert alerts.lookup(token) is None
+
+
 def test_alert_store_double_opt_in(monkeypatch, tmp_path):
     import alerts
     monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))

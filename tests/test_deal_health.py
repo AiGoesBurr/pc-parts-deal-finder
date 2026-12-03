@@ -147,43 +147,65 @@ def test_deal_link_status_requires_a_token(monkeypatch):
 def test_link_checker_blocks_private_addresses(monkeypatch):
     calls = []
     monkeypatch.setattr(deal_health, "_public_url", lambda url: url.startswith("https://public."))
-    monkeypatch.setattr(deal_health.requests, "Session", lambda: calls.append("session") or None)
+    monkeypatch.setattr(
+        deal_health, "_pinned_get",
+        lambda url, timeout: calls.append(url) or (200, None),
+    )
     assert deal_health._check_one("http://127.0.0.1/", 1) == ("blocked", None)
     assert deal_health._check_one(r"http://127.0.0.1:8080\@public.example/", 1) == ("blocked", None)
     assert calls == []
 
 
-class _Redirect:
-    status_code = 302
-    headers = {"Location": "http://127.0.0.1/private"}
-
-    def close(self):
-        pass
-
-
-class _RedirectSession:
-    def __init__(self):
-        self.urls = []
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-    def get(self, url, **kwargs):
-        self.urls.append(url)
-        return _Redirect()
-
-
 def test_link_checker_blocks_redirects_to_private_addresses(monkeypatch):
-    session = _RedirectSession()
+    urls = []
+
+    def fake_pinned(url, timeout):
+        urls.append(url)
+        return 302, "http://127.0.0.1/private"
+
     monkeypatch.setattr(
         deal_health, "_public_url", lambda url: url.startswith("https://public.")
     )
-    monkeypatch.setattr(deal_health.requests, "Session", lambda: session)
+    monkeypatch.setattr(deal_health, "_pinned_get", fake_pinned)
     assert deal_health._check_one("https://public.example/start", 1) == ("blocked", None)
-    assert session.urls == ["https://public.example/start"]
+    assert urls == ["https://public.example/start"]
+
+
+def test_pinned_get_connects_to_the_validated_ip_and_keeps_the_host(monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen["path"] = self.path
+            seen["host"] = self.headers.get("Host")
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        monkeypatch.setattr(
+            deal_health, "_resolve_public_ips", lambda host, value: ["127.0.0.1"]
+        )
+        status, location = deal_health._pinned_get(
+            f"http://pinned.invalid:{port}/deal?x=1", 2
+        )
+        assert (status, location) == (200, None)
+        assert seen["path"] == "/deal?x=1"
+        assert seen["host"] == f"pinned.invalid:{port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def test_link_errors_must_be_consecutive(monkeypatch):

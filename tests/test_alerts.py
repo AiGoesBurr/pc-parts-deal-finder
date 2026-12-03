@@ -97,6 +97,54 @@ def test_confirm_reports_storage_outage(tmp_path, monkeypatch):
     assert alerts.unsubscribe("token") is None
 
 
+def test_confirmation_emails_are_throttled_per_address(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    sent = []
+    monkeypatch.setattr(
+        alerts, "_send",
+        lambda *args, **kwargs: (sent.append(args), (True, ""))[1],
+    )
+
+    def subscribe(name):
+        return alerts.subscribe(
+            "a@example.com", "gpu", name, 500, "us", name.lower(),
+            "https://example.com",
+        )[0]
+
+    assert subscribe("RTX 5070")
+    assert subscribe("RTX 5080")
+    assert len(sent) == 1
+
+    records = alerts._load_all()
+    assert len(records) == 2
+    assert all(not record["confirmed"] for record in records)
+
+
+def test_confirmation_email_daily_cap_per_address(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts, "EMAIL_CONFIRMATION_COOLDOWN", 0)
+    monkeypatch.setattr(alerts, "EMAIL_CONFIRMATIONS_PER_DAY", 2)
+    sent = []
+    monkeypatch.setattr(
+        alerts, "_send",
+        lambda *args, **kwargs: (sent.append(args), (True, ""))[1],
+    )
+
+    assert alerts.subscribe(
+        "a@example.com", "gpu", "RTX 5070", 500, "us", "rtx-5070",
+        "https://example.com",
+    )[0]
+    assert alerts.subscribe(
+        "a@example.com", "gpu", "RTX 5080", 600, "us", "rtx-5080",
+        "https://example.com",
+    )[0]
+    assert alerts.subscribe(
+        "a@example.com", "gpu", "RTX 5090", 700, "us", "rtx-5090",
+        "https://example.com",
+    )[0]
+    assert len(sent) == 2
+
+
 def test_subscribe_caps_alerts_per_email(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     monkeypatch.setattr(alerts, "MAX_PER_EMAIL", 1)

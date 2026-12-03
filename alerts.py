@@ -31,6 +31,11 @@ MAX_RECORDS = 5000
 MAX_PER_EMAIL = 50
 UNCONFIRMED_TTL = 14 * 86400
 CONFIRMATION_COOLDOWN = 60
+# A single address may request many different parts at once. Limit how many
+# confirmation emails it can receive so the public form cannot be used to
+# flood an inbox or burn the email provider quota.
+EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
+EMAIL_CONFIRMATIONS_PER_DAY = 20
 _LOCK = threading.Lock()
 _RUN_LOCK = threading.Lock()
 
@@ -122,7 +127,10 @@ def _send(to_email, subject, html_body, text_body, token, base_url=None):
                 "subject": subject,
                 "html": html_body,
                 "text": text_body,
-                "headers": {"List-Unsubscribe": f"<{root}/alerts/unsubscribe?token={token}>"},
+                "headers": {
+                    "List-Unsubscribe": f"<{root}/alerts/unsubscribe?token={token}>",
+                    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                },
             },
             timeout=12,
         )
@@ -235,11 +243,23 @@ def subscribe(email, cat, name, target, region, slug, base_url):
             }
             records.append(record)
         last_sent_at = float(record.get("confirmation_sent_at") or 0)
+        day_ago = now - 86400
+        email_sends = [
+            float(other.get("confirmation_sent_at") or 0)
+            for other in records
+            if other.get("email") == email
+        ]
+        email_sends = [sent_at for sent_at in email_sends if sent_at >= day_ago]
+        email_allowed = (
+            len(email_sends) < EMAIL_CONFIRMATIONS_PER_DAY
+            and (not email_sends
+                 or now - max(email_sends) >= EMAIL_CONFIRMATION_COOLDOWN)
+        )
         try:
             _save_all(records)
         except Exception:
             return False, "alert storage is unavailable"
-        if now - last_sent_at >= CONFIRMATION_COOLDOWN:
+        if email_allowed and now - last_sent_at >= CONFIRMATION_COOLDOWN:
             success, error = _send_confirmation(record, base_url)
             if not success:
                 return False, error
@@ -248,7 +268,18 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 _save_all(records)
             except Exception:
                 return False, "alert storage is unavailable"
-        return True, "confirmation email sent"
+        return True, "check your inbox for the confirmation email"
+
+
+def lookup(token):
+    """Return the matching record without changing anything."""
+    with _LOCK:
+        records = _load_all()
+        if records is None:
+            return STORAGE_ERROR
+        return next(
+            (r for r in records if _token_equal(r.get("token"), token)), None
+        )
 
 
 def confirm(token):

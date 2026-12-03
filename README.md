@@ -27,14 +27,28 @@ value, and lists filtered PC hardware deals.
 ## Run
 
 ```bash
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 pip install --no-deps -r requirements-pcpp.txt
 python app.py
 ```
 
+`requirements.txt` is a hash-pinned lock generated from `requirements.in`.
+Regenerate it after changing direct dependencies:
+
+```bash
+pip-compile --generate-hashes --output-file=requirements.txt requirements.in
+```
+
+For development tools, install the runtime lock first and then the dev file:
+
+```bash
+pip install --require-hashes -r requirements.txt
+pip install -r requirements-dev.txt
+```
+
 `requirements-pcpp.txt` is installed with `--no-deps` because the PCPartPicker
 client pins an old, vulnerable `aiohttp`; the app uses the current `aiohttp`
-from `requirements.txt` instead.
+from the runtime lock instead.
 
 Create a local `.env` from `.env.example`. `python-dotenv` loads it at startup;
 the file is gitignored. Upstash Redis REST credentials (`UPSTASH_REDIS_REST_URL`

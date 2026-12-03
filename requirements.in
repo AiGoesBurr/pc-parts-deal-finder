@@ -1,0 +1,17 @@
+# Direct runtime dependencies. Regenerate the pinned lock with:
+#   pip-compile --generate-hashes --output-file=requirements.txt requirements.in
+flask>=3.0
+gunicorn>=21.0
+requests>=2.31
+python-dotenv>=1.0
+beautifulsoup4>=4.12
+cloudscraper>=1.2
+aiohttp>=3.14.4
+dacite>=1.8
+py-moneyed>=0.8
+pillow>=10.0
+certifi>=2024.0
+urllib3>=2.0
+
+# pcpartpicker is installed separately from requirements-pcpp.txt with
+# --no-deps because its metadata pins a vulnerable aiohttp version.
