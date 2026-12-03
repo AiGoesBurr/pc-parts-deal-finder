@@ -768,6 +768,26 @@ def test_apple_products_are_filtered_from_deals():
         assert app_module._deal_category(title) == "other", title
 
 
+def test_workstation_and_server_cpus_are_filtered_from_deals():
+    titles = [
+        "AMD Ryzen Threadripper PRO 5955WX 16-Core 32-Thread Desktop CPU Processor",
+        "AMD Ryzen Threadripper 7970X 32-Core HEDT Processor",
+        "AMD EPYC 7763 64-Core Server Processor",
+        "Intel Xeon W-2295 18-Core Workstation CPU",
+        "AMD Opteron 6386 SE 16-Core Processor",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+    assert app_module._is_pc_part(
+        "AMD Ryzen 7 9800X3D 8-Core Desktop CPU Processor"
+    )
+    assert app_module._deal_category(
+        "AMD Ryzen 7 9800X3D 8-Core Desktop CPU Processor"
+    ) == "cpu"
+
+
 def test_household_and_console_items_are_filtered_from_deals():
     titles = [
         'Bonroam 20" Hardside Carry On Luggage Suitcase Set with Laptop Tote Bag $59.99',

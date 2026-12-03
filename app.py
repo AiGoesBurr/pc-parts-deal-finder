@@ -1418,6 +1418,12 @@ APPLE_PRODUCT_RE = _re.compile(
     r"ipad|iphone|airpods?|homepod|apple\s+watch)\b",
     _re.I,
 )
+# Workstation/server CPU families need sTRX/sWRX/SP or server boards and
+# cannot participate in the consumer autobuilder.
+WORKSTATION_CPU_RE = _re.compile(
+    r"\b(?:threadripper(?:\s+pro)?|epyc|xeon|opteron)\b",
+    _re.I,
+)
 DEAL_JUNK_RE = _re.compile(
     r"\b(?:luggage|suitcase|carry[- ]?on|tote\s+bag|"
     r"gas\s+range|electric\s+range|freestanding\s+range|"
@@ -1450,7 +1456,7 @@ MONITOR_SPEC_RE = _re.compile(
 
 
 def _is_known_non_pc_deal(title):
-    """Obvious grocery/baby/power-tool/home-audio/console items."""
+    """Obvious grocery/baby/power-tool/home-audio/console/workstation items."""
     text = title or ""
     if CONSOLE_ITEM_RE.search(text) and not PC_CONTEXT_RE.search(text):
         return True
@@ -1461,6 +1467,7 @@ def _is_known_non_pc_deal(title):
         or DEAL_ACCESSORY_RE.search(text)
         or FUNKO_RE.search(text)
         or APPLE_PRODUCT_RE.search(text)
+        or WORKSTATION_CPU_RE.search(text)
         or DEAL_JUNK_RE.search(text)
     )
 
