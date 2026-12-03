@@ -1667,6 +1667,7 @@ def _match_extra_part(title, cat, index):
         return None
     tokens = set(_identity_tokens(title))
     capacities = _title_capacities_gb(title)
+    total_capacity = max(capacities) if capacities else None
     wattages = _title_wattages(title)
     generation = _title_ddr_generation(title)
     best = None
@@ -1684,12 +1685,10 @@ def _match_extra_part(title, cat, index):
                 # the wrong generation next to this deal.
                 if not generation or group["generations"] != {generation}:
                     continue
-                if group["capacities"] and not (capacities & group["capacities"]):
+                if group["capacities"] and total_capacity not in group["capacities"]:
                     continue
             elif group_cat == "storage":
-                if group["capacities"] and capacities and not (capacities & group["capacities"]):
-                    continue
-                if group["capacities"] and not capacities:
+                if group["capacities"] and total_capacity not in group["capacities"]:
                     continue
             elif group_cat == "psu":
                 if not wattages or (group["wattages"] and not (wattages & group["wattages"])):

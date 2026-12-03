@@ -39,6 +39,7 @@ def test_deal_matches_storage_memory_psu_and_case():
     cases = [
         ("Samsung 990 PRO 2TB NVMe SSD", "storage", "samsung-990-pro"),
         ("Corsair Vengeance 32GB DDR5-6000", "memory", "corsair-vengeance-32-gb"),
+        ("Corsair Vengeance 32GB (2x16GB) DDR5-6000", "memory", "corsair-vengeance-32-gb"),
         ("Corsair RM850x 850W 80+ Gold PSU", "psu", "corsair-rm850x"),
         ("Corsair 4000D Airflow ATX Mid Tower Case", "case", "corsair-4000d-airflow"),
     ]
