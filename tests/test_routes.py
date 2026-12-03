@@ -742,6 +742,25 @@ def test_funko_and_vinyl_figures_are_filtered_from_deals():
         assert app_module._deal_category(title) == "other", title
 
 
+def test_apple_products_are_filtered_from_deals():
+    titles = [
+        'Apple MacBook Pro M6 14" Laptop w/ 24GB RAM for $1,949 in cart',
+        '15.3" Apple MacBook Air (Starlight, 2026): M5 10-Core Chip',
+        'MacBook Pro 14" M4 Pro',
+        "Apple Mac mini M4 desktop",
+        'Apple iMac 24" M4 all-in-one',
+        "Apple iPad Air 11-inch",
+        "Apple iPhone 17 Pro",
+        "Apple AirPods Pro 3",
+        "Apple Watch Series 11",
+        "Apple Mac Studio M4 Max",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+
+
 def test_deal_part_matching_respects_the_deal_category():
     index = app_module._deal_part_index("us")
     cooler = app_module._match_deal_part(

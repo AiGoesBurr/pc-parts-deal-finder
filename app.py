@@ -1401,6 +1401,11 @@ FUNKO_RE = _re.compile(
     r"action\s+figure|collectible\s+figure)\b",
     _re.I,
 )
+APPLE_PRODUCT_RE = _re.compile(
+    r"\b(?:apple|macbook(?:\s+(?:pro|air))?|mac\s+(?:mini|studio|pro)|imac|"
+    r"ipad|iphone|airpods?|homepod|apple\s+watch)\b",
+    _re.I,
+)
 MONITOR_DEAL_RE = _re.compile(r"\b(?:monitor|display)\b", _re.I)
 MONITOR_SPEC_RE = _re.compile(
     r"\b(?:4k|5k|1440p|1080p|qhd|uhd|oled|ips|\d{2,3}\s*hz|"
@@ -1417,6 +1422,7 @@ def _is_known_non_pc_deal(title):
         or KNOWN_NON_PC_DEAL_RE.search(title or "")
         or DEAL_ACCESSORY_RE.search(title or "")
         or FUNKO_RE.search(title or "")
+        or APPLE_PRODUCT_RE.search(title or "")
     )
 
 
