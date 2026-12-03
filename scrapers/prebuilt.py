@@ -5,12 +5,23 @@ SYSTEM_WORDS = ["laptop", "notebook", "chromebook", "macbook", "tablet", "phone"
 BRANDS = ["hp", "dell", "lenovo", "acer", "asus", "msi", "alienware", "omen", "victus", "ideacentre", "inspiron", "optiplex", "vostro", "thinkcentre", "mac mini", "msi", "corsair", "ibuypower", "cyberpower", "skytech", "clx"]
 
 def _parse_price(title):
-    m = re.search(r"\$\s*([\d,]+(?:\.\d{2})?)", title)
-    if m:
+    for match in re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", title or ""):
+        before = (title or "")[max(0, match.start() - 30):match.start()].lower()
+        after = (title or "")[match.end():match.end() + 14].lower()
+        if re.search(r"(?:save|saves|was|reg\.?|regular|list|msrp|compare)\s*$", before):
+            continue
+        if re.match(r"\s*(?:off|less|savings|gift\s*card|rebate|coupon)\b", after):
+            continue
+        if re.search(r"(?:gift\s*card|coupon|rebate)\s*$", before):
+            continue
+        if "gift card" in before or "coupon" in before or "rebate" in before:
+            continue
         try:
-            return float(m.group(1).replace(",", ""))
+            price = float(match.group(1).replace(",", ""))
         except ValueError:
-            return None
+            continue
+        if price >= 100:
+            return price
     return None
 
 def _is_prebuilt(title):

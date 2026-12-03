@@ -103,8 +103,10 @@ function shareBuild(){
     const sel = document.getElementById("sel_"+cat);
     if (sel && sel.value) params.set(cat, sel.value);
   }
-  const url = location.origin + "/build?" + params.toString();
-  navigator.clipboard.writeText(url).then(()=>showMsg("Shareable link copied to clipboard.")).catch(()=>{ showMsg("Copy this link: "+url); });
+  const url = new URL(location.href);
+  url.search = params.toString();
+  url.hash = "";
+  navigator.clipboard.writeText(url.toString()).then(()=>showMsg("Shareable link copied to clipboard.")).catch(()=>{ showMsg("Copy this link: "+url.toString()); });
 }
 function updateTotal(){
   let total = 0;
@@ -212,7 +214,7 @@ async function applyAutoBuild(budget){
     return;
   }
   if (!j.ok){
-    applyBuildNotice("<strong>" + (j.message || "No build found.") + "</strong>");
+    applyBuildNotice("<strong>" + esc(j.message || "No build found.") + "</strong>");
     return;
   }
   for (const cat of CAT_ORDER){
@@ -228,9 +230,9 @@ async function applyAutoBuild(budget){
   }
   updateTotal();
   applyBuildNotice(
-    "<strong>Platform: " + (j.platform || "unknown") + "</strong> &middot; Total " + CURRENCY + j.total.toFixed(2) +
+    "<strong>Platform: " + esc(j.platform || "unknown") + "</strong> &middot; Total " + CURRENCY + j.total.toFixed(2) +
     " of " + CURRENCY + j.budget + (j.leftover >= 0 ? " (" + CURRENCY + j.leftover.toFixed(2) + " left)." : " (over budget by " + CURRENCY + Math.abs(j.leftover).toFixed(2) + ").") +
-    "<ul class='mb-0 mt-1'>" + j.warnings.map(w => "<li>" + w + "</li>").join("") + "</ul>"
+    "<ul class='mb-0 mt-1'>" + (j.warnings || []).map(w => "<li>" + esc(w) + "</li>").join("") + "</ul>"
   );
 }
 async function autoSuggest(){

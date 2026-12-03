@@ -48,8 +48,11 @@ def save(payload, region="us", path=None):
     temporary = path + ".tmp"
     raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     with open(temporary, "wb") as handle:
-        with gzip.GzipFile(fileobj=handle, mode="wb", compresslevel=9) as compressed:
-            compressed.write(raw)
+        if path.endswith(".gz"):
+            with gzip.GzipFile(fileobj=handle, mode="wb", compresslevel=9) as compressed:
+                compressed.write(raw)
+        else:
+            handle.write(raw)
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(temporary, path)

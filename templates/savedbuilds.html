@@ -23,11 +23,11 @@ async function render(){
     const b = builds[i];
     html += `<div class="col-md-6"><div class="card p-3 h-100">
       <h2 class="h5">${esc(b.name)}</h2>
-      <div class="muted small">${b.savedAt||""}</div>
-      <div class="muted small mt-1">Total: ${CURRENCY}${(b.total||0).toFixed(2)}</div>
-      <ul class="small mt-2 mb-2">${CAT_ORDER.filter(c=>b.selections[c]).map(c=>`<li>${CATS[c].title}: ${esc(b.selections[c])}</li>`).join("")}</ul>
+      <div class="muted small">${esc(b.savedAt||"")}</div>
+      <div class="muted small mt-1">Total: ${CURRENCY}${Number(b.total||0).toFixed(2)}</div>
+      <ul class="small mt-2 mb-2">${CAT_ORDER.filter(c=>b.selections[c]).map(c=>`<li>${esc((CATS[c]||{}).title||c)}: ${esc(b.selections[c])}</li>`).join("")}</ul>
       <div>
-        <a class="btn btn-sm btn-primary" href="/build?load=${encodeURIComponent(b.name)}">Load</a>
+        <a class="btn btn-sm btn-primary" href="${regionPath("/build?load=" + encodeURIComponent(b.name))}">Load</a>
         <button class="btn btn-sm btn-outline-danger ms-2" data-delete="${i}">Delete</button>
       </div>
     </div></div>`;

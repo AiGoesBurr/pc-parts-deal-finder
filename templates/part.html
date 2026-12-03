@@ -65,7 +65,7 @@
     <div class="card p-3 mb-4">
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
         <h2 class="h5 mb-0">Specifications</h2>
-        {% if row.source_url %}<a class="small" href="{{ row.source_url }}" target="_blank" rel="noopener">Source &rarr;</a>{% endif %}
+        {% if row.source_url and (row.source_url.startswith('http://') or row.source_url.startswith('https://')) %}<a class="small" href="{{ row.source_url }}" target="_blank" rel="noopener">Source &rarr;</a>{% endif %}
       </div>
       {% if specs %}
       <div class="table-responsive">
@@ -290,6 +290,7 @@
 (function(){
   const CAT = {{ cat|tojson }};
   const NAME = {{ row.name|tojson }};
+  const REGION = {{ region|tojson }};
   const btn = document.getElementById("watchBtn");
   const msg = document.getElementById("actionMsg");
   function watched(){
@@ -333,7 +334,7 @@
     compareBtn.setAttribute("aria-pressed", on ? "true" : "false");
     const names = compareNames();
     if (names.length) {
-      compareLink.href = "/compare?cat=" + CAT + "&parts=" + encodeURIComponent(JSON.stringify(names));
+      compareLink.href = regionPath("/compare?cat=" + CAT + "&parts=" + encodeURIComponent(JSON.stringify(names)));
       compareLink.classList.remove("d-none");
     } else {
       compareLink.classList.add("d-none");
@@ -362,7 +363,7 @@
         const res = await fetch("/api/alerts", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({email, target, consent, cat: CAT, name: NAME})
+          body: JSON.stringify({email, target, consent, cat: CAT, name: NAME, region: REGION})
         });
         const data = await res.json();
         alertMsg.textContent = data.message || (data.ok ? "Check your inbox to confirm." : "Could not create the alert.");

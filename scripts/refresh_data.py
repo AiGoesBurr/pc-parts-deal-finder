@@ -45,10 +45,17 @@ def main():
                         help="Region code to refresh (repeatable). Defaults to REGIONS or us.")
     args = parser.parse_args()
 
+    failed = []
     for region in _regions(args):
-        cache._do_scrape(region)
-        print("wrote", _gzip(cache._cache_path(region)))
-        print("wrote", _gzip(cache._history_path(region)))
+        try:
+            cache._do_scrape(region)
+            print("wrote", _gzip(cache._cache_path(region)))
+            print("wrote", _gzip(cache._history_path(region)))
+        except Exception as exc:
+            failed.append(region)
+            print(f"refresh failed for {region}: {exc}")
+    if failed:
+        print("regions that failed:", ", ".join(failed))
 
     # Refresh the bundled TechPowerUp CPU core snapshot once per run. If the
     # source is blocked from CI, keep the existing snapshot rather than failing.

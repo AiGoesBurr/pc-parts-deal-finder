@@ -21,9 +21,13 @@ def scrape_cpus():
     seen = set()
     for url in ("https://cpubenchmark.net/cpu-list/intel", "https://cpubenchmark.net/cpu-list/amd", "https://cpubenchmark.net/cpu-list/other"):
         time.sleep(1)
-        r = requests.get(url, headers=UA, timeout=90)
-        r.raise_for_status()
-        soup = BeautifulSoup(r.text, "html.parser")
+        try:
+            r = requests.get(url, headers=UA, timeout=90)
+            r.raise_for_status()
+            soup = BeautifulSoup(r.text, "html.parser")
+        except Exception:
+            # One blocked vendor page should not discard the other vendors.
+            continue
         tables = [t for t in soup.find_all("table") if "CPU Name" in t.get_text()]
         if not tables:
             continue

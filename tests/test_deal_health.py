@@ -144,6 +144,67 @@ def test_deal_link_status_requires_a_token(monkeypatch):
     assert body["running"] is False
 
 
+def test_link_checker_blocks_private_addresses(monkeypatch):
+    calls = []
+    monkeypatch.setattr(deal_health, "_public_url", lambda url: url.startswith("https://public."))
+    monkeypatch.setattr(deal_health.requests, "Session", lambda: calls.append("session") or None)
+    assert deal_health._check_one("http://127.0.0.1/", 1) == ("blocked", None)
+    assert deal_health._check_one(r"http://127.0.0.1:8080\@public.example/", 1) == ("blocked", None)
+    assert calls == []
+
+
+class _Redirect:
+    status_code = 302
+    headers = {"Location": "http://127.0.0.1/private"}
+
+    def close(self):
+        pass
+
+
+class _RedirectSession:
+    def __init__(self):
+        self.urls = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def get(self, url, **kwargs):
+        self.urls.append(url)
+        return _Redirect()
+
+
+def test_link_checker_blocks_redirects_to_private_addresses(monkeypatch):
+    session = _RedirectSession()
+    monkeypatch.setattr(
+        deal_health, "_public_url", lambda url: url.startswith("https://public.")
+    )
+    monkeypatch.setattr(deal_health.requests, "Session", lambda: session)
+    assert deal_health._check_one("https://public.example/start", 1) == ("blocked", None)
+    assert session.urls == ["https://public.example/start"]
+
+
+def test_link_errors_must_be_consecutive(monkeypatch):
+    responses = iter([
+        ("error", None), ("blocked", 403), ("error", None),
+        ("unknown", None), ("error", None),
+    ])
+    monkeypatch.setattr(deal_health, "_check_one", lambda *a: next(responses))
+    entries = {}
+    for step in range(5):
+        entries, _ = deal_health.check_deals(
+            [{"link": "https://example.com/deal"}],
+            previous=entries,
+            limit=1,
+            now=1000 + step,
+        )
+    entry = entries[deal_health.link_key("https://example.com/deal")]
+    assert entry["status"] != "dead"
+    assert entry["errors"] == 1
+
+
 def test_deal_health_check_classifies_statuses(monkeypatch):
     monkeypatch.setattr(
         deal_health, "_check_one",

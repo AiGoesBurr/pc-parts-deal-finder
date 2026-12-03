@@ -32,6 +32,9 @@ jobs:
 
           base = os.environ["SITE_URL"].rstrip("/")
           health = requests.get(base + "/health", timeout=30)
+          if health.status_code != 200:
+              print("health status:", health.status_code, health.text[:500])
+              sys.exit(2)
           body = health.json()
           latency = body.get("latency") or {}
           vitals = body.get("vitals") or {}

@@ -7,7 +7,7 @@ PLATFORM_RAM = {"AM4": "DDR4", "LGA1200": "DDR4", "AM5": "DDR5", "LGA1851": "DDR
 RYZEN_RE = re.compile(r"Ryzen (?:AI )?(?:\d )?(?:PRO )?(\d)(\d{3})")
 INTEL_RE = re.compile(r"Core i([3579])-(\d{4,5})")
 ULTRA_RE = re.compile(r"Core Ultra [579] (\d{3})")
-MOBILE_RE = re.compile(r"\d{3,5}(?:HX|HK|HS|H|U|Y|P|G\d)(?![A-Za-z0-9])")
+MOBILE_RE = re.compile(r"\d{3,5}(?:HX3D|HX|HK|HS|H|U|Y|P|V|G\d)(?![A-Za-z0-9])")
 # Server and workstation parts are not useful "best value" picks for a desktop
 # builder, even when they happen to have a price.
 SERVER_RE = re.compile(
@@ -102,6 +102,11 @@ SODIMM_RE = re.compile(
 # Crucial DDR5 SO-DIMM part numbers end in S5 (CT32G48C40S5); desktop UDIMMs
 # use U5. The mirror does not store a DIMM form factor, so match the SKU.
 CRUCIAL_SODIMM_RE = re.compile(r"\bCT\d+K?\d+G\d+C\d+S\d\b", re.I)
+DESKTOP_MEMORY_BAD_RE = re.compile(
+    r"(?<!non-)(?<!non )\bECC\b|\bRegistered\b|\bBuffered\b|\bRDIMM\b|"
+    r"\bLRDIMM\b|\bServer\b|\bWorkstation\b",
+    re.I,
+)
 
 
 def _intel_gen(digits):
@@ -136,9 +141,10 @@ def gpu_model_key(name):
         return None
     if re.search(r"\b(?:rx|rtx)\s*\d{4}\s*[sm]\b", n):
         return None
-    m = re.search(r"\b(rtx|gtx)\s*(\d{4})\s*(ti|super)?", n)
+    m = re.search(r"\b(rtx|gtx)\s*(\d{4})\s*(ti\s*super|ti|super|d)?\b", n)
     if m:
-        return f"{m.group(1)}{m.group(2)}{m.group(3) or ''}"
+        suffix = re.sub(r"\s+", "", m.group(3) or "")
+        return f"{m.group(1)}{m.group(2)}{suffix}"
     m = re.search(r"\brx\s*(\d{4})\s*(xtx|xt|gre)?", n)
     if m:
         return f"rx{m.group(1)}{m.group(2) or ''}"
@@ -243,6 +249,19 @@ def is_current_psu(r):
     return bool(CURRENT_PSU_RE.search(r.get("name") or ""))
 
 
+def is_desktop_memory(r):
+    """Reject ECC/registered and SO-DIMM memory for desktop builds."""
+    if r.get("module_type") not in ("DDR4", "DDR5"):
+        return False
+    if r.get("error_correction") not in (None, "Non-ECC / Unbuffered"):
+        return False
+    name = r.get("name") or ""
+    if (DESKTOP_MEMORY_BAD_RE.search(name) or SODIMM_RE.search(name)
+            or CRUCIAL_SODIMM_RE.search(name)):
+        return False
+    return (r.get("capacity_gb") or 0) >= 16
+
+
 def is_consumer_memory(r):
     """Desktop DDR5 only for the front-page RAM picks.
 
@@ -250,16 +269,11 @@ def is_consumer_memory(r):
     as consumer memory; known ECC/registered and SO-DIMM part numbers are
     rejected by name.
     """
-    if r.get("module_type") != "DDR5":
+    if r.get("module_type") != "DDR5" or not is_desktop_memory(r):
         return False
-    if r.get("error_correction") not in (None, "Non-ECC / Unbuffered"):
+    if not MEMORY_GOOD_RE.search(r.get("name") or ""):
         return False
-    name = r.get("name") or ""
-    if SODIMM_RE.search(name) or CRUCIAL_SODIMM_RE.search(name):
-        return False
-    if not MEMORY_GOOD_RE.search(name):
-        return False
-    return (r.get("capacity_gb") or 0) >= 16
+    return True
 
 
 def gpu_price_floor(score):
@@ -279,10 +293,13 @@ def gpu_power_estimate(score):
     s = score or 0
     if s <= 0:
         return 250
-    for limit, watts in ((6000, 120), (12000, 180), (18000, 230), (25000, 290), (30000, 340)):
+    for limit, watts in (
+        (6000, 120), (12000, 180), (18000, 230), (25000, 290),
+        (30000, 340), (35000, 450), (40000, 575), (50000, 650),
+    ):
         if s < limit:
             return watts
-    return 450
+    return 650
 
 
 def psu_required_watts(cpu, gpu):
@@ -319,7 +336,7 @@ def case_fits_board(board, case):
 
 
 USED_RE = re.compile(
-    r"^\s*(?:refurbished|used(?:\s*-\s*[a-z ]+)?|renewed|open\s*box|pre-?owned|returned|2nd\s*hand|scratch)\b",
+    r"\b(?:refurbished|used|renewed|open\s*box|pre-?owned|returned|2nd\s*hand|scratch)\b",
     re.I,
 )
 
@@ -338,7 +355,7 @@ def is_eligible(cat, r):
         score = r.get("score") or 0
         return score > 0 and is_current_gpu(name) and price >= gpu_price_floor(score)
     if cat == "memory":
-        return r.get("module_type") in ("DDR4", "DDR5") and (r.get("capacity_gb") or 0) >= 16 and price >= 15
+        return is_desktop_memory(r) and price >= 15
     if cat == "storage":
         return r.get("storage_type") == "SSD" and (r.get("capacity_gb") or 0) >= 250 and price >= 20
     if cat == "psu":

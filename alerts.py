@@ -8,6 +8,7 @@ deployment, configure Upstash as well so alerts survive a restart.
 import html
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -21,9 +22,17 @@ DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "alerts.json")
 RESEND_KEY = os.environ.get("RESEND_API_KEY")
 FROM_EMAIL = os.environ.get("ALERT_FROM_EMAIL")
-BASE_URL = (os.environ.get("ALERT_BASE_URL") or "").rstrip("/")
+BASE_URL = (
+    os.environ.get("ALERT_BASE_URL") or os.environ.get("SITE_URL") or ""
+).rstrip("/")
 STORE_KEY = "pcparts:alerts"
+STORAGE_ERROR = object()
+MAX_RECORDS = 5000
+MAX_PER_EMAIL = 50
+UNCONFIRMED_TTL = 14 * 86400
+CONFIRMATION_COOLDOWN = 60
 _LOCK = threading.Lock()
+_RUN_LOCK = threading.Lock()
 
 
 def enabled():
@@ -31,7 +40,7 @@ def enabled():
         return False
     if not (RESEND_KEY and FROM_EMAIL):
         return False
-    if os.environ.get("RENDER") and not upstash.configured():
+    if os.environ.get("RENDER") and not (upstash.configured() and BASE_URL):
         return False
     return True
 
@@ -41,21 +50,33 @@ def storage_label():
 
 
 def _load_all():
+    """Return the stored list, or None when storage cannot be read safely.
+
+    A failed Upstash read must never be treated as an empty store; callers
+    write the list back after subscribing and would otherwise erase every
+    other alert.
+    """
     if upstash.configured():
         try:
             raw = upstash.get(STORE_KEY)
-            if raw:
-                data = json.loads(raw)
-                return data if isinstance(data, list) else []
+            if not raw:
+                return []
+            data = json.loads(raw)
+            if not isinstance(data, list):
+                return None
+            return [item for item in data if isinstance(item, dict)]
         except Exception:
-            return []
-        return []
+            return None
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-            return data if isinstance(data, list) else []
-    except (OSError, ValueError):
+            if not isinstance(data, list):
+                return None
+            return [item for item in data if isinstance(item, dict)]
+    except FileNotFoundError:
         return []
+    except (OSError, ValueError):
+        return None
 
 
 def _save_all(records):
@@ -76,19 +97,22 @@ def _send(to_email, subject, html_body, text_body, token, base_url=None):
     if not (RESEND_KEY and FROM_EMAIL):
         return False, "email provider not configured"
     root = (base_url or BASE_URL or "").rstrip("/")
-    response = requests.post(
-        "https://api.resend.com/emails",
-        headers={"Authorization": f"Bearer {RESEND_KEY}", "Content-Type": "application/json"},
-        json={
-            "from": FROM_EMAIL,
-            "to": [to_email],
-            "subject": subject,
-            "html": html_body,
-            "text": text_body,
-            "headers": {"List-Unsubscribe": f"<{root}/alerts/unsubscribe?token={token}>"},
-        },
-        timeout=12,
-    )
+    try:
+        response = requests.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {RESEND_KEY}", "Content-Type": "application/json"},
+            json={
+                "from": FROM_EMAIL,
+                "to": [to_email],
+                "subject": subject,
+                "html": html_body,
+                "text": text_body,
+                "headers": {"List-Unsubscribe": f"<{root}/alerts/unsubscribe?token={token}>"},
+            },
+            timeout=12,
+        )
+    except requests.RequestException:
+        return False, "email provider request failed"
     if response.status_code >= 400:
         return False, f"email provider returned {response.status_code}"
     return True, ""
@@ -124,7 +148,12 @@ def _send_confirmation(record, base_url):
 
 def _send_alert(record, price, base_url):
     name = html.escape(record["name"])
-    link = f"{base_url.rstrip('/')}/part/{record['cat']}/{record.get('slug') or ''}"
+    root = (base_url or BASE_URL or "").rstrip("/")
+    region = str(record.get("region") or "us").strip().lower()
+    if not re.fullmatch(r"[a-z]{2}", region):
+        region = "us"
+    prefix = "" if region == "us" else "/" + region
+    link = f"{root}{prefix}/part/{record['cat']}/{record.get('slug') or ''}"
     unsub = _unsubscribe_url(base_url, record["token"])
     subject = f"Price drop: {record['name']} is now {price:.2f}"
     text = (
@@ -144,14 +173,38 @@ def subscribe(email, cat, name, target, region, slug, base_url):
     email = email.strip().lower()
     with _LOCK:
         records = _load_all()
+        if records is None:
+            return False, "alert storage is unavailable"
+        now = time.time()
+        records = [
+            record for record in records
+            if record.get("confirmed")
+            or now - float(record.get("created_at") or 0) < UNCONFIRMED_TTL
+        ]
         existing = next(
             (r for r in records if r.get("email") == email and r.get("cat") == cat and r.get("name") == name),
             None,
         )
         if existing:
-            existing.update({"target": target, "region": region, "slug": slug})
+            if existing.get("confirmed"):
+                # Changing the target of a confirmed alert must go through
+                # double opt-in again, otherwise anyone could redirect another
+                # subscriber's alerts by resubmitting their address.
+                existing["confirmed"] = False
+                existing["confirmed_at"] = None
+                existing["last_sent"] = None
+            existing.update({
+                "target": target,
+                "region": region,
+                "slug": slug,
+                "token": secrets.token_urlsafe(24),
+            })
             record = existing
         else:
+            if sum(1 for r in records if r.get("email") == email) >= MAX_PER_EMAIL:
+                return False, "too many alerts for this email"
+            if len(records) >= MAX_RECORDS:
+                return False, "alert limit reached"
             token = secrets.token_urlsafe(24)
             record = {
                 "token": token,
@@ -162,36 +215,56 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 "target": target,
                 "region": region,
                 "confirmed": False,
-                "created_at": time.time(),
+                "created_at": now,
                 "last_sent": None,
             }
             records.append(record)
-        success, error = _send_confirmation(record, base_url)
-        if not success:
-            return False, error
-        _save_all(records)
+        last_sent_at = float(record.get("confirmation_sent_at") or 0)
+        try:
+            _save_all(records)
+        except Exception:
+            return False, "alert storage is unavailable"
+        if now - last_sent_at >= CONFIRMATION_COOLDOWN:
+            success, error = _send_confirmation(record, base_url)
+            if not success:
+                return False, error
+            record["confirmation_sent_at"] = now
+            try:
+                _save_all(records)
+            except Exception:
+                return False, "alert storage is unavailable"
         return True, "confirmation email sent"
 
 
 def confirm(token):
     with _LOCK:
         records = _load_all()
+        if records is None:
+            return STORAGE_ERROR
         record = next((r for r in records if r.get("token") == token), None)
         if not record:
             return None
         record["confirmed"] = True
         record["confirmed_at"] = time.time()
-        _save_all(records)
+        try:
+            _save_all(records)
+        except Exception:
+            return STORAGE_ERROR
         return record
 
 
 def unsubscribe(token):
     with _LOCK:
         records = _load_all()
+        if records is None:
+            return None
         kept = [r for r in records if r.get("token") != token]
         if len(kept) == len(records):
             return False
-        _save_all(kept)
+        try:
+            _save_all(kept)
+        except Exception:
+            return None
         return True
 
 
@@ -199,25 +272,56 @@ def run(price_lookup, base_url):
     """Return (checked, sent, failed). One alert email per part per day."""
     today = date.today().isoformat()
     checked = sent = failed = 0
-    with _LOCK:
-        records = _load_all()
-        changed = False
-        for record in records:
+    if not _RUN_LOCK.acquire(blocking=False):
+        return {"checked": 0, "sent": 0, "failed": 0,
+                "storage": storage_label(), "error": "alert run already in progress"}
+    try:
+        with _LOCK:
+            records = _load_all()
+            if records is None:
+                return {"checked": 0, "sent": 0, "failed": 0,
+                        "storage": storage_label(),
+                        "error": "alert storage is unavailable"}
+            work = [dict(record) for record in records]
+        updates = {}
+        for record in work:
             if not record.get("confirmed"):
                 continue
             checked += 1
             if record.get("last_sent") == today:
                 continue
-            price = price_lookup(record.get("cat"), record.get("name"), record.get("region") or "us")
+            price = price_lookup(
+                record.get("cat"), record.get("name"),
+                record.get("region") or "us",
+            )
             if price is None or price > float(record.get("target") or 0):
                 continue
             success, _ = _send_alert(record, price, base_url)
             if success:
-                record["last_sent"] = today
                 sent += 1
-                changed = True
+                updates[record.get("token")] = today
             else:
                 failed += 1
-        if changed:
-            _save_all(records)
-    return {"checked": checked, "sent": sent, "failed": failed, "storage": storage_label()}
+        if updates:
+            with _LOCK:
+                current = _load_all()
+                if current is None:
+                    return {"checked": checked, "sent": sent,
+                            "failed": failed + 1, "storage": storage_label(),
+                            "error": "alert storage is unavailable"}
+                changed = False
+                for record in current:
+                    if record.get("token") in updates:
+                        record["last_sent"] = updates[record["token"]]
+                        changed = True
+                if changed:
+                    try:
+                        _save_all(current)
+                    except Exception:
+                        return {"checked": checked, "sent": sent,
+                                "failed": failed + 1, "storage": storage_label(),
+                                "error": "alert storage is unavailable"}
+    finally:
+        _RUN_LOCK.release()
+    return {"checked": checked, "sent": sent, "failed": failed,
+            "storage": storage_label()}

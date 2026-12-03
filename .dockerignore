@@ -1,11 +1,20 @@
 .git
 __pycache__
 *.pyc
+.coverage
+htmlcov/
+.pytest_cache/
+e2e/
+tests/
+inbox/
+dist/
+test_*.py
+run.log
+run.err
 # Ship committed region snapshots and price history; keep local scratch data out.
 data/*
 !data/cache_*.json.gz
 !data/price_history_*.json.gz
-run.log
-run.err
 .env
+.env.*
 *.tmp

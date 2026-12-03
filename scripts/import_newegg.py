@@ -11,13 +11,29 @@ from ranking import cpu_model_key, gpu_model_key, cpu_socket
 def _num(s):
     if s is None:
         return None
-    m = re.search(r"[\d.]+", str(s))
-    return float(m.group(0)) if m else None
+    m = re.search(r"-?\d[\d,]*(?:\.\d+)?", str(s))
+    return float(m.group(0).replace(",", "")) if m else None
+
+
+def _write_json(path, payload, indent=None):
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=indent)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
 
 
 def _match(pattern, value, flags=re.I):
     m = re.search(pattern, value or "", flags)
     return m
+
+
+ACCESSORY_RE = re.compile(
+    r"\b(?:cpu\s*cooler|heatsink|water\s*block|backplate|support\s*bracket|"
+    r"vertical\s*mount|gpu\s*adapter|cable|stand|for\s+(?:intel|amd|nvidia|geforce|radeon))\b",
+    re.I,
+)
 
 
 def _int_match(pattern, value, flags=re.I):
@@ -351,7 +367,7 @@ PC_SPEED = {
 
 def parse_cpu(row):
     name = _row_name(row)
-    if not name or _is_used(name):
+    if not name or _is_used(name) or ACCESSORY_RE.search(name):
         return None
     if re.search(r"\boem\b|\btray\b|\bbulk\b", name, re.I):
         return None
@@ -376,7 +392,7 @@ def parse_cpu(row):
 
 def parse_gpu(row):
     name = _row_name(row)
-    if not name or _is_used(name):
+    if not name or _is_used(name) or ACCESSORY_RE.search(name):
         return None
     key = gpu_model_key(name)
     if not key:
@@ -556,6 +572,11 @@ def parse_external(row):
 
 def _category_from_filename(path):
     base = os.path.basename(path).lower()
+    if any(word in base for word in (
+        "cooler", "heatsink", "monitor", "keyboard", "mouse", "headphone",
+        "accessor", "webcam", "speaker", "fan",
+    )):
+        return None
     if "thermal" in base:
         return "thermal_paste"
     if "surge" in base:
@@ -689,9 +710,7 @@ def main(paths):
                     if r:
                         storages.append(r)
                 else:
-                    r = parse_router(row)
-                    if r:
-                        routers.append(r)
+                    continue
 
     memories = _dedupe_rows(memories, lambda r: r.get("spec_key"))
     motherboards = _dedupe_rows(motherboards, lambda r: r.get("name"))
@@ -831,8 +850,7 @@ def main(paths):
                 existing_storage.append(r)
                 keys_storage[key] = len(existing_storage) - 1
         data["storage"] = existing_storage
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
+        _write_json(path, data)
         print("updated", fn)
 
     # sync supplemental dataset
@@ -871,8 +889,7 @@ def main(paths):
                  "source": "Newegg", "updated": now}
                 for r in sorted(gpus.values(), key=lambda r: (r["key"], r.get("vram_gb") or 0))
             ]
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(mp, f, ensure_ascii=False, indent=2)
+        _write_json(out_path, mp, indent=2)
         print("updated datasets/modern_parts.json")
 
         # Apply CPU/GPU overrides immediately so the local app reflects them
@@ -886,8 +903,7 @@ def main(paths):
                 with open(cache_path, encoding="utf-8") as f:
                     cache_data = json.load(f)
                 _apply_price_overrides(cache_data, mp)
-                with open(cache_path, "w", encoding="utf-8") as f:
-                    json.dump(cache_data, f, ensure_ascii=False)
+                _write_json(cache_path, cache_data)
             print("applied CPU/GPU price overrides")
         except Exception as e:
             print("price override apply failed:", e)

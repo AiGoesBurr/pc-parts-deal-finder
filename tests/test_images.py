@@ -68,6 +68,23 @@ def test_pick_photo_skips_insecure_and_unrelated_results():
     assert images.pick_photo("AMD Ryzen 7 7800X3D", results) is None
 
 
+def test_trusted_requires_a_real_retailer_domain():
+    assert images._trusted("https://www.amazon.com/dp/1")
+    assert images._trusted("https://www.amazon.co.uk/dp/1")
+    assert not images._trusted("https://amazon.attacker.example/dp/1")
+    assert not images._trusted("https://notamazon.com/dp/1")
+    assert not images._trusted("https://newegg.com.attacker.example/p/1")
+
+
+def test_pick_photo_rejects_lookalike_retailer_hosts():
+    results = [
+        result("GeForce RTX 5070 Ti 16GB Graphics Card",
+               murl="https://i.example/y.jpg",
+               purl="https://amazon.attacker.example/dp/1"),
+    ]
+    assert images.pick_photo("NVIDIA GeForce RTX 5070 Ti", results) is None
+
+
 def test_bing_results_parses_the_m_attributes(monkeypatch):
     items = [{"murl": "https://a.example/1.jpg", "purl": "https://www.amazon.com/dp/1", "t": "AMD Ryzen 7 7800X3D & more"}]
     cells = "".join('<a class="iusc" m="%s"></a>' % html.escape(json.dumps(item), quote=True) for item in items)
@@ -81,6 +98,7 @@ def test_deal_photo_reads_only_slickdeals_pages(monkeypatch):
     monkeypatch.setattr(images.requests, "get", no_fetch)
     assert images._deal_photo("https://evil.example/page") is None
     assert images._deal_photo("http://[::1") is None
+    assert images._deal_photo(r"http://127.0.0.1:8080\@slickdeals.net/page") is None
 
 
 def test_deal_photo_reads_og_image(monkeypatch):
@@ -102,6 +120,16 @@ def test_find_photo_caches_misses_and_hits(tmp_path, monkeypatch):
     assert images.find_photo("Mystery Part 9000") is None
     assert images.find_photo("Mystery Part 9000") is None
     assert calls == ["Mystery Part 9000"]
+
+
+def test_find_photo_caps_the_disk_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(images, "CACHE_PATH", str(tmp_path / "images_v2.json"))
+    monkeypatch.setattr(images, "MAX_STORE_ENTRIES", 2)
+    monkeypatch.setattr(images, "_store", None)
+    monkeypatch.setattr(images, "_lookup", lambda name, link: (None, True))
+    for name in ("Part One", "Part Two", "Part Three"):
+        assert images.find_photo(name) is None
+    assert len(images._load_store()) == 2
 
 
 def test_verified_csv_image_wins_over_lookup(tmp_path, monkeypatch):
@@ -169,6 +197,17 @@ def test_placeholder_is_a_labelled_svg():
     assert r.status_code == 200
     assert r.mimetype == "image/svg+xml"
     assert b">RAM<" in r.data
+
+
+def test_site_og_fallback_is_a_1200x630_png():
+    r = app_module.app.test_client().get("/api/og/site.png")
+    assert r.status_code == 200
+    assert r.mimetype == "image/png"
+    assert r.data.startswith(b"\x89PNG\r\n\x1a\n")
+    from PIL import Image
+    import io
+    with Image.open(io.BytesIO(r.data)) as image:
+        assert image.size == (1200, 630)
 
 
 def test_og_png_fallback_is_a_real_png():

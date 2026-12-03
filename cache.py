@@ -12,6 +12,8 @@ DATA_KEYS = ("cpus","gpus","memory","storage","psu","motherboard","case","cooler
 _scrape_lock = threading.Lock()
 _scrape_threads = {}
 _fx_state = {"at": 0.0, "rates": None}
+_history_mem = {}
+_history_lock = threading.Lock()
 
 
 def _valid_region(region):
@@ -199,7 +201,11 @@ def _load_history(region="us"):
         except OSError:
             continue
     candidates.sort(key=lambda item: item[0], reverse=True)
-    for _, candidate, is_gz in candidates:
+    for mtime, candidate, is_gz in candidates:
+        with _history_lock:
+            cached = _history_mem.get(region)
+        if cached and cached[0] == (candidate, mtime):
+            return cached[1]
         try:
             if is_gz:
                 with gzip.open(candidate, "rt", encoding="utf-8") as handle:
@@ -208,6 +214,8 @@ def _load_history(region="us"):
                 with open(candidate, "r", encoding="utf-8") as handle:
                     data = json.load(handle)
             if isinstance(data, list):
+                with _history_lock:
+                    _history_mem[region] = ((candidate, mtime), data)
                 return data
         except Exception as exc:
             logger.warning("could not load price history %s: %s", candidate, exc)
@@ -224,6 +232,8 @@ def _save_history(h, region="us"):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
+        with _history_lock:
+            _history_mem.pop(region, None)
     except Exception as exc:
         logger.warning("could not save price history: %s", exc)
 
@@ -262,11 +272,13 @@ def _merge_modern_parts(payload, mp):
     """Overlay curated rows on the scraped payload, replacing matching rows."""
     for key in MODERN_MERGE_KEYS:
         rows = payload.setdefault(key, [])
-        manual = {
-            _modern_key(key, r): r
-            for r in (mp.get(key) or [])
-            if isinstance(r, dict) and r.get("name")
-        }
+        manual = {}
+        for r in (mp.get(key) or []):
+            if isinstance(r, dict) and r.get("name"):
+                row = dict(r)
+                # Curated modern-parts rows and their Newegg links are USD.
+                row["_usd"] = True
+                manual[_modern_key(key, row)] = row
         for i, r in enumerate(rows):
             if isinstance(r, dict) and _modern_key(key, r) in manual:
                 rows[i] = manual.pop(_modern_key(key, r))
@@ -330,11 +342,52 @@ def _apply_price_overrides(payload, mp):
         if row_vram is not None:
             matching = [o for o in candidates if o.get("vram_gb") == row_vram]
             if not matching:
+                # A variant with different VRAM is a different product. Skip
+                # rather than attaching a 12 GB price to a 16 GB card.
+                continue
+        else:
+            vrams = {o.get("vram_gb") for o in candidates}
+            if len(vrams) == 1:
+                matching = candidates
+            else:
                 matching = [o for o in candidates if o.get("vram_gb") is None]
-        if not matching:
-            matching = candidates
+                if len(matching) != 1:
+                    continue
         match = min(matching, key=lambda o: o.get("price") or 1e9) if matching else None
         _set_price_override(row, match, "score")
+
+
+def _convert_row_price(key, row, rate):
+    """Convert one USD-native row to the region currency and refresh derived values."""
+    price = row.get("price")
+    if not isinstance(price, (int, float)) or price <= 0:
+        return
+    price = round(price * rate, 2)
+    row["price"] = price
+    category = {"cpus": "cpu", "gpus": "gpu", "prebuilts": "prebuilt"}.get(key, key)
+    if category == "cpu":
+        if row.get("mark"):
+            row["value"] = round(row["mark"] / price, 2)
+    elif category == "gpu":
+        if row.get("score"):
+            row["value"] = round(row["score"] / price, 2)
+    elif category in ("memory", "storage", "external_storage"):
+        capacity = row.get("capacity_gb")
+        if capacity:
+            row["price_per_gb"] = round(price / capacity, 4)
+            row["value"] = round(capacity / price, 4)
+    elif category == "psu":
+        wattage = row.get("wattage")
+        if wattage:
+            row["price_per_watt"] = round(price / wattage, 4)
+            row["value"] = round(wattage / price, 4)
+    elif category == "ups":
+        capacity = row.get("capacity_va") or row.get("capacity_w")
+        if capacity:
+            row["value"] = round(capacity / price, 4)
+    else:
+        row["value"] = round(1.0 / price, 4)
+    row.pop("_usd", None)
 
 
 def _do_scrape(region="us"):
@@ -482,6 +535,30 @@ def _do_scrape(region="us"):
             payload["prebuilt_error"] = str(e)
         for k in DATA_KEYS:
             payload.setdefault(k, [])
+        # Convert USD-native sources before the keep-old merge. Retained rows
+        # are already in the region currency and must never be converted twice.
+        rate = _fx_rate(region)
+        cur = REGION_CURRENCY.get(region, "USD")
+        payload["_currency"] = cur
+        payload["_currency_symbol"] = CURRENCY_SYMBOL.get(cur, "$")
+        payload["_fx_ok"] = rate is not None
+        usd_keys = {"cpus", "gpus", "prebuilts"}
+        for key in DATA_KEYS:
+            for row in payload.get(key) or []:
+                if not isinstance(row, dict):
+                    continue
+                if key not in usd_keys and not row.get("_usd"):
+                    continue
+                if rate is None:
+                    row["price"] = None
+                    row["value"] = None
+                    if "price_per_gb" in row:
+                        row["price_per_gb"] = None
+                    if "price_per_watt" in row:
+                        row["price_per_watt"] = None
+                elif rate != 1.0:
+                    _convert_row_price(key, row, rate)
+                row.pop("_usd", None)
         # keep the last good data for any source that failed or came back much smaller
         kept = []
         for k in DATA_KEYS:
@@ -491,25 +568,6 @@ def _do_scrape(region="us"):
                 payload[k] = old_rows
                 kept.append(k)
         payload["_kept_previous"] = kept
-        # currency conversion: CPU and GPU prices come from PassMark in USD
-        rate = _fx_rate(region)
-        cur = REGION_CURRENCY.get(region, "USD")
-        payload["_currency"] = cur
-        payload["_currency_symbol"] = CURRENCY_SYMBOL.get(cur, "$")
-        payload["_fx_ok"] = rate is not None
-        for k in ("cpus", "gpus"):
-            for r in (payload.get(k) or []):
-                if not isinstance(r, dict) or r.get("price") is None:
-                    continue
-                if rate is None:
-                    r["price"] = None
-                    r["value"] = None
-                elif rate != 1.0:
-                    r["price"] = round(r["price"] * rate, 2)
-                    if k == "cpus" and r.get("mark"):
-                        r["value"] = round(r["mark"] / r["price"], 2)
-                    elif k == "gpus" and r.get("score"):
-                        r["value"] = round(r["score"] / r["price"], 2)
         # annotate price change vs previous scrape
         for k, rows in payload.items():
             if not isinstance(rows, list):
@@ -569,10 +627,12 @@ def get_data(force=False, region="us"):
     return cache
 
 def is_scraping(region=None):
-    if region:
-        thread = _scrape_threads.get(_valid_region(region))
-        return thread is not None and thread.is_alive()
-    return any(thread.is_alive() for thread in _scrape_threads.values())
+    with _scrape_lock:
+        threads = list(_scrape_threads.values())
+        if region:
+            thread = _scrape_threads.get(_valid_region(region))
+            return thread is not None and thread.is_alive()
+        return any(thread.is_alive() for thread in threads)
 
 def cache_info(cache):
     if not cache:

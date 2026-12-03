@@ -12,9 +12,11 @@ import os
 import re
 import threading
 import time
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 import requests
+
+import url_guard
 
 logger = logging.getLogger("pcparts.images")
 
@@ -24,14 +26,26 @@ THUMB_SIZES = (240, 480)
 HIT_TTL = 30 * 86400
 MISS_TTL = 3 * 86400
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
-TRUSTED_LABELS = {
-    "amazon", "newegg", "bhphotovideo", "adorama", "microcenter", "walmart", "bestbuy", "pcpartpicker",
-    "amd", "intel", "nvidia", "asus", "msi", "gigabyte", "asrock", "corsair", "crucial", "kingston",
-    "samsung", "westerndigital", "seagate", "noctua", "be-quiet", "lian-li", "nzxt", "thermaltake",
-    "coolermaster", "arctic", "evga", "zotac", "pny", "sapphire", "xfx", "powercolor", "logitech",
-    "razer", "steelseries", "hyperx", "dell", "lenovo", "hp", "acer", "lg", "benq", "aoc", "viewsonic",
-    "fractal", "seasonic", "thermalright", "deepcool", "phanteks", "gskill", "teamgroup",
-}
+TRUSTED_HOSTS = (
+    "amazon.com", "amazon.co.uk", "amazon.ca", "amazon.de", "amazon.fr",
+    "amazon.it", "amazon.es", "amazon.com.au", "amazon.co.jp", "amazon.com.mx",
+    "amazon.nl", "amazon.se", "amazon.pl", "amazon.com.br", "amazon.sg",
+    "amazon.ae", "amazon.in",
+    "newegg.com", "newegg.ca", "bhphotovideo.com", "adorama.com",
+    "microcenter.com", "walmart.com", "bestbuy.com", "bestbuy.ca",
+    "pcpartpicker.com",
+    "amd.com", "intel.com", "nvidia.com",
+    "asus.com", "msi.com", "gigabyte.com", "asrock.com", "corsair.com",
+    "crucial.com", "kingston.com", "samsung.com", "westerndigital.com",
+    "seagate.com", "noctua.at", "bequiet.com", "lian-li.com", "nzxt.com",
+    "thermaltake.com", "coolermaster.com", "arctic.de", "evga.com",
+    "zotac.com", "pny.com", "sapphiretech.com", "xfxforce.com",
+    "powercolor.com", "logitech.com", "razer.com", "steelseries.com",
+    "hyperx.com", "dell.com", "lenovo.com", "hp.com", "acer.com", "lg.com",
+    "benq.com", "aoc.com", "viewsonic.com", "fractal-design.com",
+    "seasonic.com", "thermalright.com", "deepcool.com", "phanteks.com",
+    "gskill.com", "teamgroupinc.com",
+)
 
 # Edition words that change which product it is; a title must agree with the name on these.
 VARIANTS = {"ti", "super", "xt", "xtx", "gre", "pro", "max", "plus", "ultra", "evo", "xl", "lite", "elite", "se", "x3d"}
@@ -109,8 +123,12 @@ def same_part(name, title):
 
 
 def _trusted(url):
-    host = (urlparse(str(url or "")).hostname or "").lower()
-    return any(label in TRUSTED_LABELS for label in host.split("."))
+    try:
+        host = (urlparse(str(url or "")).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    return any(host == domain or host.endswith("." + domain)
+               for domain in TRUSTED_HOSTS)
 
 
 def pick_photo(name, results):
@@ -136,19 +154,37 @@ def _bing_results(query):
 
 
 def _deal_photo(link):
-    try:
-        host = (urlparse(link).hostname or "").lower()
-    except ValueError:
+    url = url_guard.normalize_http_url(link, ("slickdeals.net",))
+    if not url:
         return None
-    if host != "slickdeals.net" and not host.endswith(".slickdeals.net"):
-        return None
+    response = None
     try:
-        r = requests.get(link, headers=HEADERS, timeout=12)
-        r.raise_for_status()
+        for _ in range(5):
+            response = requests.get(
+                url, headers=HEADERS, timeout=12, allow_redirects=False
+            )
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                if not location:
+                    return None
+                url = url_guard.normalize_http_url(
+                    urljoin(url, location), ("slickdeals.net",)
+                )
+                if not url:
+                    return None
+                continue
+            response.raise_for_status()
+            break
+        else:
+            return None
     except requests.RequestException as e:
         logger.info("deal page fetch failed: %s", e)
         return None
-    m = re.search(r'<meta property="og:image" content="(https://[^"]+)"', r.text)
+    finally:
+        close = getattr(response, "close", None)
+        if close:
+            close()
+    m = re.search(r'<meta property="og:image" content="(https://[^"]+)"', response.text)
     return html.unescape(m.group(1)) if m else None
 
 
@@ -175,7 +211,8 @@ def _load_store():
     if _store is None:
         try:
             with open(CACHE_PATH, encoding="utf-8") as f:
-                _store = json.load(f)
+                payload = json.load(f)
+            _store = payload if isinstance(payload, dict) else {}
         except (OSError, ValueError):
             _store = {}
     return _store
@@ -261,6 +298,8 @@ def verified_image_info(name):
     return {"src": srcset[-1].split(" ")[0], "srcset": ", ".join(srcset)}
 
 
+MAX_STORE_ENTRIES = 5000
+
 def find_photo(name, link=None):
     """Return an image URL verified to show this part, or None."""
     manual = verified_image_url(name)
@@ -269,14 +308,24 @@ def find_photo(name, link=None):
     key = " ".join(name.lower().split()) + "|" + (link or "")
     with _lock:
         entry = _load_store().get(key)
-    if entry:
+    if isinstance(entry, dict):
         ttl = HIT_TTL if entry.get("url") else MISS_TTL
-        if time.time() - entry.get("at", 0) < ttl:
+        if time.time() - float(entry.get("at", 0)) < ttl:
             return entry.get("url") or None
     url, settled = _lookup(name, link)
     if settled:
         with _lock:
-            _load_store()[key] = {"url": url or "", "at": time.time()}
+            store = _load_store()
+            store[key] = {"url": url or "", "at": time.time()}
+            if len(store) > MAX_STORE_ENTRIES:
+                oldest = sorted(
+                    store.items(),
+                    key=lambda item: float(
+                        (item[1] if isinstance(item[1], dict) else {}).get("at") or 0
+                    ),
+                )[: len(store) - MAX_STORE_ENTRIES]
+                for stale_key, _ in oldest:
+                    store.pop(stale_key, None)
             try:
                 _save_store()
             except OSError as e:

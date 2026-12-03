@@ -103,6 +103,51 @@ def test_merge_modern_parts_replaces_and_appends():
         {"name": "B", "capacity_gb": 32, "price": 3},
     ]})
     assert [row["price"] for row in payload["memory"]] == [2, 3]
+    assert all(row["_usd"] for row in payload["memory"])
+
+
+def test_convert_row_price_refreshes_derived_values():
+    memory = {"price": 100, "capacity_gb": 16, "price_per_gb": 6.25, "value": 0.16}
+    cache._convert_row_price("memory", memory, 1.25)
+    assert memory["price"] == 125
+    assert memory["price_per_gb"] == 7.8125
+    assert memory["value"] == 0.128
+    assert "_usd" not in memory
+
+    psu = {"price": 100, "wattage": 500, "value": 5}
+    cache._convert_row_price("psu", psu, 2)
+    assert psu["price"] == 200
+    assert psu["price_per_watt"] == 0.4
+    assert psu["value"] == 2.5
+
+
+def test_failed_cpu_scrape_does_not_double_convert_retained_prices(monkeypatch):
+    import scrapers.passmark as passmark
+    import scrapers.pcpp as pcpp
+    import scrapers.prebuilt as prebuilt
+
+    old = {
+        "cpus": [{"name": "Test CPU 9999X", "price": 400, "mark": 1000}],
+        "_saved_at": 123,
+    }
+    monkeypatch.setattr(cache, "load_cache", lambda region="us": old)
+    monkeypatch.setattr(cache, "_fx_rate", lambda region: 1.25)
+    monkeypatch.setattr(cache, "_load_history", lambda region="us": [])
+    monkeypatch.setattr(cache, "_save_history", lambda history, region="us": None)
+    monkeypatch.setattr(passmark, "scrape_cpus", lambda: (_ for _ in ()).throw(RuntimeError("blocked")))
+    monkeypatch.setattr(passmark, "scrape_gpus", lambda: [])
+    monkeypatch.setattr(pcpp, "scrape_parts", lambda region="us": {})
+    monkeypatch.setattr(pcpp, "scrape_cpu_cores", lambda region="us": [])
+    monkeypatch.setattr(pcpp, "scrape_gpu_specs", lambda region="us": [])
+    monkeypatch.setattr(prebuilt, "scrape_prebuilts", lambda: [])
+
+    saved = {}
+    monkeypatch.setattr(cache, "save_cache", lambda payload, region="us": saved.update(payload))
+    cache._do_scrape("uk")
+
+    assert saved["cpus"][0]["price"] == 400
+    assert saved["_currency"] == "GBP"
+    assert "cpus" in saved["_kept_previous"]
 
 
 def test_cpu_price_override_updates_value():

@@ -17,6 +17,12 @@ def test_parse_cpu():
 
     assert ne.parse_cpu({"Name": "Refurbished AMD Ryzen 7 9800X3D", "Price": "300"}) is None
     assert ne.parse_cpu({"Name": "AMD Ryzen 7 9800X3D OEM", "Price": "400"}) is None
+    assert ne.parse_cpu({
+        "Name": "Cooler Master Hyper 212 CPU Cooler for Intel Core i7-13700K",
+        "Price": "39.99",
+    }) is None
+    assert ne._category_from_filename("newegg_cpu_cooler.csv") is None
+    assert ne._category_from_filename("newegg_keyboard.csv") is None
 
 
 def test_parse_gpu():
@@ -32,6 +38,15 @@ def test_parse_gpu():
 
     assert ne.parse_gpu({"Name": "Refurbished RTX 5070 Ti", "Price": "900"}) is None
     assert ne.parse_gpu({"Name": "RTX 5070 Ti water block", "Price": "100"}) is None
+    assert ne.parse_gpu({
+        "Name": "GPU Support Bracket for NVIDIA GeForce RTX 4090",
+        "Price": "59.99",
+    }) is None
+
+
+def test_num_handles_commas_and_currency():
+    assert ne._num("$1,299.99") == 1299.99
+    assert ne._num("1,000 W") == 1000
 
 
 def test_parse_memory():

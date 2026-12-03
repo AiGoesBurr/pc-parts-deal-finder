@@ -39,6 +39,46 @@ def test_api_data():
     assert isinstance(j["rows"], list)
 
 
+def test_oversized_request_bodies_are_rejected():
+    c = app.test_client()
+    r = c.post(
+        "/api/alerts",
+        data=b"x" * (app.config["MAX_CONTENT_LENGTH"] + 1),
+        content_type="application/json",
+    )
+    assert r.status_code == 413
+
+
+def test_public_posts_reject_non_object_json(monkeypatch):
+    client = app.test_client()
+    assert client.post("/api/csp-report", json=[]).status_code == 204
+    assert client.post("/api/vitals", json=[1]).status_code == 204
+    monkeypatch.setattr(app_module.alert_store, "enabled", lambda: True)
+    assert client.post("/api/alerts", json=[1]).status_code == 400
+
+
+def test_malformed_external_urls_do_not_raise():
+    assert app_module._safe_http_url("http://[") == ""
+    assert app_module._is_direct_deal({"link": "http://["}) is False
+
+
+def test_refresh_does_not_redirect_to_an_external_referrer(monkeypatch):
+    monkeypatch.setenv("SCRAPE_TOKEN", "secret")
+    monkeypatch.setattr(app_module, "get_data", lambda **kwargs: None)
+    response = app.test_client().post(
+        "/refresh",
+        headers={"X-Scrape-Token": "secret", "Referer": "https://evil.example/"},
+    )
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+
+def test_autobuild_rejects_non_finite_budget():
+    c = app.test_client()
+    assert c.get("/api/autobuild?budget=nan").status_code == 400
+    assert c.get("/api/autobuild?budget=inf").status_code == 400
+
+
 def test_api_data_ignores_malformed_rows(monkeypatch):
     monkeypatch.setattr(app_module, "get_data", lambda region="us": {
         "cpus": [{"name": "Test CPU", "price": 100}, "bad row", None],
@@ -675,6 +715,32 @@ def test_deal_price_parser_skips_savings():
     assert app_module._parse_price("$99.99 (was $129.99)") == 99.99
 
 
+def test_price_parser_ignores_gift_cards_and_msrp():
+    assert app_module._parse_price("Corsair RM850x PSU + $50 gift card") is None
+    assert app_module._parse_price("Get a $50 gift card with $500 purchase") is None
+    assert app_module._parse_price("Save $300 on this $1,499 HP Omen Gaming Desktop PC") == 1499
+    assert app_module._parse_price("$99.99 (was $129.99)") == 99.99
+
+
+def test_deal_accessories_are_not_pc_parts():
+    assert app_module._deal_category("SanDisk Extreme 128GB microSDXC Memory Card") == "other"
+    assert app_module._deal_category("Piano Keyboard 88 Keys") == "other"
+    assert app_module._deal_category("CNC Router Machine 3 Axis") == "other"
+    assert app_module._deal_category("Monitor Stand for 27 inch Display") == "other"
+
+
+def test_deal_part_matching_respects_the_deal_category():
+    index = app_module._deal_part_index("us")
+    cooler = app_module._match_deal_part(
+        {"title": "Noctua NH-D15 CPU Cooler for AMD Ryzen 7 9800X3D",
+         "cat": "cooler"}, index)
+    assert not cooler or cooler["cat"] != "cpu"
+    combo = app_module._match_deal_part(
+        {"title": "AMD Ryzen 7 9800X3D + MSI MAG B650 Tomahawk Motherboard Combo",
+         "cat": "motherboard"}, index)
+    assert not combo or combo["cat"] != "cpu"
+
+
 def test_deal_part_matching():
     index = app_module._deal_part_index("us")
     match = app_module._match_deal_part({"title": "GeForce RTX 5070 Ti graphics card"}, index)
@@ -748,7 +814,10 @@ def test_alerts_are_disabled_and_cron_is_protected(monkeypatch):
                                            "consent": True})
     assert response.status_code == 503
     assert c.post("/api/alerts/run").status_code == 403
-    assert c.get("/alerts/confirm?token=missing").status_code == 404
+    confirm = c.get("/alerts/confirm?token=missing")
+    assert confirm.status_code == 404
+    assert confirm.headers["Cache-Control"] == "no-store"
+    assert confirm.headers["X-Robots-Tag"] == "noindex"
     assert c.get("/alerts/unsubscribe?token=missing").status_code == 404
 
 
@@ -766,6 +835,30 @@ def test_alert_store_double_opt_in(monkeypatch, tmp_path):
     assert record and record["confirmed"]
     assert alerts.unsubscribe(record["token"])
     assert alerts._load_all() == []
+
+
+def test_alert_subscription_uses_the_requested_region(monkeypatch):
+    uk = app_module.get_data(region="uk") or {}
+    row = next(r for r in uk.get("cpus", []) if r.get("name"))
+    captured = {}
+
+    def fake_subscribe(email, cat, name, target, region, slug, base_url):
+        captured["region"] = region
+        return True, "ok"
+
+    app_module._RATE_BUCKETS.clear()
+    monkeypatch.setattr(app_module.alert_store, "enabled", lambda: True)
+    monkeypatch.setattr(app_module.alert_store, "subscribe", fake_subscribe)
+    response = app.test_client().post("/api/alerts", json={
+        "email": "user@example.com",
+        "cat": "cpu",
+        "name": row["name"],
+        "target": 100,
+        "consent": True,
+        "region": "uk",
+    })
+    assert response.status_code == 200
+    assert captured["region"] == "uk"
 
 
 def test_part_alert_form_appears_when_configured(monkeypatch):

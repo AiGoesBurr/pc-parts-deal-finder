@@ -52,12 +52,38 @@ def test_regional_paths_are_self_canonical_with_hreflang():
     assert 'href="http://localhost/uk/category/cpu"' in category
     assert 'href="/uk/deals"' in category
     assert 'hreflang="en-US"' in category
-    assert 'hreflang="de-DE"' in category
+    assert 'hreflang="en-DE"' in category
 
     core = client.get("/sitemap-core.xml").get_data(as_text=True)
     assert "http://localhost/uk/category/cpu" in core
+    assert "http://localhost/deals" in core
+    assert "http://localhost/uk/deals" not in core
+    assert "/watchlist" not in core
     parts = client.get("/sitemap-parts-1.xml").get_data(as_text=True)
     assert "http://localhost/uk/part/cpu/" in parts
+
+
+def test_empty_adsense_env_uses_default(monkeypatch):
+    monkeypatch.setenv("ADSENSE_CLIENT", "")
+    client = app.test_client()
+    html = client.get("/").get_data(as_text=True)
+    assert 'content="ca-pub-2012616805883507"' in html
+    ads = client.get("/ads.txt").get_data(as_text=True)
+    assert "pub-2012616805883507" in ads
+
+
+def test_onrender_host_uses_custom_canonical(monkeypatch):
+    monkeypatch.setattr(
+        app_module.alert_store, "BASE_URL", "https://pc-parts-an-deals.foo"
+    )
+    html = app.test_client().get(
+        "/", base_url="https://pc-parts-an-deals.onrender.com"
+    ).get_data(as_text=True)
+    assert 'href="https://pc-parts-an-deals.foo/"' in html
+    robots = app.test_client().get(
+        "/robots.txt", base_url="https://pc-parts-an-deals.onrender.com"
+    ).get_data(as_text=True)
+    assert "https://pc-parts-an-deals.foo/sitemap.xml" in robots
 
 
 def test_query_region_redirects_to_path():
@@ -69,6 +95,31 @@ def test_query_region_redirects_to_path():
     us = client.get("/us/category/cpu")
     assert us.status_code == 301
     assert us.headers["Location"].endswith("/category/cpu")
+
+    regional = client.get("/it/category/cpu?region=us")
+    assert regional.status_code == 301
+    assert regional.headers["Location"].endswith("/category/cpu")
+
+
+def test_region_switch_link_is_not_prefixed_back_to_the_same_region():
+    html = app.test_client().get("/it/category/cpu").get_data(as_text=True)
+    assert 'href="/category/cpu?region=us"' in html
+    assert 'href="/it/category/cpu?region=us"' not in html
+
+
+def test_part_short_link_keeps_the_active_region():
+    response = app.test_client().get("/uk/part/intel-arc-b580")
+    assert response.status_code == 301
+    assert response.headers["Location"].endswith("/uk/part/gpu/intel-arc-b580")
+
+
+def test_untrusted_host_is_rejected(monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://pc-parts-an-deals.foo")
+    client = app.test_client()
+    assert client.get("/", base_url="https://evil.example").status_code == 400
+    assert client.get(
+        "/", base_url="https://pc-parts-an-deals.onrender.com"
+    ).status_code == 200
 
 
 def test_sitemaps_do_not_skew_page_latency(monkeypatch):

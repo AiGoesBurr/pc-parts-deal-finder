@@ -9,6 +9,9 @@
   {% elif action == "confirm" %}
   <h1 class="h3">Confirmation link not found</h1>
   <p class="muted">The link may have expired or already been used. You can create a new alert from the part page.</p>
+  {% elif action == "error" %}
+  <h1 class="h3">Alerts temporarily unavailable</h1>
+  <p class="muted">We could not reach alert storage. Your subscription was not changed. Please try this link again in a few minutes.</p>
   {% elif action == "unsubscribe" and ok %}
   <h1 class="h3">Unsubscribed</h1>
   <p>You will no longer receive this alert. No further action is needed.</p>

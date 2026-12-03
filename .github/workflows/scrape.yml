@@ -59,4 +59,8 @@ jobs:
               -X POST -H "X-Scrape-Token: $SCRAPE_TOKEN" \
               "https://pc-parts-an-deals.foo/api/scrape?region=$region")
             echo "$region HTTP status: $HTTP_CODE"
+            if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+              echo "Scrape trigger failed for $region"
+              exit 1
+            fi
           done

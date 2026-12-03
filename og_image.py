@@ -54,7 +54,7 @@ def _wrap(draw, text, font, max_width):
     return lines
 
 
-def render(name, category, price=None, symbol="$"):
+def render(name, category, price=None, symbol="$", site_host=None):
     image = Image.new("RGB", (1200, 630), BG)
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, 1200, 12), fill=ACCENT)
@@ -79,7 +79,8 @@ def render(name, category, price=None, symbol="$"):
 
     draw.text((100, 585), "Specs · price history · alternatives · retailer links",
               font=_font(22), fill=MUTED)
-    draw.text((820, 585), "pc-parts-an-deals.onrender.com", font=_font(20), fill=MUTED)
+    draw.text((820, 585), site_host or "pc-parts-an-deals.foo",
+              font=_font(20), fill=MUTED)
 
     output = io.BytesIO()
     image.save(output, format="PNG", optimize=True)

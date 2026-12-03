@@ -56,11 +56,12 @@ The price history file keeps 30 daily snapshots and is loaded from either
 newer.
 
 Regional pages use path prefixes rather than query strings: `/uk/...`,
-`/ca/...`, `/au/...`, `/de/...`, etc. Every page has a self-canonical URL plus
-`hreflang` alternates for the regions that have a committed snapshot, with
-`x-default` pointing at the US page. Old `?region=uk` links redirect to the
-path URL, and region pages that have no local data are marked `noindex` rather
-than being indexed as empty duplicates.
+`/ca/...`, `/au/...`, `/de/...`, etc. Indexable pages have a self-canonical URL
+plus `hreflang` alternates for the regions that have a committed snapshot, with
+`x-default` pointing at the US page. The locale codes describe the page language
+and target market (for example `en-DE`), not a translation. Old `?region=uk`
+links redirect to the path URL, and region pages that have no local data are
+marked `noindex` rather than being indexed as empty duplicates.
 
 The manual refresh button is disabled by default. To show it on a private
 instance, set `ENABLE_REFRESH=1`. `/refresh` and `/api/scrape` also require
@@ -73,14 +74,16 @@ the part pages keep the local watchlist CTA and do not collect email addresses.
 
 ## Operations and observability
 
-- `/version` reports the app version, deploy commit, region, start time and
-  cache timestamp.
+- `/version` reports the app version, deploy commit, region, start time, uptime
+  and the last deal-feed update time.
 - `/health` includes CSP report counts, recent deal-link health, server p50/p95/p99
   response times and browser LCP/CLS/FCP/TTFB p75 values.
 - Browsers send Core Web Vitals with `navigator.sendBeacon` to `/api/vitals`.
   The summary is token-protected at `/api/vitals-summary`.
 - Set `CSP_REPORT_TOKEN`, `RUM_TOKEN`, `DEAL_LINK_TOKEN` and `SITE_URL`, then
-  add matching GitHub Actions secrets/variables. The CSP, observability and
+  add matching GitHub Actions secrets/variables. `SITE_URL` is the canonical
+  public origin used for `.onrender.com` requests, sitemap/robots URLs and email
+  links; `ALERT_BASE_URL` remains a fallback. The CSP, observability and
   deal-link workflows skip cleanly when their token is missing.
 - The weekly deal-link workflow checks 40 links per run. Only 404/410 responses
   and three consecutive connection failures hide a deal; retailer bot blocks
@@ -92,14 +95,17 @@ the part pages keep the local watchlist CTA and do not collect email addresses.
 
 ```bash
 py -3.11 -m pytest -q
-cd e2e && npm ci && npx playwright install chromium firefox webkit && npx playwright test
+cd e2e && npm ci && npx playwright install chromium firefox webkit && npx playwright test --grep-invert "visual baseline"
 py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --max-urls 50
 ```
 
-The Playwright suite covers desktop, mobile, Firefox and WebKit flows, price
-history, compare/build/PWA/API-failure states, axe scans and visual baselines.
-The scheduled workflows also run k6 load thresholds, desktop and mobile
-Lighthouse budgets, and a full sitemap/internal-link health check.
+Visual baselines are Windows-specific (`*-chromium-win32.png`). On Windows run
+the full suite (or `npx playwright test tests/visual.spec.js --project=chromium`);
+elsewhere exclude the visual baseline tests as shown above. The Playwright suite
+covers desktop, mobile, Firefox and WebKit flows, price history, compare/build/
+PWA/API-failure states, and axe scans. The scheduled workflows also run k6 load
+thresholds, desktop and mobile Lighthouse budgets, and a full sitemap/internal-
+link health check.
 
 ## Adding current parts
 
@@ -209,10 +215,13 @@ start. Logs are written to `%LOCALAPPDATA%\pcparts-newegg-watcher\watcher.log`.
 
 ### Product images
 
-Product images are never attached automatically just because an image search
+Product images are not attached automatically just because an image search
 returned something. Images are collected as candidates, reviewed side by side,
 and only then promoted. There are two collection paths that share the same
-verified-image map.
+verified-image map. A part without a promoted photo can still use the cautious
+`/api/image` lookup, which only accepts a search result when its page is on a
+trusted retailer/maker domain and the title matches the part exactly; the
+category SVG is the error fallback.
 
 #### One-click browser collection
 
@@ -388,10 +397,11 @@ python scripts/import_images.py "data/image_candidates/verified_images.csv"
 
 The importer re-checks that each URL is still a real image, then writes
 `datasets/verified_images.json`. Part pages and Open Graph tags prefer that map;
-anything without a verified photo keeps the category placeholder. For a single
-known remote URL, paste a row into `modern_images.template.csv` and import it the
-same way. For images already downloaded locally, use the one-click promoter above
-instead; it avoids depending on the retailer CDN later.
+without a promoted photo the cautious search lookup is used, and the category
+placeholder is the final fallback. For a single known remote URL, paste a row
+into `modern_images.template.csv` and import it the same way. For images already
+downloaded locally, use the one-click promoter above instead; it avoids
+depending on the retailer CDN later.
 
 `--force` re-fetches parts that already have a folder, `--dry-run` prints the
 target list and queries, `--review-only` rebuilds the gallery and contact sheets
@@ -444,8 +454,8 @@ Front-page picks use quality floors:
   PC parts, deduplicated, with merchant names, sale/original prices, discount
   percentages, search, minimum-discount and direct-retailer filters, discount
   sorting, relative timestamps, pagination and USD labels. The last good feed is
-  saved to `data/deals_us.json.gz`, so a restart serves it immediately instead
-  of waiting for every source. Dead links are hidden after a confirmed 404/410 or
+  saved to `data/deals_us.json.gz` on the running instance, so a restart on the
+  same disk serves it immediately; a fresh deploy refetches the feeds. Dead links are hidden after a confirmed 404/410 or
   three connection failures, and alive cards show the last link-check time.
 - Per-source deal health on `/sources`, including item counts, last successful
   fetch and the last error, so a blocked or broken source is visible instead of
@@ -463,9 +473,9 @@ Front-page picks use quality floors:
 - No account required.
 - Cookie consent gate: no advertising script loads unless the visitor accepts.
 - Part-page product images through a manually verified image map, with a
-  placeholder fallback, one-click browser collection, a batch review
-  gallery/contact sheets, locally promoted images, and guaranteed 1200x630 PNG
-  Open Graph/Twitter previews.
+  cautious search lookup and category placeholder fallback, one-click browser
+  collection, a batch review gallery/contact sheets, locally promoted images,
+  and guaranteed 1200x630 PNG Open Graph/Twitter fallback previews.
 - Region-path SEO (`/uk`, `/ca`, `/au`, `/de`, etc.) with self-canonicals,
   reciprocal hreflang alternates, `x-default`, and region-aware sitemap URLs.
   Regions without local data are `noindex`.
@@ -473,8 +483,9 @@ Front-page picks use quality floors:
 - Deals link to matching CPU/GPU/storage/memory/PSU/case part pages only when
   the brand, model and capacity/wattage/generation agree; uncertain matches are
   left unlinked.
-- Accessibility/SEO checks: Lighthouse 100/100/100 on the dashboard, category and
-  part pages.
+- Accessibility/SEO checks: Lighthouse budgets target 80+ desktop performance,
+  90+ accessibility/best-practices/SEO and 75+ mobile performance; the scheduled
+  workflow enforces those thresholds on the dashboard, category and part pages.
 
 ## What is intentionally not promised
 

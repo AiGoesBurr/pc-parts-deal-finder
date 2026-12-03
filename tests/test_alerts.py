@@ -60,6 +60,64 @@ def test_subscribe_updates_existing_record(tmp_path, monkeypatch):
     assert records[0]["target"] == 450
 
 
+def test_confirmed_alert_update_requires_reconfirmation(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts, "_send", lambda *args, **kwargs: (True, ""))
+    kwargs = dict(email="a@example.com", cat="gpu", name="RTX 5070",
+                  region="us", slug="rtx-5070", base_url="https://example.com")
+    assert alerts.subscribe(target=500, **kwargs)[0]
+    record = alerts._load_all()[0]
+    assert alerts.confirm(record["token"])
+    old_token = record["token"]
+    assert alerts.subscribe(target=900, **kwargs)[0]
+    updated = alerts._load_all()[0]
+    assert updated["target"] == 900
+    assert updated["confirmed"] is False
+    assert updated["token"] != old_token
+    assert alerts.confirm(old_token) is None
+
+
+def test_confirm_reports_storage_outage(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: True)
+
+    def broken_get(key):
+        raise RuntimeError("upstash unavailable")
+
+    monkeypatch.setattr(alerts.upstash, "get", broken_get)
+    assert alerts.confirm("token") is alerts.STORAGE_ERROR
+    assert alerts.unsubscribe("token") is None
+
+
+def test_subscribe_caps_alerts_per_email(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts, "MAX_PER_EMAIL", 1)
+    monkeypatch.setattr(alerts, "_send", lambda *args, **kwargs: (True, ""))
+    assert alerts.subscribe(
+        "a@example.com", "gpu", "RTX 5070", 500, "us", "rtx-5070", "https://example.com"
+    )[0]
+    ok, message = alerts.subscribe(
+        "a@example.com", "gpu", "RTX 5080", 600, "us", "rtx-5080", "https://example.com"
+    )
+    assert not ok
+    assert "too many" in message
+
+
+def test_email_provider_network_error_is_reported(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+
+    def broken_post(*args, **kwargs):
+        raise alerts.requests.RequestException("network down")
+
+    monkeypatch.setattr(alerts.requests, "post", broken_post)
+    ok, message = alerts._send(
+        "user@example.com", "Subject", "<p>Body</p>", "Body", "token",
+        "https://example.com",
+    )
+    assert not ok
+    assert "network" in message or "request" in message
+
+
 def test_confirmation_body_escapes_html(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     captured = {}
@@ -74,6 +132,23 @@ def test_confirmation_body_escapes_html(tmp_path, monkeypatch):
     assert alerts._send_confirmation(record, "https://example.com")[0]
     assert "&lt;script&gt;" in captured["html"]
     assert "<script>alert(1)</script>" not in captured["html"]
+
+
+def test_alert_email_links_to_the_subscribers_region(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    captured = {}
+
+    def fake_send(email, subject, html_body, text_body, token, base_url=None):
+        captured["html"] = html_body
+        return True, ""
+
+    monkeypatch.setattr(alerts, "_send", fake_send)
+    record = {
+        "email": "a@example.com", "name": "NVIDIA RTX 5070", "target": 500,
+        "token": "t", "cat": "gpu", "slug": "nvidia-rtx-5070", "region": "uk",
+    }
+    assert alerts._send_alert(record, 450, "https://example.com")[0]
+    assert "https://example.com/uk/part/gpu/nvidia-rtx-5070" in captured["html"]
 
 
 def test_run_sends_once_per_day_and_skips_above_target(tmp_path, monkeypatch):
@@ -96,6 +171,25 @@ def test_run_sends_once_per_day_and_skips_above_target(tmp_path, monkeypatch):
     assert result["failed"] == 0
     again = alerts.run(lambda cat, name, region: prices.get(name), "https://example.com")
     assert again["sent"] == 0
+
+
+def test_failed_storage_read_does_not_overwrite_alerts(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: True)
+
+    def broken_get(key):
+        raise RuntimeError("upstash unavailable")
+
+    saved = []
+    monkeypatch.setattr(alerts.upstash, "get", broken_get)
+    monkeypatch.setattr(alerts, "_save_all", lambda records: saved.append(records))
+    ok, message = alerts.subscribe(
+        "user@example.com", "gpu", "Intel Arc B580", 200, "us",
+        "intel-arc-b580", "https://example.test",
+    )
+    assert not ok
+    assert "storage" in message
+    assert saved == []
 
 
 def test_upstash_storage_roundtrip(tmp_path, monkeypatch):

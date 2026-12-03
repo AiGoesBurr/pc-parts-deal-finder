@@ -11,5 +11,5 @@ services:
     domains:
       - pc-parts-an-deals.foo
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.11"
+      - key: SITE_URL
+        value: https://pc-parts-an-deals.foo

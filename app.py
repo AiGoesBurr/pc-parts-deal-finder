@@ -6,10 +6,12 @@ import csv, gzip, io, json, os, logging, threading as _threading, time as _time,
 logger = logging.getLogger("pcparts.app")
 import hashlib
 import ipaddress
+import math
 import mimetypes
 import secrets
 import unicodedata
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape as xml_escape
 from collections import deque, OrderedDict
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -34,6 +36,42 @@ mimetypes.add_type("image/webp", ".webp")
 app = Flask(__name__)
 STATIC_MAX_AGE = 31536000
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = STATIC_MAX_AGE
+# Public JSON and form endpoints never need large bodies. This bounds memory
+# use from oversized posts before Flask parses them.
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
+
+
+def _allowed_request_hosts():
+    """Hosts accepted in the Host header for canonical/sitemap safety."""
+    hosts = {"localhost", "127.0.0.1", "::1"}
+    configured = False
+    for value in (os.environ.get("SITE_URL"), os.environ.get("ALERT_BASE_URL")):
+        if not value:
+            continue
+        try:
+            host = (urlsplit(value).hostname or "").lower().rstrip(".")
+        except ValueError:
+            continue
+        if not host:
+            continue
+        configured = True
+        hosts.add(host)
+        hosts.add(host[4:] if host.startswith("www.") else "www." + host)
+    return hosts, configured
+
+
+@app.before_request
+def _validate_host():
+    try:
+        host = (urlsplit("//" + (request.host or "")).hostname or "").lower().rstrip(".")
+    except ValueError:
+        abort(400)
+    allowed, configured = _allowed_request_hosts()
+    if host in allowed or host.endswith(".onrender.com"):
+        return None
+    if not configured:
+        return None
+    abort(400)
 
 def _as_datetime(value):
     """Best-effort conversion of epoch seconds, ISO strings and RSS dates."""
@@ -254,7 +292,11 @@ def csp_report():
     entry = {"at": _time.time(), "directive": "", "blocked": "", "document": ""}
     try:
         payload = json.loads(raw) if raw else {}
+        if not isinstance(payload, dict):
+            return "", 204
         report = payload.get("csp-report") or payload
+        if not isinstance(report, dict):
+            return "", 204
         entry.update({
             "directive": str(report.get("violated-directive") or report.get("effective-directive") or "")[:120],
             "blocked": str(report.get("blocked-uri") or "")[:300],
@@ -267,7 +309,7 @@ def csp_report():
         _CSP_STATS["last"] = entry["at"]
         _CSP_REPORTS.append(entry)
     if raw:
-        logger.warning("csp report: %s", raw)
+        logger.warning("csp report: %s", raw.replace("\n", " ")[:500])
     return "", 204
 
 
@@ -305,6 +347,8 @@ def api_vitals():
     if _rate_limited("vitals", 120):
         return "", 204
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return "", 204
     name = str(payload.get("name") or "").upper()
     if name not in VITAL_NAMES:
         return "", 204
@@ -450,10 +494,21 @@ def _persist_region(response):
     try:
         wanted = request.args.get("region")
         if wanted in REGION_CURRENCY:
-            response.set_cookie("region", wanted, max_age=365 * 86400, samesite="Lax")
+            response.set_cookie(
+                "region", wanted, max_age=365 * 86400,
+                samesite="Lax", secure=request.is_secure,
+            )
     except Exception:
         pass
     return response
+
+
+@app.before_request
+def _limit_request_body():
+    """Reject oversized bodies before any route or parser reads them."""
+    limit = app.config.get("MAX_CONTENT_LENGTH")
+    if limit and request.content_length and request.content_length > limit:
+        abort(413)
 
 
 @app.before_request
@@ -466,16 +521,18 @@ def _new_csp_nonce():
         if request.query_string:
             target += "?" + request.query_string.decode("latin-1")
         return redirect(target, code=301)
-    # Old ?region= links should land on the path-based regional URL once.
-    if (not g.region_prefix and request.method in ("GET", "HEAD")
+    # Old ?region= links, including links generated on a regional page, should
+    # land on the path-based URL for the requested market exactly once.
+    if (request.method in ("GET", "HEAD")
             and not request.path.startswith(
                 ("/api/", "/static/", "/sitemap", "/export/", "/sw.js")
             )):
+        current = g.region_prefix.lstrip("/") or "us"
         wanted = request.args.get("region")
-        if wanted in REGION_CURRENCY and wanted != "us":
+        if wanted in REGION_CURRENCY and wanted != current:
             args = request.args.to_dict(flat=False)
             args.pop("region", None)
-            target = "/" + wanted + request.path
+            target = _region_path(wanted) + request.path
             if args:
                 target += "?" + urlencode(args, doseq=True)
             return redirect(target, code=301)
@@ -562,6 +619,8 @@ def _prefix_region_links(response):
         if path.startswith(("/static/", "/api/", "/sitemap", "/robots.txt",
                             "/sw.js", "/manifest", "/favicon")):
             return match.group(0)
+        if _re.search(r"[?&]region=[a-z]{2}(?:&|$)", path):
+            return match.group(0)
         return f'{attr}="{prefix}{path}"'
 
     html = _re.sub(r'\b(href|action)="(/[^"]*)"', repl, html)
@@ -606,6 +665,7 @@ def inject_region():
         not region_available
         or request.endpoint is None
         or request.endpoint in ("search", "watchlist", "savedbuilds")
+        or (request.endpoint == "deals" and reg != "us")
     )
     return {"region": reg, "currency_symbol": sym,
             "is_local": is_local,
@@ -616,6 +676,7 @@ def inject_region():
             "region_has_data": region_available,
             "region_prefix": getattr(g, "region_prefix", ""),
             "region_canonical": _region_url(),
+            "site_origin": _page_origin(),
             "hreflang_links": _hreflang_links(available_regions) if not noindex else [],
             "region_noindex": noindex,
             "data_saved_ts": saved_ts,
@@ -623,7 +684,7 @@ def inject_region():
             "prices_are_recent": age_days is not None and age_days <= 14,
             "alerts_enabled": alert_store.enabled(),
             "csp_nonce": getattr(g, "csp_nonce", ""),
-            "adsense_client": os.environ.get("ADSENSE_CLIENT", "ca-pub-2012616805883507")}
+            "adsense_client": os.environ.get("ADSENSE_CLIENT") or "ca-pub-2012616805883507"}
 
 CATS = {
     "cpu": {"key": "cpus", "title": "CPUs", "value_col": "value", "value_label": "CPU Value (Mark/$)"},
@@ -724,9 +785,9 @@ def _dedupe_models(cat, rows):
 
 REGION_HREFLANG = {
     "us": "en-US", "uk": "en-GB", "ca": "en-CA", "au": "en-AU",
-    "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "it": "it-IT",
-    "in": "en-IN", "nz": "en-NZ", "ie": "en-IE", "be": "nl-BE",
-    "se": "sv-SE",
+    "de": "en-DE", "fr": "en-FR", "es": "en-ES", "it": "en-IT",
+    "in": "en-IN", "nz": "en-NZ", "ie": "en-IE", "be": "en-BE",
+    "se": "en-SE",
 }
 
 
@@ -765,11 +826,27 @@ def _region_path(region):
     return "" if region == "us" else "/" + region
 
 
+def _site_origin():
+    """Return the configured public origin, independent of the request host."""
+    return (os.environ.get("SITE_URL") or alert_store.BASE_URL or "").rstrip("/")
+
+
+def _page_origin():
+    """Prefer the canonical custom domain when the request came via onrender."""
+    try:
+        host = (urlsplit("//" + (request.host or "")).hostname or "").lower()
+    except ValueError:
+        host = ""
+    if host.endswith(".onrender.com") and _site_origin():
+        return _site_origin()
+    return request.host_url.rstrip("/")
+
+
 def _region_url(path=None, region=None, external=True):
     """Absolute URL for the current page in a given region."""
     path = request.path if path is None else path
     region = _region() if region is None else region
-    base = request.host_url.rstrip("/") if external else ""
+    base = _page_origin() if external else ""
     return f"{base}{_region_path(region)}{path}"
 
 
@@ -791,8 +868,20 @@ def _hreflang_links(available_regions=None):
     return links
 
 def _safe_http_url(value):
-    value = str(value or "").strip()
-    return value if value.startswith(("http://", "https://")) else ""
+    """Lightweight scheme/host check for links we render but never fetch."""
+    raw = str(value or "").strip()
+    if not raw or any(ch in raw for ch in "\\\x00\r\n\t "):
+        return ""
+    try:
+        parts = urlsplit(raw)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            return ""
+        if parts.username or parts.password:
+            return ""
+        parts.port
+    except ValueError:
+        return ""
+    return raw
 
 
 def _rows(cat):
@@ -1042,7 +1131,9 @@ def refresh():
     if not _authorized(request):
         return "forbidden", 403
     get_data(force=True, region=_region())
-    return redirect(request.referrer or url_for("index"))
+    referrer = request.referrer or ""
+    target = referrer if referrer.startswith(request.host_url) else url_for("index")
+    return redirect(target)
 
 @app.route("/install")
 def install():
@@ -1299,6 +1390,18 @@ KNOWN_NON_PC_DEAL_RE = _re.compile(
     r"huggies|easy\s+ups|baby|infant|toddler|nursery|stroller)\b",
     _re.I,
 )
+DEAL_ACCESSORY_RE = _re.compile(
+    r"\b(?:memory\s*cards?|micro\s*sd(?:xc)?|sd\s*card|flash\s*card|cfexpress|"
+    r"piano|midi\s+keyboard|cnc|mouse\s*pads?|keyboard\s+(?:accessor(?:y|ies)|wrist)|"
+    r"monitor\s+(?:stand|mount|arm|riser)|desk\s+mount)\b",
+    _re.I,
+)
+MONITOR_DEAL_RE = _re.compile(r"\b(?:monitor|display)\b", _re.I)
+MONITOR_SPEC_RE = _re.compile(
+    r"\b(?:4k|5k|1440p|1080p|qhd|uhd|oled|ips|\d{2,3}\s*hz|"
+    r"\d{2}(?:\.\d)?\s*(?:inch|inches|\"))\b",
+    _re.I,
+)
 
 
 def _is_known_non_pc_deal(title):
@@ -1307,6 +1410,7 @@ def _is_known_non_pc_deal(title):
         _is_power_tool_router(title)
         or _is_home_audio(title)
         or KNOWN_NON_PC_DEAL_RE.search(title or "")
+        or DEAL_ACCESSORY_RE.search(title or "")
     )
 
 
@@ -1417,6 +1521,10 @@ def _is_pc_part(title):
         return False
     if _is_complete_system(title):
         return True
+    # A real monitor can share a brand name with a laptop line (Predator,
+    # Omen, Legion). Resolution/refresh context makes it a PC component.
+    if MONITOR_DEAL_RE.search(low) and MONITOR_SPEC_RE.search(low):
+        return True
     # Laptop RAM/SSD upgrades are components, not complete systems.
     if ((_keyword_in_text("laptop", low) or _keyword_in_text("notebook", low))
             and any(_keyword_in_text(k, low) for k in
@@ -1457,9 +1565,17 @@ def _parse_price(title):
     for match in _re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", text):
         before = text[max(0, match.start() - 30):match.start()].lower()
         after = text[match.end():match.end() + 14].lower()
-        if _re.search(r"(?:save|saves|was|reg\.?|regular|list|compare|worth|value of)\s*$", before):
+        if _re.search(r"(?:save|saves|was|reg\.?|regular|list|msrp|compare|worth|value of)\s*$", before):
             continue
         if _re.match(r"\s*(?:off|less|savings)\b", after):
+            continue
+        if _re.match(r"\s*(?:gift\s*card|rebate|coupon|store\s*credit)\b", after):
+            continue
+        if _re.search(r"(?:gift\s*card|coupon|rebate)\s*$", before):
+            continue
+        if "gift card" in before or "coupon" in before or "rebate" in before:
+            continue
+        if _re.search(r"(?:purchase|spend|order)\s*$", before):
             continue
         try:
             return float(match.group(1).replace(",", ""))
@@ -1906,8 +2022,8 @@ def _deal_part_index(region="us"):
             cpu[key] = row
     for row in cache.get("gpus", []) or []:
         key = gpu_model_key(row.get("name") or "")
-        if key and key not in gpu and row.get("name"):
-            gpu[key] = row
+        if key and row.get("name"):
+            gpu.setdefault(key, []).append(row)
     index = (cpu, gpu, _build_extra_part_index(cache))
     if len(_DEAL_PART_INDEX_CACHE) > 8:
         _DEAL_PART_INDEX_CACHE.clear()
@@ -1917,19 +2033,36 @@ def _deal_part_index(region="us"):
 
 def _match_deal_part(deal, index):
     title = deal.get("title") or ""
+    cat = deal.get("cat")
     if _is_complete_system(title):
         return None
     cpu, gpu, *rest = index
-    gpu_key = gpu_model_key(title)
-    if gpu_key and gpu_key in gpu:
-        row = gpu[gpu_key]
-        return {"cat": "gpu", "name": row.get("name"), "slug": part_slug(row.get("name") or ""), "price": row.get("price")}
-    cpu_key = cpu_model_key(title)
-    if cpu_key and cpu_key in cpu:
-        row = cpu[cpu_key]
-        return {"cat": "cpu", "name": row.get("name"), "slug": part_slug(row.get("name") or ""), "price": row.get("price")}
-    if rest:
-        return _match_extra_part(title, deal.get("cat"), rest[0])
+    if cat in (None, "other", "gpu"):
+        gpu_key = gpu_model_key(title)
+        if gpu_key and gpu_key in gpu:
+            candidates = gpu[gpu_key]
+            vram_match = _re.search(r"\b(\d+)\s*GB\b", title, _re.I)
+            vram = int(vram_match.group(1)) if vram_match else None
+            row = None
+            if vram is not None:
+                exact = [r for r in candidates if r.get("vram_gb") == vram]
+                if len(exact) == 1:
+                    row = exact[0]
+            elif len(candidates) == 1:
+                row = candidates[0]
+            if row is not None:
+                return {"cat": "gpu", "name": row.get("name"),
+                        "slug": part_slug(row.get("name") or ""),
+                        "price": row.get("price")}
+    if cat in (None, "other", "cpu"):
+        cpu_key = cpu_model_key(title)
+        if cpu_key and cpu_key in cpu:
+            row = cpu[cpu_key]
+            return {"cat": "cpu", "name": row.get("name"),
+                    "slug": part_slug(row.get("name") or ""),
+                    "price": row.get("price")}
+    if cat in (None, "other") or rest:
+        return _match_extra_part(title, cat, rest[0]) if rest else None
     return None
 
 
@@ -2015,7 +2148,10 @@ DIRECT_RETAILER_HOSTS = {
 def _is_direct_deal(deal):
     if deal.get("source") in DIRECT_DEAL_SOURCES:
         return True
-    host = (urlsplit(deal.get("link") or "").hostname or "").lower()
+    link = _safe_http_url(deal.get("link"))
+    if not link:
+        return False
+    host = (urlsplit(link).hostname or "").lower()
     return any(host == domain or host.endswith("." + domain)
                for domain in DIRECT_RETAILER_HOSTS)
 
@@ -2029,8 +2165,8 @@ def _exact_retailer_url(row, region="us"):
     if region != "us":
         return None
     for key in ("link", "price_link"):
-        link = (row.get(key) or "").strip()
-        if not link.startswith(("http://", "https://")):
+        link = _safe_http_url(row.get(key))
+        if not link:
             continue
         host = (urlsplit(link).hostname or "").lower()
         if host == "pcpartpicker.com" or host.endswith(".pcpartpicker.com"):
@@ -2399,12 +2535,21 @@ def _fetch_reddit_deals(deals, seen):
         )
         response.raise_for_status()
         payload = response.json()
+        if not isinstance(payload, dict):
+            return 0, "invalid Reddit response"
     except Exception as exc:
         return 0, str(exc)
 
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return 0, "invalid Reddit response"
     before = len(deals)
-    for child in (payload.get("data", {}).get("children") or []):
+    for child in (data.get("children") or []):
+        if not isinstance(child, dict):
+            continue
         post = child.get("data") or {}
+        if not isinstance(post, dict):
+            continue
         title = post.get("title") or ""
         if not _is_strong_pc_deal(title):
             continue
@@ -2434,7 +2579,9 @@ def _ensure_deals_loaded():
         stored = snapshot.get("deals") if isinstance(snapshot.get("deals"), list) else []
         deals = []
         for deal in stored:
-            if not isinstance(deal, dict) or not deal.get("title") or not deal.get("link"):
+            if not isinstance(deal, dict) or not deal.get("title"):
+                continue
+            if not _safe_http_url(deal.get("link")):
                 continue
             if _is_known_non_pc_deal(deal.get("title")):
                 continue
@@ -2481,10 +2628,11 @@ def _merge_source_state(state, previous):
     return state
 
 
-def _refresh_deals():
+def _refresh_deals_inner():
     global _deals_cache
     _ensure_deals_loaded()
     previous = list(_deals_cache.get("data") or [])
+    previous_at = _deals_cache.get("at")
     previous_sources = dict(_deals_cache.get("sources") or {})
     deals = []
     seen = {}
@@ -2573,19 +2721,36 @@ def _refresh_deals():
 
     state = _merge_source_state(state, previous_sources)
     # If every source failed, keep the last good feed rather than publishing
-    # an empty page. Source health still records the failures.
+    # an empty page. Source health still records the failures, and the old
+    # timestamp is preserved so the UI does not claim the feed is fresh.
+    used_previous = False
     if not deals and previous:
         deals = previous
+        used_previous = True
     deals = [_correct_deal_category(d) for d in deals]
     deals = _dedupe_deals(deals)
 
-    _deals_cache = {"at": now, "data": deals, "loading": False,
+    cache_at = previous_at if used_previous and previous_at else now
+    cache_iso = (now_iso if cache_at == now
+                 else datetime.fromtimestamp(cache_at, tz=timezone.utc).isoformat())
+    _deals_cache = {"at": cache_at, "data": deals, "loading": False,
                     "sources": state, "loaded": True}
     try:
-        deal_store.save({"_saved_at": now, "_saved_at_iso": now_iso,
+        deal_store.save({"_saved_at": cache_at, "_saved_at_iso": cache_iso,
                          "deals": deals, "sources": state})
     except Exception as exc:
         logger.warning("could not save deal snapshot: %s", exc)
+
+
+def _refresh_deals():
+    """Run a refresh without ever leaving the loading flag stuck on failure."""
+    try:
+        _refresh_deals_inner()
+    except Exception as exc:
+        logger.warning("deal refresh failed: %s", exc)
+    finally:
+        with _deals_lock:
+            _deals_cache["loading"] = False
 
 
 def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
@@ -2724,7 +2889,9 @@ def contact():
 
 @app.route("/ads.txt")
 def ads_txt():
-    pub = os.environ.get("ADSENSE_CLIENT", "ca-pub-2012616805883507").replace("ca-pub-", "pub-")
+    pub = (os.environ.get("ADSENSE_CLIENT") or "ca-pub-2012616805883507").replace(
+        "ca-pub-", "pub-"
+    )
     body = f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n"
     return Response(body, mimetype="text/plain")
 
@@ -3140,6 +3307,24 @@ def _find_part_matches(cache, cat, slug):
 _OG_CACHE = {}
 
 
+@app.route("/api/og/site.png")
+def site_og_image():
+    """1200x630 social preview used by pages without a specific photo."""
+    site_host = urlsplit(_page_origin()).hostname or "pc-parts-an-deals.foo"
+    key = ("site", site_host)
+    png = _OG_CACHE.get(key)
+    if png is None:
+        png = og_render.render(
+            "PC Parts Deal Finder", "Compare PC parts by value",
+            None, "$", site_host,
+        )
+        if len(_OG_CACHE) > 256:
+            _OG_CACHE.clear()
+        _OG_CACHE[key] = png
+    return Response(png, mimetype="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.route("/api/og/<cat>/<slug>.png")
 def part_og_image(cat, slug):
     """Guaranteed 1200x630 PNG social preview for a part page."""
@@ -3155,10 +3340,12 @@ def part_og_image(cat, slug):
     cache = get_data(region=region) or {}
     price = main.get("price")
     symbol = cache.get("_currency_symbol", "$")
-    key = (cat, slug, round(float(price), 2) if price is not None else None, region)
+    site_host = urlsplit(_page_origin()).hostname or "pc-parts-an-deals.foo"
+    key = (cat, slug, round(float(price), 2) if price is not None else None,
+           region, site_host)
     png = _OG_CACHE.get(key)
     if png is None:
-        png = og_render.render(name, CATS[cat]["title"], price, symbol)
+        png = og_render.render(name, CATS[cat]["title"], price, symbol, site_host)
         if len(_OG_CACHE) > 256:
             _OG_CACHE.clear()
         _OG_CACHE[key] = png
@@ -3203,11 +3390,11 @@ def part_page(cat, slug):
     image_params = {"q": name, "cat": cat}
     if exact_url:
         image_params["link"] = exact_url
-    proxy_image = request.url_root.rstrip("/") + url_for("api_image", **image_params)
+    proxy_image = _page_origin() + url_for("api_image", **image_params)
     verified_image = verified_image_url(name)
     verified_absolute = None
     if verified_image:
-        verified_absolute = (request.url_root.rstrip("/") + verified_image
+        verified_absolute = (_page_origin() + verified_image
                              if verified_image.startswith("/") else verified_image)
     image_info = verified_image_info(name)
     if image_info:
@@ -3217,7 +3404,7 @@ def part_page(cat, slug):
         part_image = proxy_image
         part_srcset = None
     og_image_url = verified_absolute or (
-        request.url_root.rstrip("/") + url_for("part_og_image", cat=cat, slug=slug)
+        _page_origin() + url_for("part_og_image", cat=cat, slug=slug)
     )
     history = get_price_history(cat, name, region)
     stats = _part_history_stats(history)
@@ -3279,7 +3466,10 @@ def part_short(slug):
     if not matches:
         abort(404)
     if len(matches) == 1:
-        return redirect(url_for("part_page", cat=matches[0]["cat"], slug=slug), code=301)
+        target = _region_path(_region()) + url_for(
+            "part_page", cat=matches[0]["cat"], slug=slug
+        )
+        return redirect(target, code=301)
     return render_template("part_choose.html", slug=slug, matches=matches, cats=CATS)
 
 
@@ -3420,8 +3610,10 @@ PLACEHOLDER_LABELS = {"cpu": "CPU", "gpu": "GPU", "memory": "RAM", "storage": "S
 @app.route("/api/image")
 def api_image():
     q = request.args.get("q", "").strip()[:200]
-    link = request.args.get("link", "").strip() or None
+    link = (request.args.get("link") or "").strip()[:2000] or None
     cat = request.args.get("cat", "")
+    if _rate_limited("api_image", 60):
+        return redirect(url_for("api_placeholder", cat=cat), code=302)
     if not q:
         return ("", 204)
     url = find_photo(q, link)
@@ -3463,7 +3655,7 @@ def api_autobuild():
         budget = float(request.args.get("budget", "1000"))
     except ValueError:
         return jsonify({"ok": False, "message": "Budget must be a number."}), 400
-    if budget < 300 or budget > 10000:
+    if not math.isfinite(budget) or budget < 300 or budget > 10000:
         return jsonify({"ok": False, "message": "Choose a budget between 300 and 10,000."}), 400
     cache = get_data(region=_region()) or {}
     return jsonify(build_within_budget(cache, budget))
@@ -3483,28 +3675,32 @@ SITEMAP_CHUNK = 40000
 
 
 def _sitemap_base():
-    return request.url_root.rstrip("/")
+    return _page_origin()
 
 
 def _sitemap_xml(urls):
     base = _sitemap_base()
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for url in urls:
-        body.append("  <url><loc>%s%s</loc></url>" % (base, url))
+        body.append("  <url><loc>%s</loc></url>" % xml_escape(base + url))
     body.append("</urlset>")
     return Response("\n".join(body), mimetype="application/xml")
 
 
 def _core_sitemap_urls():
-    paths = ["/", "/deals", "/build", "/compat", "/watchlist", "/leaderboard",
+    paths = ["/", "/deals", "/build", "/compat", "/leaderboard",
              "/guide/best-budget-gaming-pc", "/install", "/methodology",
-             "/sources", "/about", "/contact"]
+             "/sources", "/about", "/contact", "/privacy", "/buildtemplates"]
     for cat in CATS:
         paths.append("/category/" + cat)
     urls = []
     for region in _available_regions():
         prefix = _region_path(region)
         for path in paths:
+            # Deals are US listings quoted in USD; regional copies would be
+            # duplicate content and are marked noindex.
+            if path == "/deals" and region != "us":
+                continue
             urls.append(prefix + path if path != "/" else prefix + "/")
     return urls
 
@@ -3568,9 +3764,11 @@ def sitemap():
     base = _sitemap_base()
     chunks = _part_sitemap_chunks()
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    body.append("  <sitemap><loc>%s/sitemap-core.xml</loc></sitemap>" % base)
+    body.append("  <sitemap><loc>%s</loc></sitemap>" % xml_escape(base + "/sitemap-core.xml"))
     for i in range(1, len(chunks) + 1):
-        body.append("  <sitemap><loc>%s/sitemap-parts-%d.xml</loc></sitemap>" % (base, i))
+        body.append("  <sitemap><loc>%s</loc></sitemap>" % xml_escape(
+            base + "/sitemap-parts-%d.xml" % i
+        ))
     body.append("</sitemapindex>")
     return Response("\n".join(body), mimetype="application/xml")
 
@@ -3595,8 +3793,11 @@ def sitemap_parts_chunk(chunk):
 
 @app.route("/robots.txt")
 def robots():
-    base = request.url_root.rstrip("/")
-    return Response("User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n" % base, mimetype="text/plain")
+    base = _sitemap_base()
+    return Response(
+        "User-agent: *\nAllow: /\nDisallow: /alerts/\nSitemap: %s/sitemap.xml\n" % base,
+        mimetype="text/plain",
+    )
 
 
 @app.route("/guide/best-budget-gaming-pc")
@@ -3612,6 +3813,8 @@ def api_alerts():
     if not alert_store.enabled():
         return jsonify({"ok": False, "message": "Email alerts are not configured on this deployment yet."}), 503
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"ok": False, "message": "Invalid request body."}), 400
     email = str(data.get("email") or "").strip()
     cat = str(data.get("cat") or "")
     name = str(data.get("name") or "")
@@ -3619,17 +3822,28 @@ def api_alerts():
         target = float(data.get("target"))
     except (TypeError, ValueError):
         target = None
+    if target is not None and not math.isfinite(target):
+        target = None
+    region = str(data.get("region") or "").strip()
+    if region not in REGION_CURRENCY:
+        region = _region()
     if not _re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(email) > 200:
         return jsonify({"ok": False, "message": "Enter a valid email address."}), 400
     if data.get("consent") is not True:
         return jsonify({"ok": False, "message": "Please agree to receive the alert email."}), 400
     if cat not in CATS or not name or target is None or target <= 0 or target > 100000:
         return jsonify({"ok": False, "message": "Invalid part or target price."}), 400
-    row = next((r for r in _rows(cat) if r.get("name") == name), None)
+    cache = get_data(region=region) or {}
+    rows = cache.get(CATS[cat]["key"], []) or []
+    row = next(
+        (r for r in rows if isinstance(r, dict) and r.get("name") == name),
+        None,
+    )
     if not row:
         return jsonify({"ok": False, "message": "That part is not in the current dataset."}), 404
+    base_url = alert_store.BASE_URL or request.url_root
     ok, message = alert_store.subscribe(
-        email, cat, name, target, _region(), part_slug(name), request.url_root
+        email, cat, name, target, region, part_slug(name), base_url
     )
     if not ok:
         logger.warning("alert subscribe failed: %s", message)
@@ -3641,20 +3855,41 @@ def api_alerts():
 def alerts_confirm():
     token = request.args.get("token", "")
     record = alert_store.confirm(token) if token else None
+    if record is alert_store.STORAGE_ERROR:
+        return render_template("alert_result.html", cats=CATS, ok=False,
+                               action="error"), 503
     return render_template("alert_result.html", cats=CATS, ok=bool(record), action="confirm",
-                           part=record.get("name") if record else None), (200 if record else 404)
+                           part=record.get("name") if record else None), (
+        200 if record else 404
+    ), {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 
 
 @app.route("/alerts/unsubscribe")
 def alerts_unsubscribe():
     token = request.args.get("token", "")
-    ok = alert_store.unsubscribe(token) if token else False
-    return render_template("alert_result.html", cats=CATS, ok=ok, action="unsubscribe"), (200 if ok else 404)
+    result = alert_store.unsubscribe(token) if token else False
+    if result is None:
+        return render_template("alert_result.html", cats=CATS, ok=False,
+                               action="error"), 503
+    return render_template("alert_result.html", cats=CATS, ok=result, action="unsubscribe"), (
+        200 if result else 404
+    ), {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 
 
 def _alert_price(cat, name, region):
     cache = get_data(region=region) or {}
-    rows = cache.get(CATS.get(cat, {}).get("key", ""), []) or []
+    try:
+        saved_at = float(cache.get("_saved_at") or 0)
+    except (TypeError, ValueError):
+        saved_at = 0
+    # Never email a target hit from a snapshot that is days old or from a
+    # category the last scrape had to retain because its source failed.
+    if not saved_at or _time.time() - saved_at > 48 * 3600:
+        return None
+    key = CATS.get(cat, {}).get("key", "")
+    if key in (cache.get("_kept_previous") or []):
+        return None
+    rows = cache.get(key, []) or []
     row = next((r for r in rows if r.get("name") == name), None)
     return row.get("price") if row else None
 
@@ -3669,7 +3904,11 @@ def api_alerts_run():
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not alert_store.enabled():
         return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
-    result = alert_store.run(_alert_price, request.url_root)
+    result = alert_store.run(
+        _alert_price, alert_store.BASE_URL or request.url_root
+    )
+    if result.get("error"):
+        return jsonify({"ok": False, **result}), 503
     return jsonify({"ok": True, **result})
 
 

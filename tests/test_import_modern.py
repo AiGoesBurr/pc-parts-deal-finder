@@ -85,6 +85,11 @@ def test_parse_pcpp_psu_form_factor():
     assert r2["atx_version"] == "3.1"
 
 
+def test_num_handles_commas():
+    assert imp._num("$1,299.99") == 1299.99
+    assert imp._num("1,000 W") == 1000
+
+
 def test_parse_memory_and_board_templates():
     mem = imp.parse_mem_template({
         "category": "memory", "name": "Corsair Vengeance 32GB", "brand": "Corsair",

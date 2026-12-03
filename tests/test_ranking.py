@@ -24,9 +24,33 @@ def test_model_keys():
     assert ranking.gpu_model_key("Sapphire PULSE Radeon RX 9070 XT 16GB") == "rx9070xt"
     assert ranking.gpu_model_key("ASRock Challenger Arc B570 10GB") == "arcb570"
     assert ranking.gpu_model_key("Radeon RX 7650 GRE") == "rx7650gre"
+    assert ranking.gpu_model_key("GeForce RTX 4070 Ti SUPER") == "rtx4070tisuper"
+    assert ranking.gpu_model_key("GeForce RTX 5090 D") == "rtx5090d"
     assert ranking.gpu_model_key("GeForce RTX 3060 Laptop GPU") is None
     assert ranking.gpu_model_key("Radeon RX 7600S") is None
     assert not ranking.is_current_gpu("Radeon RX 7600S")
+
+
+def test_mobile_cpu_variants_are_not_desktop_parts():
+    assert ranking.cpu_socket("Intel Core Ultra 5 236V") is None
+    assert not ranking.is_current_cpu("Intel Core Ultra 5 236V")
+    assert ranking.cpu_socket("AMD Ryzen 9 7945HX3D") is None
+    assert not ranking.is_current_cpu("AMD Ryzen 9 7945HX3D")
+
+
+def test_desktop_memory_filter():
+    assert ranking.is_desktop_memory({
+        "name": "Corsair Vengeance 32 GB DDR5", "module_type": "DDR5",
+        "capacity_gb": 32,
+    })
+    assert not ranking.is_desktop_memory({
+        "name": "Samsung 32 GB DDR5 ECC Registered RDIMM", "module_type": "DDR5",
+        "capacity_gb": 32,
+    })
+    assert not ranking.is_desktop_memory({
+        "name": "Crucial 32 GB DDR5 SODIMM", "module_type": "DDR5",
+        "capacity_gb": 32,
+    })
 
 
 def test_is_current_gpu():

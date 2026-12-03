@@ -8,9 +8,9 @@
 <meta property="og:description" content="{{ og_description|default('Compare PC parts by value and find the best deals, with honest price estimates and region-aware retailer links.') }}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ canonical_url|default(region_canonical) }}">
-<meta property="og:image" content="{% if og_image %}{{ og_image }}{% else %}{{ request.url_root.rstrip('/') }}/static/icons/icon-512.png{% endif %}">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="{% if og_image %}{{ og_image }}{% else %}{{ request.url_root.rstrip('/') }}/static/icons/icon-512.png{% endif %}">
+<meta property="og:image" content="{% if og_image %}{{ og_image }}{% else %}{{ site_origin }}{{ url_for('site_og_image') }}{% endif %}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{% if og_image %}{{ og_image }}{% else %}{{ site_origin }}{{ url_for('site_og_image') }}{% endif %}">
 <link rel="canonical" href="{{ canonical_url|default(region_canonical) }}">
 {% if region_noindex %}<meta name="robots" content="noindex, follow">{% endif %}
 {% for alt in hreflang_links %}<link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.url }}">
@@ -197,11 +197,17 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script nonce="{{ csp_nonce }}">
-const CURRENCY = "{{ currency_symbol }}";
-const ADSENSE_CLIENT = "{{ adsense_client }}";
+const CURRENCY = {{ currency_symbol|tojson }};
+const ADSENSE_CLIENT = {{ adsense_client|tojson }};
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(()=>{})); }
 
 const REGION_CODES = {{ region_codes|tojson }};
+const REGION_PREFIX = {{ region_prefix|tojson }};
+function regionPath(path){
+  if (!path || !path.startsWith("/") || path.startsWith("//")) return path;
+  if (!REGION_PREFIX || path === REGION_PREFIX || path.startsWith(REGION_PREFIX + "/")) return path;
+  return REGION_PREFIX + path;
+}
 function setRegion(value){
   document.cookie = "region=" + encodeURIComponent(value) + ";path=/;max-age=31536000;samesite=Lax";
   const prefix = new RegExp("^/(" + REGION_CODES.filter((code) => code !== "us").join("|") + ")(?=/|$)");

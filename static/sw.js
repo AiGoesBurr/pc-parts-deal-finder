@@ -1,5 +1,14 @@
-const CACHE = "pcparts-static-v4";
+const CACHE = "pcparts-static-v6";
+const CACHE_MAX_ENTRIES = 120;
 const ASSETS = ["/", "/static/manifest.json", "/static/icons/icon-192.png", "/static/icons/icon-512.png"];
+async function cachePut(request, response) {
+  const cache = await caches.open(CACHE);
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  if (keys.length > CACHE_MAX_ENTRIES) {
+    await Promise.all(keys.slice(0, keys.length - CACHE_MAX_ENTRIES).map((key) => cache.delete(key)));
+  }
+}
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
   self.skipWaiting();
@@ -20,19 +29,40 @@ self.addEventListener("fetch", e => {
     e.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }
+  // Token-bearing confirmation and unsubscribe pages must not be cached.
+  if (url.pathname.startsWith("/alerts/")) {
+    e.respondWith(fetch(req));
+    return;
+  }
+  // The manifest changes rarely, but an immutable HTTP cache would hide icon
+  // or name updates forever. Prefer the network and fall back to cache.
+  if (url.pathname === "/static/manifest.json") {
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match(req)));
+    return;
+  }
   // Static assets: cache first, then network.
   if (url.pathname.startsWith("/static/")) {
     e.respondWith(caches.match(req).then(cached => cached || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy));
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => cachePut(req, copy));
+      }
       return res;
     })));
     return;
   }
   // Pages: network first, fall back to cache (offline support).
   e.respondWith(fetch(req).then(res => {
-    const copy = res.clone();
-    caches.open(CACHE).then(c => c.put(req, copy));
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => cachePut(req, copy));
+    }
     return res;
   }).catch(() => caches.match(req)));
 });

@@ -108,7 +108,7 @@ pollRegion();
   <div class="modal-dialog modal-lg">
     <div class="modal-content hist-modal">
       <div class="modal-header"><h5 class="modal-title" id="histTitle">Price history</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body"><canvas id="histChart" height="200"></canvas><p id="histMsg" class="muted small mt-2"></p></div>
+      <div class="modal-body"><canvas id="histChart" height="200" role="img" aria-label="Price history chart">Price history chart</canvas><p id="histMsg" class="muted small mt-2"></p></div>
     </div>
   </div>
 </div>
@@ -147,7 +147,7 @@ function toggleWatch(cat,name,btn){
   else { w.push({cat,name,threshold:null}); btn.textContent="★"; btn.classList.remove("btn-outline-warning"); btn.classList.add("btn-warning"); }
   saveWatchlist(w);
 }
-function goCompare(){ if(selected.size<2) return; window.location.href = "/compare?cat="+CAT+"&parts="+encodeURIComponent(JSON.stringify([...selected])); }
+function goCompare(){ if(selected.size<2) return; window.location.href = regionPath("/compare?cat="+CAT+"&parts="+encodeURIComponent(JSON.stringify([...selected]))); }
 async function showHistory(name){
   name = decodeURIComponent(name);
   document.getElementById("histTitle").textContent = "Price history: "+name;
@@ -378,7 +378,7 @@ function render(){
   // The API already paginates; do not slice a second time.
   tbody.innerHTML = slice.map(r => "<tr>" + cols.map(c=> {
     if (c==="name") {
-      const href = "/part/" + CAT + "/" + (r.slug || slugify(r.name));
+      const href = regionPath("/part/" + CAT + "/" + (r.slug || slugify(r.name)));
       return `<td><a href="${href}" class="text-decoration-none">${fmt(r[c])}</a></td>`;
     }
     if (c==="sel") return `<td><input type="checkbox" class="rowSel" aria-label="Select ${esc(r.name)}" data-name="${encodeURIComponent(r.name)}" ${selected.has(r.name)?"checked":""}></td>`;

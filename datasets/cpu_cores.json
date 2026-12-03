@@ -29,6 +29,12 @@
     "socket": "Socket AM4",
     "tdp": 65
   },
+  "Core i5-12400F": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket 1700",
+    "tdp": 65
+  },
   "Ryzen 7 5700X3D": {
     "cores": 8,
     "threads": 16,
@@ -39,12 +45,6 @@
     "cores": 6,
     "threads": 12,
     "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Core i5-12400F": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket 1700",
     "tdp": 65
   },
   "Ryzen 7 3700X": {
@@ -59,6 +59,24 @@
     "socket": "Socket AM5",
     "tdp": 120
   },
+  "Core i9-14900KF": {
+    "cores": 24,
+    "threads": 32,
+    "socket": "Socket 1700",
+    "tdp": 125
+  },
+  "Core i5-12400": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket 1700",
+    "tdp": 65
+  },
+  "Core i5-14400F": {
+    "cores": 10,
+    "threads": 16,
+    "socket": "Socket 1700",
+    "tdp": 65
+  },
   "Ryzen 7 5800X3D": {
     "cores": 8,
     "threads": 16,
@@ -71,16 +89,10 @@
     "socket": "Socket AM4",
     "tdp": 65
   },
-  "Core i9-14900KF": {
-    "cores": 24,
-    "threads": 32,
-    "socket": "Socket 1700",
-    "tdp": 125
-  },
-  "Core i5-14400F": {
-    "cores": 10,
+  "Ryzen 7 5700G": {
+    "cores": 8,
     "threads": 16,
-    "socket": "Socket 1700",
+    "socket": "Socket AM4",
     "tdp": 65
   },
   "Ryzen 3 3200G": {
@@ -89,21 +101,9 @@
     "socket": "Socket AM4",
     "tdp": 65
   },
-  "Core i5-12400": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket 1700",
-    "tdp": 65
-  },
   "Ryzen 5 2600": {
     "cores": 6,
     "threads": 12,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Ryzen 7 5700G": {
-    "cores": 8,
-    "threads": 16,
     "socket": "Socket AM4",
     "tdp": 65
   },
@@ -113,35 +113,11 @@
     "socket": "Socket FP5",
     "tdp": 15
   },
-  "Ryzen 5 3400G": {
-    "cores": 4,
-    "threads": 8,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Ryzen 9 9950X3D": {
-    "cores": 16,
-    "threads": 32,
-    "socket": "Socket AM5",
-    "tdp": 170
-  },
   "Ryzen 5 5600GT": {
     "cores": 6,
     "threads": 12,
     "socket": "Socket AM4",
     "tdp": 65
-  },
-  "Core Ultra 7 270K Plus": {
-    "cores": 24,
-    "threads": null,
-    "socket": "Socket 1851",
-    "tdp": 125
-  },
-  "Ryzen 7 5800X": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM4",
-    "tdp": 105
   },
   "Ryzen 5 5500U": {
     "cores": 6,
@@ -149,11 +125,29 @@
     "socket": "Socket FP6",
     "tdp": 15
   },
-  "Ryzen 5 4600G": {
-    "cores": 6,
-    "threads": 12,
+  "Core Ultra 7 270K Plus": {
+    "cores": 24,
+    "threads": null,
+    "socket": "Socket 1851",
+    "tdp": 125
+  },
+  "Ryzen 5 3400G": {
+    "cores": 4,
+    "threads": 8,
     "socket": "Socket AM4",
     "tdp": 65
+  },
+  "Ryzen 7 5800X": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket AM4",
+    "tdp": 105
+  },
+  "Ryzen 9 9950X3D": {
+    "cores": 16,
+    "threads": 32,
+    "socket": "Socket AM5",
+    "tdp": 170
   },
   "Ryzen 5 9600X": {
     "cores": 6,
@@ -167,22 +161,10 @@
     "socket": "Socket FP6",
     "tdp": 15
   },
-  "Ryzen 7 5700": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Ryzen 7 2700X": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM4",
-    "tdp": 105
-  },
-  "Ryzen 5 7500F": {
+  "Ryzen 5 4600G": {
     "cores": 6,
     "threads": 12,
-    "socket": "Socket AM5",
+    "socket": "Socket AM4",
     "tdp": 65
   },
   "Ryzen 5 7520U": {
@@ -191,52 +173,10 @@
     "socket": "Socket FT6",
     "tdp": 15
   },
-  "Ryzen 9 5950X": {
-    "cores": 16,
-    "threads": 32,
-    "socket": "Socket AM4",
-    "tdp": 105
-  },
   "Core i9-14900K": {
     "cores": 24,
     "threads": 32,
     "socket": "Socket 1700",
-    "tdp": 125
-  },
-  "Ryzen 5 3500X": {
-    "cores": 6,
-    "threads": null,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Ryzen 7 9700X": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM5",
-    "tdp": 65
-  },
-  "Ryzen 5 4500": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Ryzen 5 1600": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Core i5-13400F": {
-    "cores": 10,
-    "threads": 16,
-    "socket": "Socket 1700",
-    "tdp": 65
-  },
-  "FX-8350": {
-    "cores": 8,
-    "threads": null,
-    "socket": "Socket AM3+",
     "tdp": 125
   },
   "Core i5-14600K": {
@@ -245,35 +185,11 @@
     "socket": "Socket 1700",
     "tdp": 125
   },
-  "EPYC 9996": {
-    "cores": 256,
-    "threads": 512,
-    "socket": "Socket SP7",
-    "tdp": 600
-  },
-  "Ryzen 5 5600X3D": {
-    "cores": 6,
-    "threads": 12,
+  "Ryzen 7 5700": {
+    "cores": 8,
+    "threads": 16,
     "socket": "Socket AM4",
-    "tdp": 105
-  },
-  "Ryzen 7 7730U": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket FP6",
-    "tdp": 15
-  },
-  "Ryzen 7 9850X3D": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM5",
-    "tdp": 120
-  },
-  "Ryzen 7 260": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket FP8",
-    "tdp": 45
+    "tdp": 65
   },
   "Core i5-14400": {
     "cores": 10,
@@ -281,17 +197,113 @@
     "socket": "Socket 1700",
     "tdp": 65
   },
-  "Ryzen 9 3900X": {
-    "cores": 12,
-    "threads": 24,
+  "Core i5-13400F": {
+    "cores": 10,
+    "threads": 16,
+    "socket": "Socket 1700",
+    "tdp": 65
+  },
+  "Ryzen 7 9700X": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket AM5",
+    "tdp": 65
+  },
+  "Ryzen 5 7500F": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket AM5",
+    "tdp": 65
+  },
+  "Ryzen 7 2700X": {
+    "cores": 8,
+    "threads": 16,
     "socket": "Socket AM4",
     "tdp": 105
+  },
+  "Ryzen 5 4500": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket AM4",
+    "tdp": 65
+  },
+  "Ryzen 5 3500X": {
+    "cores": 6,
+    "threads": null,
+    "socket": "Socket AM4",
+    "tdp": 65
+  },
+  "Ryzen 9 5950X": {
+    "cores": 16,
+    "threads": 32,
+    "socket": "Socket AM4",
+    "tdp": 105
+  },
+  "Ryzen 7 9850X3D": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket AM5",
+    "tdp": 120
+  },
+  "Ryzen 7 7730U": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket FP6",
+    "tdp": 15
+  },
+  "Core i9-14900": {
+    "cores": 24,
+    "threads": 32,
+    "socket": "Socket 1700",
+    "tdp": 65
+  },
+  "Ryzen 5 1600": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket AM4",
+    "tdp": 65
+  },
+  "EPYC 9996": {
+    "cores": 256,
+    "threads": 512,
+    "socket": "Socket SP7",
+    "tdp": 600
   },
   "Core i5-1135G7": {
     "cores": 4,
     "threads": 8,
     "socket": "BGA 1449",
     "tdp": 15
+  },
+  "Ryzen 5 5600X3D": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket AM4",
+    "tdp": 105
+  },
+  "FX-8350": {
+    "cores": 8,
+    "threads": null,
+    "socket": "Socket AM3+",
+    "tdp": 125
+  },
+  "Core i5-14500": {
+    "cores": 14,
+    "threads": 20,
+    "socket": "Socket 1700",
+    "tdp": 65
+  },
+  "Ryzen 7 260": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket FP8",
+    "tdp": 45
+  },
+  "Ryzen 9 3900X": {
+    "cores": 12,
+    "threads": 24,
+    "socket": "Socket AM4",
+    "tdp": 105
   },
   "Ryzen 7 170": {
     "cores": 8,
@@ -305,17 +317,11 @@
     "socket": "Socket AM4",
     "tdp": 105
   },
-  "Core i5-14500": {
-    "cores": 14,
-    "threads": 20,
-    "socket": "Socket 1700",
-    "tdp": 65
-  },
-  "Ryzen Threadripper PRO 9995WX": {
-    "cores": 96,
-    "threads": 192,
-    "socket": "Socket sTR5",
-    "tdp": 350
+  "Core 5 320": {
+    "cores": 6,
+    "threads": null,
+    "socket": "BGA 1516",
+    "tdp": 15
   },
   "Ryzen 5 5500X3D": {
     "cores": 6,
@@ -329,17 +335,11 @@
     "socket": "Socket AM5",
     "tdp": 200
   },
-  "Ryzen 5 5500F": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket AM4",
+  "Ryzen 7 8700G": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket AM5",
     "tdp": 65
-  },
-  "Core i7-3770": {
-    "cores": 4,
-    "threads": 8,
-    "socket": "Socket 1155",
-    "tdp": 77
   },
   "Core Ultra 9 285K": {
     "cores": 24,
@@ -347,87 +347,33 @@
     "socket": "Socket 1851",
     "tdp": 125
   },
-  "Ryzen 7 5700U": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket FP6",
-    "tdp": 15
-  },
   "Ryzen 5 3600X": {
     "cores": 6,
     "threads": 12,
     "socket": "Socket AM4",
     "tdp": 95
   },
-  "Ryzen 5 PRO 4650G": {
+  "Ryzen 5 5500F": {
     "cores": 6,
     "threads": 12,
     "socket": "Socket AM4",
     "tdp": 65
   },
-  "Core 5 320": {
-    "cores": 6,
-    "threads": null,
-    "socket": "BGA 1516",
-    "tdp": 15
+  "Ryzen Threadripper PRO 9995WX": {
+    "cores": 96,
+    "threads": 192,
+    "socket": "Socket sTR5",
+    "tdp": 350
   },
-  "Core i5-10400F": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket 1200",
-    "tdp": 65
+  "Core i5-14600KF": {
+    "cores": 14,
+    "threads": 20,
+    "socket": "Socket 1700",
+    "tdp": 125
   },
-  "Ryzen 5 7600X": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket AM5",
-    "tdp": 105
-  },
-  "Core i5-9400F": {
-    "cores": 6,
-    "threads": null,
-    "socket": "Socket 1151",
-    "tdp": 65
-  },
-  "Ryzen AI Max+ 395": {
-    "cores": 16,
-    "threads": 32,
-    "socket": "Socket FP11",
-    "tdp": 55
-  },
-  "Ryzen 3 2200G": {
-    "cores": 4,
-    "threads": null,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Ryzen 5 PRO 4650U": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket FP6",
-    "tdp": 15
-  },
-  "Ryzen 9 9950X": {
-    "cores": 16,
-    "threads": 32,
-    "socket": "Socket AM5",
-    "tdp": 170
-  },
-  "Xeon E5-2696 v3": {
-    "cores": 18,
-    "threads": 36,
-    "socket": "Socket 2011-3",
-    "tdp": 145
-  },
-  "Ryzen 5 2400G": {
+  "Core i7-3770": {
     "cores": 4,
     "threads": 8,
-    "socket": "Socket AM4",
-    "tdp": 65
-  },
-  "Core i5-3470": {
-    "cores": 4,
-    "threads": null,
     "socket": "Socket 1155",
     "tdp": 77
   },
@@ -437,77 +383,47 @@
     "socket": "Socket FT6",
     "tdp": 15
   },
-  "Ryzen 7 7700": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM5",
+  "Core i5-10400F": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket 1200",
     "tdp": 65
   },
-  "Ryzen 7 1700": {
-    "cores": 8,
-    "threads": 16,
+  "Ryzen 5 PRO 4650G": {
+    "cores": 6,
+    "threads": 12,
     "socket": "Socket AM4",
     "tdp": 65
   },
-  "Ryzen 7 8700G": {
+  "Ryzen 7 5700U": {
     "cores": 8,
     "threads": 16,
-    "socket": "Socket AM5",
-    "tdp": 65
+    "socket": "Socket FP6",
+    "tdp": 15
   },
-  "Ryzen AI Max+ PRO 495": {
+  "Ryzen AI Max+ 395": {
     "cores": 16,
     "threads": 32,
     "socket": "Socket FP11",
     "tdp": 55
   },
-  "Xeon E5-2673 v3": {
-    "cores": 12,
-    "threads": 24,
-    "socket": "Socket 2011-3",
-    "tdp": 105
+  "Core i5-13400": {
+    "cores": 10,
+    "threads": 16,
+    "socket": "Socket 1700",
+    "tdp": 65
   },
-  "Core i7-4790K": {
-    "cores": 4,
-    "threads": 8,
-    "socket": "Socket 1150",
-    "tdp": 88
+  "Ryzen 9 9950X": {
+    "cores": 16,
+    "threads": 32,
+    "socket": "Socket AM5",
+    "tdp": 170
   },
-  "FX-6300": {
-    "cores": 6,
-    "threads": null,
-    "socket": "Socket AM3+",
-    "tdp": 95
-  },
-  "Core i9-9900K": {
+  "Ryzen 7 7700": {
     "cores": 8,
     "threads": 16,
-    "socket": "Socket 1151",
-    "tdp": 95
-  },
-  "Ryzen 5 2600X": {
-    "cores": 6,
-    "threads": 12,
-    "socket": "Socket AM4",
-    "tdp": 95
-  },
-  "Ryzen 7 7735HS": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket FP7",
-    "tdp": 35
-  },
-  "Ryzen 7 250": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket FP8",
-    "tdp": 28
-  },
-  "Ryzen AI 7 350": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket FP8",
-    "tdp": 28
+    "socket": "Socket AM5",
+    "tdp": 65
   },
   "Core i7-1165G7": {
     "cores": 4,
@@ -515,10 +431,64 @@
     "socket": "BGA 1449",
     "tdp": 28
   },
-  "Core i7-6700": {
+  "Ryzen 5 2400G": {
     "cores": 4,
     "threads": 8,
+    "socket": "Socket AM4",
+    "tdp": 65
+  },
+  "Core i5-9400F": {
+    "cores": 6,
+    "threads": null,
     "socket": "Socket 1151",
+    "tdp": 65
+  },
+  "Ryzen 3 2200G": {
+    "cores": 4,
+    "threads": null,
+    "socket": "Socket AM4",
+    "tdp": 65
+  },
+  "Ryzen 5 7600X": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket AM5",
+    "tdp": 105
+  },
+  "Xeon E5-2696 v3": {
+    "cores": 18,
+    "threads": 36,
+    "socket": "Socket 2011-3",
+    "tdp": 145
+  },
+  "FX-6300": {
+    "cores": 6,
+    "threads": null,
+    "socket": "Socket AM3+",
+    "tdp": 95
+  },
+  "Xeon E5-2673 v3": {
+    "cores": 12,
+    "threads": 24,
+    "socket": "Socket 2011-3",
+    "tdp": 105
+  },
+  "Ryzen 7 250": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket FP8",
+    "tdp": 28
+  },
+  "Core i5-3470": {
+    "cores": 4,
+    "threads": null,
+    "socket": "Socket 1155",
+    "tdp": 77
+  },
+  "Ryzen 7 1700": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket AM4",
     "tdp": 65
   },
   "Ryzen 7 3800X": {
@@ -527,35 +497,41 @@
     "socket": "Socket AM4",
     "tdp": 105
   },
+  "Ryzen 5 PRO 4650U": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket FP6",
+    "tdp": 15
+  },
+  "Ryzen 7 7735HS": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket FP7",
+    "tdp": 35
+  },
   "Ryzen 7 5800H": {
     "cores": 8,
     "threads": 16,
     "socket": "Socket FP6",
     "tdp": 45
   },
-  "Ryzen 7 8845HS": {
+  "Ryzen 7 8700F": {
     "cores": 8,
     "threads": 16,
-    "socket": "Socket FP8",
-    "tdp": 45
+    "socket": "Socket AM5",
+    "tdp": 65
   },
-  "Core i7-4790": {
-    "cores": 4,
-    "threads": 8,
-    "socket": "Socket 1150",
-    "tdp": 84
-  },
-  "Core i5-2400": {
-    "cores": 4,
-    "threads": null,
-    "socket": "Socket 1155",
+  "Ryzen 5 2600X": {
+    "cores": 6,
+    "threads": 12,
+    "socket": "Socket AM4",
     "tdp": 95
   },
-  "FX-9590": {
+  "Core i9-9900K": {
     "cores": 8,
-    "threads": null,
-    "socket": "Socket AM3+",
-    "tdp": 220
+    "threads": 16,
+    "socket": "Socket 1151",
+    "tdp": 95
   },
   "Core i5-10400": {
     "cores": 6,
@@ -563,29 +539,41 @@
     "socket": "Socket 1200",
     "tdp": 65
   },
-  "Ryzen 5 4500U": {
-    "cores": 6,
-    "threads": null,
-    "socket": "Socket FP6",
-    "tdp": 15
+  "Core i7-4790K": {
+    "cores": 4,
+    "threads": 8,
+    "socket": "Socket 1150",
+    "tdp": 88
   },
-  "Core 2 Duo E8400": {
-    "cores": 2,
+  "Core Ultra 5 225H": {
+    "cores": 14,
     "threads": null,
-    "socket": "Socket 775",
+    "socket": "BGA 2049",
+    "tdp": 28
+  },
+  "Ryzen AI 7 350": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket FP8",
+    "tdp": 28
+  },
+  "Ryzen 7 8845HS": {
+    "cores": 8,
+    "threads": 16,
+    "socket": "Socket FP8",
+    "tdp": 45
+  },
+  "Core i5-5675C": {
+    "cores": 4,
+    "threads": null,
+    "socket": "Socket 1150",
     "tdp": 65
   },
-  "Core i7-8700": {
+  "Ryzen 5 5625U": {
     "cores": 6,
     "threads": 12,
-    "socket": "Socket 1151",
-    "tdp": 65
-  },
-  "Core i5-13400": {
-    "cores": 10,
-    "threads": 16,
-    "socket": "Socket 1700",
-    "tdp": 65
+    "socket": "Socket FP6",
+    "tdp": 15
   },
   "Core Ultra X7 358H": {
     "cores": 16,
@@ -593,10 +581,22 @@
     "socket": "BGA 2540",
     "tdp": 25
   },
-  "Ryzen 7 8700F": {
-    "cores": 8,
-    "threads": 16,
-    "socket": "Socket AM5",
+  "Ryzen AI Max+ PRO 495": {
+    "cores": 16,
+    "threads": 32,
+    "socket": "Socket FP11",
+    "tdp": 55
+  },
+  "Core i7-6700": {
+    "cores": 4,
+    "threads": 8,
+    "socket": "Socket 1151",
     "tdp": 65
+  },
+  "Core i5-1145G7": {
+    "cores": 4,
+    "threads": 8,
+    "socket": "BGA 1449",
+    "tdp": 28
   }
 }

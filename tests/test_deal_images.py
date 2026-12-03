@@ -35,6 +35,9 @@ def test_deal_image_host_allowlist():
     assert deal_images.allowed_url("https://c1.neweggimages.com/x.jpg")
     assert deal_images.allowed_url("https://d.dlnws.com/deal.jpg")
     assert not deal_images.allowed_url("http://127.0.0.1/x.png")
+    assert not deal_images.allowed_url("https://www.techbargains.com:8443/x.png")
+    assert not deal_images.allowed_url("https://user@www.techbargains.com/x.png")
+    assert not deal_images.allowed_url(r"http://127.0.0.1\www.newegg.com/x")
     assert not deal_images.allowed_url("javascript:alert(1)")
     assert not deal_images.allowed_url("file:///etc/passwd")
 
@@ -68,6 +71,37 @@ def test_fetch_rejects_oversize_and_non_image(tmp_path, monkeypatch):
         lambda *a, **k: FakeResponse(b"<html>", content_type="text/html"),
     )
     assert deal_images.fetch("https://www.techbargains.com/bad.png", 160) is None
+
+
+class RedirectResponse:
+    status_code = 302
+    headers = {"Location": "http://127.0.0.1/private.png"}
+
+    def close(self):
+        pass
+
+
+def test_fetch_does_not_follow_redirects_off_the_allowlist(tmp_path, monkeypatch):
+    monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return RedirectResponse()
+
+    monkeypatch.setattr(deal_images.requests, "get", fake_get)
+    url = "https://www.techbargains.com/redirect.png"
+    assert deal_images.fetch(url, 160) is None
+    assert calls == [url]
+
+
+def test_fetch_rejects_decompression_bombs(tmp_path, monkeypatch):
+    monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(deal_images, "MAX_PIXELS", 1000)
+    monkeypatch.setattr(
+        deal_images.requests, "get", lambda *a, **k: FakeResponse(_png())
+    )
+    assert deal_images.fetch("https://www.techbargains.com/huge.png", 160) is None
 
 
 def test_deal_image_route_serves_webp(monkeypatch):

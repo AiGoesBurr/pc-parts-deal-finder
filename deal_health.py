@@ -7,13 +7,17 @@ as blocked/unknown and never hides a deal.
 from __future__ import annotations
 
 import concurrent.futures
+import ipaddress
 import json
 import os
+import socket
 import tempfile
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
+
+import url_guard
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -57,25 +61,71 @@ def save(path, entries):
             os.unlink(temp_path)
 
 
+def _public_url(url):
+    """Reject localhost/private addresses before any outbound request.
+
+    Deal links come from public feeds, but a malicious post could point at a
+    cloud metadata service or an internal host. Redirect targets are checked
+    too, so an allowlisted-looking redirect cannot reach a private address.
+    """
+    url = url_guard.normalize_http_url(url)
+    if not url:
+        return False
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parts.hostname, None)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        address = info[4][0].split("%", 1)[0]
+        try:
+            if not ipaddress.ip_address(address).is_global:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
 def _check_one(url, timeout):
     # requests.Session is not documented as thread-safe, so each worker uses
     # its own short-lived session.
+    status = None
+    url = url_guard.normalize_http_url(url)
+    if not url or not _public_url(url):
+        return "blocked", None
     try:
         with requests.Session() as session:
-            response = session.get(
-                url,
-                timeout=timeout,
-                allow_redirects=True,
-                stream=True,
-                headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8"},
-            )
-            status = response.status_code
-            response.close()
+            for _ in range(5):
+                response = session.get(
+                    url,
+                    timeout=timeout,
+                    allow_redirects=False,
+                    stream=True,
+                    headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8"},
+                )
+                status = response.status_code
+                location = response.headers.get("Location")
+                response.close()
+                if status in (301, 302, 303, 307, 308) and location:
+                    url = url_guard.normalize_http_url(urljoin(url, location))
+                    if not url or not _public_url(url):
+                        return "blocked", None
+                    continue
+                break
+            else:
+                return "blocked", None
     except requests.RequestException:
         return "error", None
     if status in DEAD_STATUSES:
         return "dead", status
-    if 200 <= status < 400:
+    if status is not None and 200 <= status < 400:
         return "alive", status
     if status in BLOCKED_STATUSES:
         return "blocked", status
@@ -139,6 +189,10 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
             if entry["errors"] >= MAX_CONSECUTIVE_ERRORS:
                 entry["status"] = "dead"
                 entry["first_dead"] = old.get("first_dead") or now
+        else:
+            # Blocked/unknown means the host answered but would not confirm the
+            # deal; that breaks the consecutive-error chain.
+            entry["errors"] = 0
         entries[key] = entry
 
     # Keep the status file from growing without bound as deals age out.

@@ -8,8 +8,18 @@ DATASETS_DIR = os.path.join(ROOT, "datasets")
 def _num(s):
     if s is None:
         return None
-    m = re.search(r"[\d.]+", str(s))
-    return float(m.group(0)) if m else None
+    m = re.search(r"-?\d[\d,]*(?:\.\d+)?", str(s))
+    return float(m.group(0).replace(",", "")) if m else None
+
+
+def _write_json(path, payload, indent=None):
+    """Write JSON atomically so a crash cannot leave a half-written cache."""
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=indent)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
 
 
 def _norm_key(key):
@@ -864,10 +874,12 @@ def main(paths, refresh_prices=False, region="us"):
         data["speakers"] = existing_speakers
         data["external_storage"] = existing_external
         data["router"] = existing_router
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
+        _write_json(path, data)
         print("updated", fn)
     # keep supplemental dataset in sync
+    if region != "us":
+        print("skipped global datasets/modern_parts.json sync for", region)
+        return
     try:
         out = os.path.join(DATASETS_DIR, "modern_parts.json")
         try:
@@ -922,8 +934,7 @@ def main(paths, refresh_prices=False, region="us"):
         for m in d.get("router", []):
             if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["router"].append(m)
-        with open(out, "w", encoding="utf-8") as f:
-            json.dump(mp, f, ensure_ascii=False, indent=2)
+        _write_json(out, mp, indent=2)
         print("updated datasets/modern_parts.json")
     except Exception as e:
         print("dataset sync failed:", e)

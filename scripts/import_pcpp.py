@@ -29,6 +29,15 @@ DATA_DIR = ROOT / "data"
 DATASETS_DIR = ROOT / "datasets"
 
 
+def _write_json(path, payload, indent=None):
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=indent)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
 def read_rows(path: Path):
     with path.open(newline="", encoding="utf-8-sig") as handle:
         return clean_rows(list(csv.reader(handle)))
@@ -183,8 +192,7 @@ def main(paths, dry_run=False):
     if gpu_offers:
         modern["pcpp_gpu_prices"] = sorted(
             gpu_offers.values(), key=lambda offer: (offer["key"], offer.get("vram_gb") or 0))
-    with dataset_path.open("w", encoding="utf-8") as handle:
-        json.dump(modern, handle, ensure_ascii=False, indent=2)
+    _write_json(dataset_path, modern, indent=2)
     print(f"updated {dataset_path}")
 
     if cache is None:
@@ -200,8 +208,7 @@ def main(paths, dry_run=False):
         with path.open(encoding="utf-8") as handle:
             data = json.load(handle)
         _apply_price_overrides(data, modern)
-        with path.open("w", encoding="utf-8") as handle:
-            json.dump(data, handle, ensure_ascii=False)
+        _write_json(path, data)
     print("applied CPU/GPU price overrides")
 
     source = DATA_DIR / "cache_us.json"

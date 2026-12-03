@@ -1,5 +1,5 @@
 from ranking import (
-    is_eligible, is_current_storage, is_current_psu,
+    is_eligible, is_current_storage, is_current_psu, is_desktop_memory,
     cpu_socket, board_ram_type, board_form_ok, case_fits_board, psu_required_watts,
 )
 
@@ -20,7 +20,8 @@ def _context(cache, budget):
             boards.setdefault(b.get("socket"), []).append(b)
     rams = {}
     for m in cache.get("memory", []):
-        if is_eligible("memory", m) and m.get("price_per_gb"):
+        if (is_eligible("memory", m) and is_desktop_memory(m)
+                and m.get("price_per_gb")):
             rams.setdefault(m.get("module_type"), []).append(m)
     cpus = []
     for c in cache.get("cpus", []):
@@ -84,19 +85,37 @@ def _attempt(cpu, plat, budget, mult, ctx):
     if board is None:
         return None
     ram = _best(ctx["rams"].get(board_ram_type(board), []), cap("memory"), _per_gb)
-    gpu = _best(ctx["gpus"], cap("gpu"), lambda r: r.get("score"))
-    if ram is None or gpu is None:
-        return None
-    needed = psu_required_watts(cpu, gpu)
-    psu = _best(ctx["psus"], cap("psu"), _cheapest, ok=lambda r: (r.get("wattage") or 0) >= needed)
     case = _best(ctx["cases"], cap("case"), _cheapest, ok=lambda r: case_fits_board(board, r))
     storage = _best(ctx["storages"], cap("storage"), _per_gb)
     cooler = _best(ctx["coolers"], cap("cooler"), _cheapest)
-    if psu is None or case is None or storage is None or cooler is None:
+    if ram is None or case is None or storage is None or cooler is None:
         return None
-    picks = {"cpu": cpu, "gpu": gpu, "motherboard": board, "memory": ram,
-             "psu": psu, "case": case, "storage": storage, "cooler": cooler}
-    return picks
+    base_cost = sum(row["price"] for row in (cpu, board, ram, case, storage, cooler))
+    # Try GPUs from strongest to weakest and keep the first one whose price plus
+    # a matching PSU still fits the total budget. Picking the strongest GPU
+    # under a category cap can otherwise return an over-budget build even when
+    # a cheaper GPU would fit.
+    gpus = sorted(
+        ctx["gpus"],
+        key=lambda row: row.get("score") or 0,
+        reverse=True,
+    )
+    for gpu in gpus:
+        if gpu["price"] > cap("gpu"):
+            continue
+        needed = psu_required_watts(cpu, gpu)
+        psu_cap = budget - base_cost - gpu["price"]
+        if psu_cap <= 0:
+            continue
+        psu = _best(ctx["psus"], psu_cap, _cheapest,
+                    ok=lambda r: (r.get("wattage") or 0) >= needed)
+        if psu is None:
+            continue
+        picks = {"cpu": cpu, "gpu": gpu, "motherboard": board, "memory": ram,
+                 "psu": psu, "case": case, "storage": storage, "cooler": cooler}
+        if sum(row["price"] for row in picks.values()) <= budget:
+            return picks
+    return None
 
 
 def _upgrade(picks, ctx, budget):
@@ -183,7 +202,8 @@ def _build(cache, budget):
 
 
 def build_within_budget(cache, budget):
-    key = (round(budget), (cache or {}).get("_saved_at"))
+    key = (round(float(budget), 2), (cache or {}).get("_saved_at"),
+           (cache or {}).get("_region"))
     if key not in _results:
         _results.clear()
         _results[key] = _build(cache, budget)
