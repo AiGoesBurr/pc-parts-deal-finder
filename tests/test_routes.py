@@ -22,6 +22,13 @@ def test_export_csv_all_categories():
         assert b"name" in response.data[:800], cat
 
 
+def test_build_page_puts_the_price_warning_at_the_top():
+    html = app.test_client().get("/build").get_data(as_text=True)
+    assert "Prices come from PassMark and PCPartPicker snapshots" in html
+    assert "alert alert-warning fw-bold" in html
+    assert html.index("Prices come from PassMark") < html.index("PC build cost calculator")
+
+
 def test_autobuild_uses_quality_storage_and_psu():
     import autobuild
     cache_data = app_module.get_data(region="us")
