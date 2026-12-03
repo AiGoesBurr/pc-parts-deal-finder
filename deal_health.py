@@ -80,7 +80,7 @@ def _resolve_public_ips(host, port=443):
     """
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise _UnsafeTarget() from exc
     addresses = []
     for info in infos:
@@ -115,7 +115,7 @@ def _public_url(url):
         return False
     try:
         _resolve_public_ips(parts.hostname, parts.port or 443)
-    except _UnsafeTarget:
+    except (_UnsafeTarget, ValueError):
         return False
     return True
 
