@@ -840,6 +840,17 @@ def test_apple_products_are_filtered_from_deals():
         assert app_module._deal_category(title) == "other", title
 
 
+def test_laptop_power_banks_are_not_prebuilts():
+    titles = [
+        "20000mAh TALIX Laptop Power Bank w/ 190W Output & Retractable Cable",
+        "Anker 737 Power Bank 24000mAh 140W Portable Charger",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+
+
 def test_workstation_and_server_cpus_are_filtered_from_deals():
     titles = [
         "AMD Ryzen Threadripper PRO 5955WX 16-Core 32-Thread Desktop CPU Processor",

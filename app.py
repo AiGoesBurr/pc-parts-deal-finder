@@ -1635,7 +1635,7 @@ WORKSTATION_CPU_RE = _re.compile(
 STALE_DEAL_DAYS = 3
 STALE_PART_PRICE_DAYS = 14
 DEAL_JUNK_RE = _re.compile(
-    r"\b(?:luggage|suitcase|carry[- ]?on|tote\s+bag|"
+    r"\b(?:power\s*bank|powerbank|portable\s+charger|luggage|suitcase|carry[- ]?on|tote\s+bag|"
     r"gas\s+range|electric\s+range|freestanding\s+range|"
     r"steam\s*&?\s*scrub\s+mop|steam\s+mop|\bmop\b|"
     r"memory\s+foam|pillows?|mattress|bedding|"
