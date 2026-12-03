@@ -3495,6 +3495,30 @@ def _core_sitemap_urls():
 
 
 _PART_SITEMAP_CACHE = {}
+_PART_SITEMAP_SET_CACHE = {}
+
+
+def _part_sitemap_sets(region):
+    """Eligible part slugs only; the sitemap should not list every stale row."""
+    cache = get_data(region=region) or {}
+    key = (region, cache.get("_saved_at") or id(cache))
+    cached = _PART_SITEMAP_SET_CACHE.get(key)
+    if cached is not None:
+        return cached
+    sets = {}
+    for cat, meta in CATS.items():
+        slugs = set()
+        for row in cache.get(meta["key"], []) or []:
+            if not isinstance(row, dict) or not row.get("name"):
+                continue
+            if not is_eligible(cat, row):
+                continue
+            slugs.add(part_slug(row["name"]))
+        sets[cat] = slugs
+    if len(_PART_SITEMAP_SET_CACHE) > 10:
+        _PART_SITEMAP_SET_CACHE.clear()
+    _PART_SITEMAP_SET_CACHE[key] = sets
+    return sets
 
 
 def _part_sitemap_urls():
@@ -3509,7 +3533,7 @@ def _part_sitemap_urls():
     urls = []
     for region in regions:
         prefix = _region_path(region)
-        sets = _part_slug_sets(region)
+        sets = _part_sitemap_sets(region)
         for cat in CATS:
             for slug in sorted(sets.get(cat, ())):
                 urls.append(f"{prefix}/part/{cat}/{slug}")
