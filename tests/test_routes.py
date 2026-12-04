@@ -390,9 +390,11 @@ def test_prebuilt_category_is_available():
 
 def test_deals_render_source_label(monkeypatch):
     import time
+    from datetime import datetime, timedelta, timezone
     deal = {
         "title": "Test RTX 5070 Deal", "link": "https://example.com/deal", "desc": "",
-        "pubDate": "2026-11-28T12:00:00+00:00", "price": 499.99, "cat": "gpu",
+        "pubDate": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),
+        "price": 499.99, "cat": "gpu",
         "merchant": "Amazon", "source": "TechBargains", "image": None,
         "was_price": 599.99, "badge": "Lowest price in 30 days",
     }
@@ -538,8 +540,10 @@ def test_reddit_deal_parser(monkeypatch):
 
 def _sample_deal(title, link, source, cat, price, was_price=None, merchant=None):
     from app import _deal_discount
+    from datetime import datetime, timedelta, timezone
     deal = {
-        "title": title, "link": link, "desc": "", "pubDate": "2026-11-28T12:00:00+00:00",
+        "title": title, "link": link, "desc": "",
+        "pubDate": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),
         "price": price, "cat": cat, "merchant": merchant or source, "source": source,
         "image": None, "was_price": was_price, "badge": None,
     }
@@ -951,6 +955,21 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     above = app_module._price_signal("cpu", "Test CPU", 125, "us")
     assert above["label"] == "Above 90-day low"
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
+
+
+def test_phone_monitors_cables_and_sports_audio_are_not_pc_deals():
+    titles = [
+        "Vamvo 4K Magnetic MagSafe Portable Selfie Monitor Screen with Remote $29.99",
+        "Plugable 3.3ft 240W 3.2 Gen 2x2 USB-C Monitor Cable $6.99",
+        "Talix X7 Bluetooth 6.0 Water Resistant Open Ear Clip-On Earbuds $15.99",
+        "Klipsch Nashville IP67 Portable Bluetooth 5.3 Speaker w/ 360° Audio & 24-Hour Battery",
+        "Fluke Networks LIQ-Duo-IE-KIT, LinkIQ-Duo Cable, Wi-Fi, and Network Tester with Industrial Ethernet Adapter Kit and Probe",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+    assert app_module._is_pc_part('Dell UltraSharp U2723QE 27" 4K IPS Monitor')
+    assert app_module._is_pc_part("Creative Pebble V3 Computer Speakers")
+    assert app_module._is_pc_part("Samsung SSD 9100 PRO 2TB NVMe")
 
 
 def test_party_speaker_and_generic_cashback_sale_are_filtered():
