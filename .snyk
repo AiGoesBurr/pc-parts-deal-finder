@@ -1,0 +1,15 @@
+# Snyk policy file.
+#
+# PyYAML is a development-only dependency of the SAST/secret-scanning tools.
+# The application never parses untrusted YAML at runtime. PyYAML 6.0.4 is the
+# latest release and CVE-2026-142207 has no fixed version yet, so this is a
+# documented, time-limited risk acceptance rather than a runtime exposure.
+version: v1.25.0
+ignore:
+  SNYK-PYTHON-PYYAML-23352466:
+    - '*':
+        reason: >-
+          Dev-only dependency of Bandit and detect-secrets; no untrusted YAML
+          is parsed by the application. PyYAML 6.0.4 is the latest release and
+          no fixed version is available.
+        expires: 2027-03-01T00:00:00.000Z

@@ -53,5 +53,9 @@ endpoints. It is not an intrusive scanner and does not modify data.
   `pcpartpicker-no-deps.txt`; the runtime uses the hash-pinned secure `aiohttp`
   version, so upstream's stale `aiohttp==3.7.3` metadata is not installed and is
   kept out of the scanned runtime dependency graph.
+- PyYAML is pinned to the latest release for the development-only Bandit and
+  detect-secrets tools. CVE-2026-142207 has no fixed PyYAML release yet; it is
+  documented as a time-limited Snyk risk acceptance in `.snyk`. The runtime
+  application does not parse YAML.
 - Upstash-backed storage for alerts, accounts, moderation, analytics and push
   subscriptions.
