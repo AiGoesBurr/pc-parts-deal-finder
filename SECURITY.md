@@ -49,5 +49,9 @@ endpoints. It is not an intrusive scanner and does not modify data.
   fetches.
 - `defusedxml` for untrusted RSS/XML input.
 - Hash-pinned Python installs, SHA-pinned GitHub Actions, and Dependabot updates.
+- The legacy PCPartPicker mirror client is installed with `--no-deps` from
+  `pcpartpicker-no-deps.txt`; the runtime uses the hash-pinned secure `aiohttp`
+  version, so upstream's stale `aiohttp==3.7.3` metadata is not installed and is
+  kept out of the scanned runtime dependency graph.
 - Upstash-backed storage for alerts, accounts, moderation, analytics and push
   subscriptions.
