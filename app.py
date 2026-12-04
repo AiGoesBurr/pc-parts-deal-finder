@@ -1592,8 +1592,10 @@ SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station",
 POWER_TOOL_ROUTER_RE = _re.compile(
     r"\b(?:milwaukee|dewalt|de\s*walt|makita|ryobi|bosch|ridgid|"
     r"porter[- ]cable|metabo|hilti|festool|kobalt|craftsman|skil|worx|"
-    r"m18|m12|cordless|brushless|18v|20v|12v|router\s+bit|router\s+table|"
-    r"plunge\s+router|trim\s+router|wood\s*router|woodworking)\b",
+    r"m18|m12|cordless|brushless|18v|20v|12v|router\s+"
+    r"(?:bits?|jigs?|templates?)|router\s+table|"
+    r"plunge\s+router|trim\s+router|wood\s*router|"
+    r"dove\s*tail(?:ing)?\s+jig|mortise\s+and\s+tenon|woodworking)\b",
     _re.I,
 )
 

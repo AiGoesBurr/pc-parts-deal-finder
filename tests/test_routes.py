@@ -160,6 +160,11 @@ def test_power_tool_router_is_not_a_pc_router():
     assert app_module._deal_category(title) == "other"
     assert app_module._is_known_non_pc_deal(title)
     assert not app_module._is_strong_pc_deal(title)
+    jig = ("VEVOR Dovetail Jig, 12 in Width, Dove Tailing Router Jigs "
+           "with 4 Router Bits & 3 Templates $79.19")
+    assert app_module._is_known_non_pc_deal(jig)
+    assert not app_module._is_pc_part(jig)
+    assert app_module._deal_category(jig) == "other"
     assert app_module._is_pc_part("TP-Link Archer AX55 WiFi 6 Router")
     assert app_module._deal_category("TP-Link Archer AX55 WiFi 6 Router") == "router"
 
