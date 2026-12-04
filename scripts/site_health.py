@@ -80,6 +80,10 @@ def _internal_links(session, base, timeout):
 def _check_urls(session, urls, timeout, workers):
     failures = []
     def check(url):
+        # /go is a signed outbound redirect. Retailers may block the health
+        # checker even when the listing works for a normal browser.
+        if urlsplit(url).path == "/go":
+            return None
         response = _get(session, url, timeout)
         if not isinstance(response, requests.Response):
             return url, f"request error: {response}"

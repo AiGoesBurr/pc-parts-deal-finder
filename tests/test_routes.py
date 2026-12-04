@@ -665,6 +665,10 @@ def test_price_history_compare_and_cheapest_pages(monkeypatch):
     assert "/price-history/cpu/" in seo_body
     assert "/compare/cpu/" in seo_body
     assert "max-age=60" in seo.headers.get("Cache-Control", "")
+    for match in __import__("re").findall(r"/compare/[^<]+", seo_body):
+        parts = match.split("/vs/")
+        if len(parts) == 2:
+            assert parts[0].rsplit("/", 1)[-1] != parts[1]
 
 
 def test_best_under_page_filters_by_budget(monkeypatch):

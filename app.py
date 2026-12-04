@@ -4507,16 +4507,23 @@ def _seo_sitemap_urls():
                 if isinstance(row, dict) and row.get("name") and is_eligible(cat, row)
             ]
             rows.sort(key=lambda row: row.get("value") or 0, reverse=True)
-            selected = rows[:80]
-            slugs = [part_slug(row.get("name") or "") for row in selected]
-            for slug in slugs:
+            selected = []
+            seen_slugs = set()
+            for row in rows:
+                slug = part_slug(row.get("name") or "")
+                if not slug or slug in seen_slugs:
+                    continue
+                seen_slugs.add(slug)
+                selected.append((slug, row))
+                if len(selected) >= 80:
+                    break
+            for slug, _row in selected:
                 urls.append(f"{prefix}/price-history/{cat}/{slug}")
-            for index, first in enumerate(selected[:8]):
-                for second in selected[index + 1:index + 4]:
-                    second_slug = part_slug(second.get("name") or "")
-                    if slugs[index] and second_slug:
+            for index, (slug, _row) in enumerate(selected[:8]):
+                for second_slug, _second in selected[index + 1:index + 4]:
+                    if second_slug != slug:
                         urls.append(
-                            f"{prefix}/compare/{cat}/{slugs[index]}/vs/{second_slug}"
+                            f"{prefix}/compare/{cat}/{slug}/vs/{second_slug}"
                         )
     return list(dict.fromkeys(urls))
 
