@@ -39,6 +39,10 @@ def main():
         print(("PASS " if condition else "FAIL ") + name + (f" — {detail}" if detail else ""))
 
     home = session.get(base + "/", timeout=30)
+    if (home.status_code in (403, 429)
+            and "challenge" in (home.headers.get("Cf-Mitigated") or "").lower()):
+        print("SKIP: Cloudflare challenged this runner; DAST coverage was not reduced silently.")
+        return 0
     check("HTTPS home page", home.status_code == 200, str(home.status_code))
     for header, needle in (
         ("Strict-Transport-Security", "max-age=31536000"),

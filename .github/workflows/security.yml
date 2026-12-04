@@ -72,6 +72,6 @@ jobs:
       - run: pip install requests==2.34.2
       - name: DAST and API/auth smoke checks
         env:
-          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
+          SITE_URL: ${{ vars.DAST_URL || vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
           ORIGIN_URL: ${{ vars.ORIGIN_URL || 'https://pc-parts-an-deals.onrender.com' }}
         run: python scripts/dast_smoke.py

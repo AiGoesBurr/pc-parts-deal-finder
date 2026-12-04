@@ -17,7 +17,8 @@ The `Security` GitHub Actions workflow runs on pushes, pull requests and weekly:
   files. `.env` files, generated data, vendor bundles and static hashes are
   excluded.
 - **DAST and API/auth smoke checks:** `scripts/dast_smoke.py`, scheduled weekly
-  and runnable manually against a deployed site.
+  and runnable manually against a deployed site. Set the `DAST_URL` repository
+  variable to choose the target; it defaults to the public site.
 
 Run the same checks locally:
 
