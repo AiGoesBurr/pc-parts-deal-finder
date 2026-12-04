@@ -1724,6 +1724,8 @@ DEAL_JUNK_RE = _re.compile(
     r"docking\s+station|usb[- ]?c\s+(?:pro\s+)?dock|"
     r"thunderbolt\s+\d+\s+(?:dual\s+monitor\s+)?dock|"
     r"(?:dual|triple)\s+monitor\s+dock|"
+    r"save\s+up\s+to\s+\d+%\s+on\s+select|"
+    r"up\s+to\s+\d+%\s+off\s+select|"
     r"(?:sports?|swimming|running|workout|sleep)\s+"
     r"(?:wireless\s+)?(?:earbuds?|headphones?)|"
     r"bone\s*(?:&|and)?\s*(?:air\s+)?conduction|"

@@ -953,6 +953,16 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
+def test_generic_select_savings_promos_are_not_product_deals():
+    title = "Save up to 25% on select eero mesh WiFi Systems Bestbuy.com"
+    assert app_module._is_known_non_pc_deal(title)
+    assert not app_module._is_pc_part(title)
+    # A specific router deal must still pass.
+    specific = "Amazon eero 6 Mesh Wi-Fi 6 Router (1-Pack) $54.99 + Free Shipping"
+    assert app_module._is_pc_part(specific)
+    assert app_module._deal_category(specific) == "router"
+
+
 def test_laptop_docks_and_sports_headphones_are_not_pc_deals():
     titles = [
         "Ugreen 11-in-1 Dual Monitor 4K 120Hz USB4 Docking Station $74.99",
