@@ -948,6 +948,20 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
+def test_commercial_signage_is_not_a_consumer_monitor():
+    title = (
+        "JIYANG 55 Inch 4K Indoor Digital Signage Floor Standing "
+        "Digital Kiosks LCD Totem Monitor"
+    )
+    assert app_module._is_known_non_pc_deal(title)
+    assert not app_module._is_pc_part(title)
+    assert app_module._deal_category(title) == "other"
+    # A real consumer monitor must still pass.
+    consumer = 'Dell UltraSharp U2723QE 27" 4K IPS Monitor'
+    assert app_module._is_pc_part(consumer)
+    assert app_module._deal_category(consumer) == "monitor"
+
+
 def test_laptop_power_banks_are_not_prebuilts():
     titles = [
         "20000mAh TALIX Laptop Power Bank w/ 190W Output & Retractable Cable",
