@@ -17,10 +17,14 @@ def test_security_headers_on_pages_and_api():
         assert "camera=()" in response.headers["Permissions-Policy"]
         assert "max-age=31536000" in response.headers["Strict-Transport-Security"]
         csp = response.headers["Content-Security-Policy"]
-        assert "default-src 'self'" in csp
+        assert "default-src 'none'" in csp
         assert "frame-ancestors 'none'" in csp
         assert "report-uri /api/csp-report" in csp
         assert "style-src-attr 'unsafe-inline'" in csp
+        assert "manifest-src 'self'" in csp
+        assert "worker-src 'self'" in csp
+        assert response.headers["Cross-Origin-Opener-Policy"] == "same-origin-allow-popups"
+        assert response.headers["Cross-Origin-Resource-Policy"] in ("same-origin", "cross-origin")
         for directive in csp.split("; "):
             name, _, value = directive.partition(" ")
             if name in ("script-src", "script-src-elem", "style-src", "style-src-elem"):

@@ -640,7 +640,7 @@ def _security_headers(response):
     )
     response.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; "
+        "default-src 'none'; "
         f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net "
         "https://pagead2.googlesyndication.com https://*.googlesyndication.com; "
         f"script-src-elem 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net "
@@ -650,13 +650,23 @@ def _security_headers(response):
         "style-src-attr 'unsafe-inline'; "
         "img-src 'self' data: https:; "
         "connect-src 'self' https://cdn.jsdelivr.net "
-        "https://pagead2.googlesyndication.com https://*.doubleclick.net; "
+        "https://pagead2.googlesyndication.com https://*.doubleclick.net "
+        "https://*.googlesyndication.com https://*.adtrafficquality.google; "
         "font-src 'self' https://cdn.jsdelivr.net; "
         "frame-src https://googleads.g.doubleclick.net "
-        "https://*.doubleclick.net https://*.googlesyndication.com; "
+        "https://*.doubleclick.net https://*.googlesyndication.com "
+        "https://*.adtrafficquality.google https://www.google.com; "
+        "manifest-src 'self'; worker-src 'self'; media-src 'self'; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; "
         "object-src 'none'; report-uri /api/csp-report",
     )
+    response.headers.setdefault(
+        "Cross-Origin-Opener-Policy", "same-origin-allow-popups"
+    )
+    if request.path.startswith("/api/og/"):
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "cross-origin")
+    else:
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
     return response
 
 
@@ -5212,4 +5222,4 @@ if __name__ == "__main__":
     # trigger background scrape (non-blocking)
     get_data(region="us")
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=False)
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=port, debug=False)

@@ -30,6 +30,15 @@ def _get(session, url, timeout):
         return exc
 
 
+def _edge_challenge(response):
+    """Cloudflare bot challenges are not application failures."""
+    return (
+        isinstance(response, requests.Response)
+        and response.status_code in (403, 429)
+        and "challenge" in (response.headers.get("Cf-Mitigated") or "").lower()
+    )
+
+
 def _sitemap_urls(session, base, timeout):
     core, parts = [], []
     response = _get(session, base + "/sitemap.xml", timeout)
@@ -63,8 +72,12 @@ def _internal_links(session, base, timeout):
     base_host = urlsplit(base).netloc
     seen = set()
     errors = []
+    skipped = 0
     for page in PAGES:
         response = _get(session, base + page, timeout)
+        if _edge_challenge(response):
+            skipped += 1
+            continue
         if not isinstance(response, requests.Response) or response.status_code >= 400:
             errors.append(f"page failed: {page} ({response})")
             continue
@@ -74,33 +87,45 @@ def _internal_links(session, base, timeout):
             if urlsplit(url).netloc != base_host:
                 continue
             seen.add(url)
-    return sorted(seen), errors
+    return sorted(seen), errors, skipped
 
 
 def _check_urls(session, urls, timeout, workers):
     failures = []
+    skipped = 0
+    lock = __import__("threading").Lock()
+
     def check(url):
+        nonlocal skipped
         # /go is a signed outbound redirect. Retailers may block the health
         # checker even when the listing works for a normal browser.
         if urlsplit(url).path == "/go":
             return None
         response = _get(session, url, timeout)
+        if _edge_challenge(response):
+            with lock:
+                skipped += 1
+            return None
         if not isinstance(response, requests.Response):
             return url, f"request error: {response}"
         if response.status_code >= 400:
             return url, f"HTTP {response.status_code}"
         return None
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         for result in pool.map(check, urls):
             if result:
                 failures.append(result)
-    return failures
+    return failures, skipped
 
 
 def _check_freshness(session, base, timeout):
     failures = []
+    skipped = 0
     health = _get(session, base + "/health", timeout)
-    if not isinstance(health, requests.Response) or health.status_code != 200:
+    if _edge_challenge(health):
+        skipped += 1
+    elif not isinstance(health, requests.Response) or health.status_code != 200:
         failures.append(f"/health returned {getattr(health, 'status_code', health)}")
     else:
         payload = health.json()
@@ -110,7 +135,9 @@ def _check_freshness(session, base, timeout):
             if not status.get("fresh"):
                 failures.append(f"region {region} cache is stale: {status}")
     status = _get(session, base + "/api/status", timeout)
-    if not isinstance(status, requests.Response) or status.status_code != 200:
+    if _edge_challenge(status):
+        skipped += 1
+    elif not isinstance(status, requests.Response) or status.status_code != 200:
         failures.append(f"/api/status returned {getattr(status, 'status_code', status)}")
     else:
         updated = (status.json().get("deals") or {}).get("updated")
@@ -118,22 +145,27 @@ def _check_freshness(session, base, timeout):
             failures.append("deal feed has no timestamp")
         elif time.time() - float(updated) > 48 * 3600:
             failures.append(f"deal feed is stale: {updated}")
-    return failures
+    return failures, skipped
 
 
 def _deal_images(session, base, timeout, limit):
     response = _get(session, base + "/deals", timeout)
+    if _edge_challenge(response):
+        return [], [], 1
     if not isinstance(response, requests.Response) or response.status_code >= 400:
-        return [], [f"/deals returned {getattr(response, 'status_code', response)}"]
+        return [], [f"/deals returned {getattr(response, 'status_code', response)}"], 0
     soup = BeautifulSoup(response.text, "html.parser")
     sources = [
         urljoin(base, img["src"])
         for img in soup.select("article.card img[src]")
         if "/api/deal-image" in img["src"]
     ]
-    failures, checked = [], []
+    failures, checked, skipped = [], [], 0
     for url in sources[:limit]:
         response = _get(session, url, timeout)
+        if _edge_challenge(response):
+            skipped += 1
+            continue
         checked.append(url)
         if not isinstance(response, requests.Response):
             failures.append(f"deal image request failed: {url} ({response})")
@@ -141,7 +173,7 @@ def _deal_images(session, base, timeout, limit):
             failures.append(f"deal image HTTP {response.status_code}: {url}")
         elif not (response.headers.get("Content-Type") or "").startswith("image/"):
             failures.append(f"deal image is not an image: {url}")
-    return checked, failures
+    return checked, failures, skipped
 
 
 def main():
@@ -167,24 +199,34 @@ def main():
     if not core or not parts:
         failures.append("sitemap is missing core or part URLs")
 
-    links, link_errors = _internal_links(session, base, args.timeout)
+    links, link_errors, link_skipped = _internal_links(session, base, args.timeout)
     failures.extend(link_errors)
     print(f"internal links: {len(links)}")
+    skipped = link_skipped
 
     if args.all or args.max_urls <= 0:
         sampled = parts
     else:
         sampled = random.Random(7).sample(parts, min(args.max_urls, len(parts)))
     print(f"checking {len(core) + len(sampled) + len(links)} URLs with {args.workers} workers")
-    failures.extend(_check_urls(
+    url_failures, url_skipped = _check_urls(
         session, sorted(set(core + sampled + links)), args.timeout, args.workers
-    ))
-    failures.extend(_check_freshness(session, base, args.timeout))
-    checked_images, image_errors = _deal_images(
+    )
+    failures.extend(url_failures)
+    skipped += url_skipped
+    freshness_failures, freshness_skipped = _check_freshness(
+        session, base, args.timeout
+    )
+    failures.extend(freshness_failures)
+    skipped += freshness_skipped
+    checked_images, image_errors, image_skipped = _deal_images(
         session, base, args.timeout, args.deal_images
     )
     failures.extend(image_errors)
+    skipped += image_skipped
     print(f"deal images: {len(checked_images)}")
+    if skipped:
+        print(f"edge challenge skipped {skipped} checks")
 
     if failures:
         print(f"FAIL: {len(failures)} issue(s)")
