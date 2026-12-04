@@ -9,4 +9,4 @@ detect-secrets==1.5.0
 # Force the patched YAML parser pulled in by detect-secrets.
 PyYAML==6.0.4
 # Force the patched build backend pulled in by development tooling.
-setuptools>=84.1.0
+setuptools>=84.2.1
