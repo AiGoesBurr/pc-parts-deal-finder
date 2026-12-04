@@ -10,7 +10,7 @@
  * JavaScript for the Workers module format.
  */
 
-const CACHEABLE = /^\/(?:(?:uk|ca|au|de|fr|es|it|in|nz|ie|be|se)\/)?(?:$|deals|category\/[a-z_]+|best\/[a-z_]+\/under\/\d+|cheapest\/[a-z_]+|price-history\/[a-z_]+\/[^/]+|compare\/[a-z_]+\/[^/]+\/vs\/[^/]+|build|compat|leaderboard|methodology|sources|status|about|contact|privacy|buildtemplates|guide\/[^/]+|install|newsletter)\/?$/;
+const CACHEABLE = /^\/(?:(?:uk|ca|au|de|fr|es|it|in|nz|ie|be|se)\/)?(?:$|deals|category\/[a-z_]+|part\/[a-z_]+\/[^/]+|best\/[a-z_]+\/under\/\d+|cheapest\/[a-z_]+|price-history\/[a-z_]+\/[^/]+|compare\/[a-z_]+\/[^/]+\/vs\/[^/]+|build|compat|leaderboard|methodology|sources|status|about|contact|privacy|buildtemplates|guide\/[^/]+|install|newsletter)\/?$/;
 const TEST_PREFIX = "/edge-worker-test";
 
 function cacheKey(request, region) {

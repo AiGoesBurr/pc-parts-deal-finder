@@ -726,7 +726,7 @@ def inject_region():
             "search", "watchlist", "savedbuilds", "account_page",
             "account_login", "account_verify", "account_logout",
             "newsletter_confirm", "newsletter_unsubscribe",
-            "notifications_page",
+            "notifications_page", "admin_deal_reports",
         )
         or (request.endpoint == "deals" and reg != "us")
     )
