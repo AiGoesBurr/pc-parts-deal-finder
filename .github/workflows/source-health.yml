@@ -46,8 +46,14 @@ jobs:
           for name, source in sources.items():
               last = source.get("last_success")
               if not last:
-                  if source.get("error"):
-                      problems.append(f"{name}: no successful refresh ({source['error']})")
+                  error = source.get("error") or ""
+                  # Retailer bot blocks from hosted CI are expected and are
+                  # shown on /status without opening a repeated issue.
+                  if error and not any(
+                      marker in error
+                      for marker in ("403", "Forbidden", "Blocked", "429")
+                  ):
+                      problems.append(f"{name}: no successful refresh ({error})")
                   continue
               try:
                   then = dt.datetime.fromisoformat(last.replace("Z", "+00:00"))
