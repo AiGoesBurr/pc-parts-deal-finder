@@ -953,6 +953,29 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
+def test_party_speaker_and_generic_cashback_sale_are_filtered():
+    party = ("$399 SAMS Club Monster GI30 Pro High Power 2000W Bluetooth "
+             "Party Speaker with deep bass and RGB LED Lights")
+    assert app_module._is_known_non_pc_deal(party)
+    assert not app_module._is_pc_part(party)
+    assert app_module._deal_category(party) == "other"
+    sale = ("TP-Link, Deco, Omada Routers, Network Adapters, and Network "
+            "Extenders Amazon Cashback Sale")
+    assert app_module._is_known_non_pc_deal(sale)
+
+
+def test_usb_wifi_adapter_is_network_not_a_prebuilt():
+    title = ("$14.99: D-Link AX1800 USB WiFi 6 Adapter, Wireless Upgrade "
+             "for Desktop, Laptop, PC at Amazon")
+    assert not app_module._is_complete_system(title)
+    assert app_module._is_pc_part(title)
+    assert app_module._deal_category(title) == "network"
+    deal = {"title": title, "cat": "prebuilt"}
+    app_module._correct_deal_category(deal)
+    assert deal["cat"] == "network"
+    assert app_module._deal_category("Amazon eero 6 Mesh Wi-Fi 6 Router (1-Pack) $54.99") == "router"
+
+
 def test_generic_select_savings_promos_are_not_product_deals():
     title = "Save up to 25% on select eero mesh WiFi Systems Bestbuy.com"
     assert app_module._is_known_non_pc_deal(title)

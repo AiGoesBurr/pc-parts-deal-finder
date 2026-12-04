@@ -1651,10 +1651,33 @@ LAPTOP_COMPONENT_RE = _re.compile(
 )
 
 
+ACCESSORY_FOR_PC_RE = _re.compile(
+    r"\bfor\s+(?:desktop|laptop|pc|computer|windows|mac)"
+    r"(?:\s*[,/&]\s*(?:desktop|laptop|pc|computer))*\b",
+    _re.I,
+)
+ACCESSORY_WORD_RE = _re.compile(
+    r"\b(?:adapter|hub|dock|charger|stand|cooler|case|sleeve|bag|"
+    r"keyboard|mouse|webcam|drive|enclosure|headset|headphones|speaker)\b",
+    _re.I,
+)
+NETWORK_ADAPTER_RE = _re.compile(
+    r"\b(?:wifi|wi-fi|wireless|network|ethernet|bluetooth)\b"
+    r"[^|,]{0,45}\badapter\b",
+    _re.I,
+)
+
+
+def _is_network_adapter(title):
+    return bool(NETWORK_ADAPTER_RE.search(title or ""))
+
+
 def _is_complete_system(title):
     """True for a laptop or prebuilt, which is not a single PC component."""
     text = title or ""
     if GAMING_DESKTOP_ACCESSORY_RE.search(text) or LAPTOP_COMPONENT_RE.search(text):
+        return False
+    if ACCESSORY_FOR_PC_RE.search(text) and ACCESSORY_WORD_RE.search(text):
         return False
     if LAPTOP_SYSTEM_RE.search(text):
         return True
@@ -1726,6 +1749,7 @@ DEAL_JUNK_RE = _re.compile(
     r"(?:dual|triple)\s+monitor\s+dock|"
     r"save\s+up\s+to\s+\d+%\s+on\s+select|"
     r"up\s+to\s+\d+%\s+off\s+select|"
+    r"party\s+speakers?|cashback\s+sale|"
     r"(?:sports?|swimming|running|workout|sleep)\s+"
     r"(?:wireless\s+)?(?:earbuds?|headphones?)|"
     r"bone\s*(?:&|and)?\s*(?:air\s+)?conduction|"
@@ -1884,6 +1908,8 @@ def _is_pc_part(title):
         return False
     if _is_complete_system(title):
         return True
+    if _is_network_adapter(title):
+        return True
     # A real monitor can share a brand name with a laptop line (Predator,
     # Omen, Legion). Resolution/refresh context makes it a PC component.
     if MONITOR_DEAL_RE.search(low) and MONITOR_SPEC_RE.search(low):
@@ -1982,6 +2008,8 @@ def _deal_category(title):
         return tag_cat
     if _is_known_non_pc_deal(title):
         return "other"
+    if _is_network_adapter(title):
+        return "network"
     if _is_complete_system(title):
         return "prebuilt"
     low = (title or "").lower()
@@ -2011,7 +2039,9 @@ def _correct_deal_category(deal):
     title = deal.get("title") or ""
     low = title.lower()
     cat = deal.get("cat")
-    if _is_complete_system(title):
+    if _is_network_adapter(title) and cat in (None, "prebuilt", "other", "router"):
+        deal["cat"] = "network"
+    elif _is_complete_system(title):
         deal["cat"] = "prebuilt"
     elif _is_portable_drive(title) and cat in (None, "storage", "external_storage"):
         deal["cat"] = "external_storage"
