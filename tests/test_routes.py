@@ -948,6 +948,21 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
+def test_laptop_docks_and_sports_headphones_are_not_pc_deals():
+    titles = [
+        "Ugreen 11-in-1 Dual Monitor 4K 120Hz USB4 Docking Station $74.99",
+        "$37.49: Belkin Connect 11-in-1 USB-C Pro Dock with Triple Monitor Support 100W PD & 2.5Gbps Ethernet at Woot!",
+        "$22.49: HyperDrive 7-in-1 USB-C & Thunderbolt 4 Dual Monitor Dock 4K@60Hz at Woot!",
+        "Vlop Bone Conduction IPX8 Bluetooth 6.0 Swimming Headphones with 32GB MP3 Storage $43.34",
+        "Vlop VP01 IPX8 Waterproof Open-Ear Bone & Air Conduction Headphones $43.34",
+        "Klke Z3 Open-Ear Bone Conduction Sports Headphones with Rear Safety Light $18.89",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+    assert app_module._is_pc_part('Dell UltraSharp U2723QE 27" 4K IPS Monitor')
+    assert app_module._is_pc_part("Corsair K70 RGB Mechanical Gaming Keyboard")
+
+
 def test_makeup_and_cosmetics_are_not_pc_deals():
     title = (
         "Color Nymph Girls' All-in-One Makeup Kit w/ 24-Color Eyeshadow, "
