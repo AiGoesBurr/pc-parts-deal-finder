@@ -1750,6 +1750,7 @@ DEAL_JUNK_RE = _re.compile(
     r"save\s+up\s+to\s+\d+%\s+on\s+select|"
     r"up\s+to\s+\d+%\s+off\s+select|"
     r"party\s+speakers?|cashback\s+sale|"
+    r"and\s+more,\s+extra\s+\d+%\s+off|"
     r"selfie\s+monitor|magsafe.*monitor|monitor\s+cable|"
     r"water\s+resistant.*earbuds|open[- ]ear\s+clip[- ]on\s+earbuds|"
     r"portable\s+bluetooth(?:\s+\d+(?:\.\d+)?)?\s+speaker|"
@@ -1787,6 +1788,22 @@ MONITOR_SPEC_RE = _re.compile(
 )
 
 
+HEADPHONE_RE = _re.compile(r"\b(?:headphones?|earbuds?|headset)\b", _re.I)
+HEADPHONE_PC_CONTEXT_RE = _re.compile(
+    r"\b(?:gaming|gamer|pc|computer|desktop|laptop|usb|7\.1|2\.4g|"
+    r"mic|microphone|headset)\b",
+    _re.I,
+)
+
+
+def _is_non_pc_headphones(title):
+    """Keep PC/gaming headsets; drop general-purpose consumer headphones."""
+    text = title or ""
+    if not HEADPHONE_RE.search(text):
+        return False
+    return not HEADPHONE_PC_CONTEXT_RE.search(text)
+
+
 def _is_known_non_pc_deal(title):
     """Obvious grocery/baby/power-tool/home-audio/console/workstation items."""
     text = title or ""
@@ -1795,6 +1812,7 @@ def _is_known_non_pc_deal(title):
     return bool(
         _is_power_tool_router(text)
         or _is_home_audio(text)
+        or _is_non_pc_headphones(text)
         or KNOWN_NON_PC_DEAL_RE.search(text)
         or DEAL_ACCESSORY_RE.search(text)
         or FUNKO_RE.search(text)

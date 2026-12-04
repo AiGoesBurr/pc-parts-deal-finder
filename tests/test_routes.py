@@ -304,8 +304,7 @@ def test_misrouted_deal_categories():
 
 
 def test_deal_product_dedupe_keeps_lower_price():
-    title = ("JBL - Tour One M3 Smart TX Wireless over-the-ear Noise Cancelling "
-             "headphones - 2025 - Black")
+    title = "Corsair Virtuoso MAX Wireless Gaming Headset - Carbon"
     deals, seen = [], {}
     app_module._add_deal(
         deals, seen, title, "https://slickdeals.net/f/20450148",
@@ -353,8 +352,7 @@ def test_cached_deals_get_categories_corrected_and_deduped(monkeypatch):
              "cat": "storage", "link": "https://example.com/drive"}
     laptop = {**base, "title": 'MSI Titan 18 HX AI: 18" UHD+ 240Hz, RTX 5090, 64GB DDR5, 2TB SSD, Win 11 Pro',
               "cat": "gpu", "link": "https://example.com/laptop"}
-    title = ("JBL - Tour One M3 Smart TX Wireless over-the-ear Noise Cancelling "
-             "headphones - 2025 - Black")
+    title = "Corsair Virtuoso MAX Wireless Gaming Headset - Carbon"
     jbl_hi = {**base, "title": title, "cat": "headphones", "price": 449.95,
               "link": "https://example.com/jbl-hi"}
     jbl_lo = {**base, "title": title, "cat": "headphones", "price": 149.95,
@@ -955,6 +953,27 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     above = app_module._price_signal("cpu", "Test CPU", 125, "us")
     assert above["label"] == "Above 90-day low"
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
+
+
+def test_general_consumer_headphones_are_filtered_but_pc_headsets_remain():
+    general = [
+        "Beats Studio Pro Over-Ear Headphones - 40H Battery, ANC $149",
+        "Bose QuietComfort Ultra 2nd Gen Bluetooth Headphones $349",
+        "JBL Tune Flex Bluetooth True Wireless Active Noise Cancelling Earbuds $39.95",
+        "Nothing Ear 40.5H Playtime Bluetooth Wireless Earbuds $69",
+        "Sennheiser HD 600 Audiophile Open-Back Dynamic Wired Headphones $244.95",
+    ]
+    for title in general:
+        assert app_module._is_known_non_pc_deal(title), title
+    pc_audio = [
+        "HyperX Cloud III Wired Gaming Headset $39",
+        "Pointcinco Wireless Headset, Bluetooth Headset with Mic for PC $17.99",
+        "ASUS ROG Delta II Wireless Gaming Headset with Detachable Mic $144.99",
+        "Valorise 7.1 USB Bluetooth Wireless 5.4 Gaming Headphones $35.99",
+    ]
+    for title in pc_audio:
+        assert not app_module._is_known_non_pc_deal(title), title
+        assert app_module._is_pc_part(title), title
 
 
 def test_phone_monitors_cables_and_sports_audio_are_not_pc_deals():
