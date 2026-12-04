@@ -948,6 +948,18 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
+def test_makeup_and_cosmetics_are_not_pc_deals():
+    title = (
+        "Color Nymph Girls' All-in-One Makeup Kit w/ 24-Color Eyeshadow, "
+        "Blush, Highlighter & Lip Gloss"
+    )
+    assert app_module._is_known_non_pc_deal(title)
+    assert not app_module._is_pc_part(title)
+    assert app_module._deal_category(title) == "other"
+    # A genuine PC product must still pass.
+    assert app_module._is_pc_part("AMD Ryzen 7 9800X3D 8-Core Desktop CPU")
+
+
 def test_commercial_signage_is_not_a_consumer_monitor():
     title = (
         "JIYANG 55 Inch 4K Indoor Digital Signage Floor Standing "

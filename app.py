@@ -1717,6 +1717,8 @@ DEAL_JUNK_RE = _re.compile(
     r"digital\s+signage|signage\s+(?:display|monitor)|digital\s+kiosk|"
     r"floor[- ]?standing\s+(?:kiosk|display|monitor)|lcd\s+totem|"
     r"totem\s+monitor|commercial\s+display|"
+    r"makeup|cosmetic|eyeshadow|eye\s+shadow|lip\s+gloss|lipstick|"
+    r"mascara|nail\s+polish|beauty\s+kit|skincare|perfume|fragrance|"
     r"luggage|suitcase|carry[- ]?on|tote\s+bag|"
     r"gas\s+range|electric\s+range|freestanding\s+range|"
     r"steam\s*&?\s*scrub\s+mop|steam\s+mop|\bmop\b|"
