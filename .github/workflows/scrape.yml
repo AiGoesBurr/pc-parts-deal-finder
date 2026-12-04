@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --require-hashes -r requirements.txt
-          pip install --no-deps -r requirements-pcpp.txt
+          pip install --no-deps -r pcpartpicker-no-deps.txt
 
       - name: Refresh parts data
         run: python scripts/refresh_data.py

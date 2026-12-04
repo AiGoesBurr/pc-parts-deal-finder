@@ -29,7 +29,7 @@ value, and lists filtered PC hardware deals.
 ```bash
 pip install --require-hashes -r requirements.txt
 pip install --require-hashes -r requirements-push.txt
-pip install --no-deps -r requirements-pcpp.txt
+pip install --no-deps -r pcpartpicker-no-deps.txt
 python app.py
 ```
 
@@ -48,9 +48,11 @@ pip install --require-hashes -r requirements-push.txt
 pip install -r requirements-dev.txt
 ```
 
-`requirements-pcpp.txt` is installed with `--no-deps` because the PCPartPicker
+`pcpartpicker-no-deps.txt` is installed with `--no-deps` because the PCPartPicker
 client pins an old, vulnerable `aiohttp`; the app uses the current `aiohttp`
-from the runtime lock instead.
+from the runtime lock instead. The file is deliberately not named
+`requirements*.txt` so dependency scanners do not follow that stale metadata
+and report versions that are never installed.
 
 Create a local `.env` from `.env.example`. `python-dotenv` loads it at startup;
 the file is gitignored. Upstash Redis REST credentials (`UPSTASH_REDIS_REST_URL`

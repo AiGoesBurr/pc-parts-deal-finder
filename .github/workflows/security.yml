@@ -27,7 +27,7 @@ jobs:
           pip install --require-hashes -r requirements.txt
           pip install --require-hashes -r requirements-push.txt
           pip install -r requirements-dev.txt
-          pip install --no-deps -r requirements-pcpp.txt
+          pip install --no-deps -r pcpartpicker-no-deps.txt
       - name: SAST (Bandit, high severity)
         run: |
           bandit app.py accounts.py alerts.py analytics.py autobuild.py cache.py \

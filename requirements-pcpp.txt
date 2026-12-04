@@ -1,6 +1,0 @@
-# pcpartpicker 2.2.2 pins aiohttp==3.7.3. Install this file with --no-deps
-# after requirements.txt so the secure aiohttp version is preserved. The
-# explicit aiohttp pin keeps dependency scanners from following the stale
-# metadata pin; the runtime lock installs this same version first.
-pcpartpicker==2.2.2
-aiohttp==3.14.5

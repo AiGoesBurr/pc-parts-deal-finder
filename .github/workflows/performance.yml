@@ -19,7 +19,7 @@ jobs:
           python-version: "3.11"
       - run: |
           pip install --require-hashes -r requirements.txt
-          pip install --no-deps -r requirements-pcpp.txt
+          pip install --no-deps -r pcpartpicker-no-deps.txt
       - name: Start app
         run: |
           gunicorn app:app --workers 1 --threads 4 --bind 127.0.0.1:5000 >/tmp/gunicorn.log 2>&1 &
@@ -45,7 +45,7 @@ jobs:
           python-version: "3.11"
       - run: |
           pip install --require-hashes -r requirements.txt
-          pip install --no-deps -r requirements-pcpp.txt
+          pip install --no-deps -r pcpartpicker-no-deps.txt
       - name: Start app
         run: |
           gunicorn app:app --workers 1 --threads 4 --bind 127.0.0.1:5000 >/tmp/gunicorn.log 2>&1 &

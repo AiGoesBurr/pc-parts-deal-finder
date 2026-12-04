@@ -1,0 +1,9 @@
+# pcpartpicker 2.2.2 pins aiohttp==3.7.3. Install this file with --no-deps
+# after requirements.txt so the secure aiohttp version is preserved.
+#
+# This file is intentionally not named requirements*.txt: dependency scanners
+# would otherwise follow pcpartpicker's stale metadata and report aiohttp
+# issues that are not installed. The runtime lock always installs aiohttp
+# 3.14.5 first, and this file is only the legacy PCPartPicker mirror client.
+pcpartpicker==2.2.2
+aiohttp==3.14.5

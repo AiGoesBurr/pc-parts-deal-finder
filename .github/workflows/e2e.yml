@@ -20,7 +20,7 @@ jobs:
       - run: |
           pip install --require-hashes -r requirements.txt
           pip install -r requirements-dev.txt
-          pip install --no-deps -r requirements-pcpp.txt
+          pip install --no-deps -r pcpartpicker-no-deps.txt
       - name: Install Playwright
         working-directory: e2e
         run: |
@@ -48,7 +48,7 @@ jobs:
       - run: |
           pip install --require-hashes -r requirements.txt
           pip install -r requirements-dev.txt
-          pip install --no-deps -r requirements-pcpp.txt
+          pip install --no-deps -r pcpartpicker-no-deps.txt
       - name: Install Playwright
         working-directory: e2e
         run: |
