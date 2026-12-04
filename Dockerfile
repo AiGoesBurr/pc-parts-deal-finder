@@ -1,4 +1,4 @@
-FROM python:3.11-slim-trixie
+FROM python:3.15-slim-trixie
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
