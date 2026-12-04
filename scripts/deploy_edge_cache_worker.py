@@ -1,0 +1,113 @@
+"""Upload and route the optional Cloudflare edge-cache Worker.
+
+Prerequisites:
+  CLOUDFLARE_API_TOKEN  a token with Workers Scripts:Edit and Workers Routes:Edit
+  CLOUDFLARE_ACCOUNT_ID
+  CLOUDFLARE_ZONE_ID    the zone that serves the site
+  EDGE_CACHE_HOST       hostname, for example pc-parts-an-deals.foo
+
+Run:
+  python scripts/deploy_edge_cache_worker.py
+  python scripts/deploy_edge_cache_worker.py --test-route
+  python scripts/deploy_edge_cache_worker.py --remove-route
+"""
+
+import argparse
+import json
+import mimetypes
+import os
+import sys
+import urllib.error
+import urllib.request
+
+API = "https://api.cloudflare.com/client/v4"
+SCRIPT_NAME = "pcparts-edge-cache"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORKER = os.path.join(ROOT, "cloudflare", "edge-cache-worker.js")
+
+
+def _request(method, path, token, data=None, content_type="application/json"):
+    request = urllib.request.Request(
+        API + path,
+        data=data,
+        method=method,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": content_type},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        print("HTTP", exc.code)
+        print(exc.read().decode()[:4000])
+        raise SystemExit(1)
+
+
+def upload(token, account):
+    with open(WORKER, "rb") as handle:
+        script = handle.read()
+    boundary = "----pcparts-edge-" + os.urandom(8).hex()
+    metadata = json.dumps({
+        "main_module": "edge-cache-worker.js",
+        "compatibility_date": "2026-01-01",
+    }).encode()
+    body = b"".join([
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"metadata\"\r\n"
+        f"Content-Type: application/json\r\n\r\n".encode(),
+        metadata,
+        f"\r\n--{boundary}\r\nContent-Disposition: form-data; "
+        f"name=\"edge-cache-worker.js\"; filename=\"edge-cache-worker.js\"\r\n"
+        f"Content-Type: application/javascript+module\r\n\r\n".encode(),
+        script,
+        f"\r\n--{boundary}--\r\n".encode(),
+    ])
+    return _request(
+        "PUT", f"/accounts/{account}/workers/scripts/{SCRIPT_NAME}", token,
+        data=body, content_type=f"multipart/form-data; boundary={boundary}",
+    )
+
+
+def create_route(token, zone, host, test=False):
+    pattern = f"{host}/edge-worker-test/*" if test else f"{host}/*"
+    return _request("POST", f"/zones/{zone}/workers/routes", token, json.dumps({
+        "pattern": pattern,
+        "script": SCRIPT_NAME,
+    }).encode())
+
+
+def list_routes(token, zone):
+    return _request("GET", f"/zones/{zone}/workers/routes", token)
+
+
+def remove_routes(token, zone, host):
+    routes = list_routes(token, zone).get("result") or []
+    for route in routes:
+        pattern = route.get("pattern") or ""
+        if route.get("script") == SCRIPT_NAME or pattern.startswith(host + "/edge-worker-test"):
+            _request("DELETE", f"/zones/{zone}/workers/routes/{route['id']}", token)
+            print("Removed route", pattern)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test-route", action="store_true")
+    parser.add_argument("--remove-route", action="store_true")
+    args = parser.parse_args()
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    account = os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+    zone = os.environ.get("CLOUDFLARE_ZONE_ID")
+    host = os.environ.get("EDGE_CACHE_HOST")
+    if not all((token, account, zone, host)):
+        print("Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_ZONE_ID and EDGE_CACHE_HOST")
+        return 2
+    if args.remove_route:
+        remove_routes(token, zone, host)
+        return 0
+    result = upload(token, account)
+    print("Uploaded", SCRIPT_NAME, "success=", result.get("success"))
+    result = create_route(token, zone, host, test=args.test_route)
+    print(json.dumps(result, indent=2)[:2000])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ row.name }} Price History - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/category/{{ cat }}">{{ meta.title }}</a></li>
+    <li class="breadcrumb-item"><a href="/part/{{ cat }}/{{ row.slug or (row.name|part_slug) }}">{{ row.name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Price history</li>
+  </ol>
+</nav>
+<h1 class="h2">{{ row.name }} price history</h1>
+<p class="muted">Estimated prices recorded by PC Parts Deal Finder. History may be incomplete; confirm the live price at the retailer.</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="muted small">Lowest recorded</div><div class="h5 mb-0">{% if history_stats.lowest %}{{ history_stats.lowest|money }}{% else %}-{% endif %}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="muted small">90-day low</div><div class="h5 mb-0">{% if history_stats.low90 %}{{ history_stats.low90|money }}{% else %}-{% endif %}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="muted small">Current estimate</div><div class="h5 mb-0">{% if row.price %}{{ row.price|money }}{% else %}-{% endif %}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="muted small">Snapshots</div><div class="h5 mb-0">{{ history_stats.count|num(0) }}</div></div></div>
+</div>
+{% if price_signal %}<p><span class="badge text-bg-{{ price_signal.tone }}">{{ price_signal.label }}</span> <span class="muted small">{% if price_signal.percent > 0 %}{{ price_signal.percent }}% above{% else %}at or below{% endif %} the 90-day low.</span></p>{% endif %}
+
+<div class="card p-3">
+  {% if history_stats.count >= 2 %}
+  <canvas id="priceHistory" height="190" role="img" aria-label="Price history chart for {{ row.name }}"></canvas>
+  <details class="mt-3">
+    <summary class="small">Show recorded prices</summary>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Recorded prices">
+      <table class="table table-sm mb-0"><thead><tr><th scope="col">When</th><th scope="col" class="text-end">Price</th></tr></thead>
+        <tbody>{% for point in history_stats.points %}<tr><td class="small">{{ point.ts|ago }}</td><td class="text-end">{{ point.price|money }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </details>
+  {% else %}
+  <p class="muted mb-0">Not enough recorded snapshots yet to draw a chart. Check back after the next price refresh.</p>
+  {% endif %}
+</div>
+<p class="mt-3"><a href="/part/{{ cat }}/{{ row.slug or (row.name|part_slug) }}">Back to the part page</a> &middot; <a href="/category/{{ cat }}">All {{ meta.title }}</a></p>
+{% endblock %}
+{% block scripts %}
+{% if history_stats.count >= 2 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+<script nonce="{{ csp_nonce }}">
+const points = {{ history_stats.points|tojson }};
+const canvas = document.getElementById("priceHistory");
+if (canvas && window.Chart && points.length >= 2) {
+  new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: { labels: points.map(p => new Date((p.ts || 0) * 1000).toLocaleDateString()), datasets: [{
+      label: "Estimated price", data: points.map(p => p.price), borderColor: "#60a5fa",
+      backgroundColor: "rgba(96,165,250,.12)", fill: true, tension: .25, pointRadius: 2,
+    }]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: false } } }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

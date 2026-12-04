@@ -1,0 +1,26 @@
+name: Deal price verification
+
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify a sample of direct deal prices
+        env:
+          DEAL_LINK_TOKEN: ${{ secrets.DEAL_LINK_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
+        run: |
+          if [ -z "$DEAL_LINK_TOKEN" ]; then
+            echo "DEAL_LINK_TOKEN is not set; skipping price verification"
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 180 \
+            -X POST -H "X-Deal-Link-Token: $DEAL_LINK_TOKEN" \
+            "$SITE_URL/api/deal-prices/check?limit=25"

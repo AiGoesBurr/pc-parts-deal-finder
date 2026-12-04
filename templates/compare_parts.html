@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ first.name }} vs {{ second.name }} - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/category/{{ cat }}">{{ meta.title }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ first.name }} vs {{ second.name }}</li>
+  </ol>
+</nav>
+<h1 class="h2">{{ first.name }} vs {{ second.name }}</h1>
+<p class="muted">Current estimated prices and recorded specifications. Confirm both prices at the retailer before buying.</p>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Part comparison">
+  <table class="table table-sm align-middle">
+    <thead><tr><th scope="col">Field</th><th scope="col"><a href="/part/{{ cat }}/{{ first_slug }}">{{ first.name }}</a></th><th scope="col"><a href="/part/{{ cat }}/{{ second_slug }}">{{ second.name }}</a></th></tr></thead>
+    <tbody>
+      <tr><td class="fw-semibold">Estimated price</td><td>{% if first.price %}{{ first.price|money }}{% else %}-{% endif %}</td><td>{% if second.price %}{{ second.price|money }}{% else %}-{% endif %}</td></tr>
+      <tr><td class="fw-semibold">Value</td><td>{{ first.value|num(2) }}</td><td>{{ second.value|num(2) }}</td></tr>
+      {% for label in labels %}
+      <tr><td class="fw-semibold">{{ label }}</td><td>{{ specs_a.get(label, "-") }}</td><td>{{ specs_b.get(label, "-") }}</td></tr>
+      {% endfor %}
+      <tr><td class="fw-semibold">Buy</td><td>{% if buy_a %}<a class="btn btn-sm btn-success" href="{{ buy_a }}" target="_blank" rel="noopener nofollow sponsored">View listing</a>{% else %}-{% endif %}</td><td>{% if buy_b %}<a class="btn btn-sm btn-success" href="{{ buy_b }}" target="_blank" rel="noopener nofollow sponsored">View listing</a>{% else %}-{% endif %}</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="mt-3"><a href="/part/{{ cat }}/{{ first_slug }}">First part</a> &middot; <a href="/part/{{ cat }}/{{ second_slug }}">Second part</a> &middot; <a href="/category/{{ cat }}">All {{ meta.title }}</a></p>
+{% endblock %}

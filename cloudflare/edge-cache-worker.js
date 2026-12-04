@@ -1,0 +1,114 @@
+/**
+ * Cloudflare edge cache for anonymous HTML pages.
+ *
+ * HTML responses carry a per-request CSP nonce. Caching the page as-is would
+ * break inline scripts on the next request, so this worker caches the rendered
+ * page and replaces the nonce (in both the HTML and the CSP header) on every
+ * response. Account pages bypass the cache entirely.
+ *
+ * Deploy with scripts/deploy_edge_cache_worker.py. This file is plain
+ * JavaScript for the Workers module format.
+ */
+
+const CACHEABLE = /^\/(?:(?:uk|ca|au|de|fr|es|it|in|nz|ie|be|se)\/)?(?:$|deals|category\/[a-z_]+|best\/[a-z_]+\/under\/\d+|cheapest\/[a-z_]+|price-history\/[a-z_]+\/[^/]+|compare\/[a-z_]+\/[^/]+\/vs\/[^/]+|build|compat|leaderboard|methodology|sources|status|about|contact|privacy|buildtemplates|guide\/[^/]+|install|newsletter)\/?$/;
+const TEST_PREFIX = "/edge-worker-test";
+
+function cacheKey(request, region) {
+  const url = new URL(request.url);
+  url.searchParams.set("__edge_region", region);
+  return new Request(url.toString(), { method: "GET" });
+}
+
+function regionFrom(request) {
+  const cookie = request.headers.get("Cookie") || "";
+  const match = cookie.match(/(?:^|;\s*)region=([a-z]{2})(?:;|$)/);
+  return match ? match[1] : "us";
+}
+
+function replaceNonce(response, html) {
+  const csp = response.headers.get("Content-Security-Policy") || "";
+  const match = csp.match(/nonce-([A-Za-z0-9_-]+)/);
+  if (!match) return { html, csp };
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  return {
+    html: html.split(match[1]).join(nonce),
+    csp: csp.split(`nonce-${match[1]}`).join(`nonce-${nonce}`),
+  };
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const isTest = url.pathname === TEST_PREFIX || url.pathname.startsWith(TEST_PREFIX + "/");
+    const path = isTest ? url.pathname.slice(TEST_PREFIX.length) || "/" : url.pathname;
+
+    if (request.method !== "GET" || !CACHEABLE.test(path)) {
+      return fetch(request);
+    }
+    // Avoid unbounded cache entries from arbitrary search/filter parameters.
+    const allowedParams = new Set(["page", "sort", "order", "region"]);
+    for (const key of url.searchParams.keys()) {
+      if (!allowedParams.has(key)) return fetch(request);
+    }
+    const cookies = request.headers.get("Cookie") || "";
+    if (cookies.includes("pcparts_session=")) {
+      return fetch(request);
+    }
+
+    // Test-mode requests are rewritten to the real path and always bypass the
+    // shared cache so a deployment can be checked without polluting it.
+    const region = regionFrom(request);
+    const key = cacheKey(request, region);
+    const cache = caches.default;
+
+    let response = isTest ? null : await cache.match(key);
+    if (!response) {
+      const headers = new Headers(request.headers);
+      headers.set("Accept-Encoding", "identity");
+      const originRequest = new Request(request, { headers });
+      if (isTest) {
+        const originUrl = new URL(request.url);
+        originUrl.pathname = path;
+        response = await fetch(new Request(originUrl.toString(), {
+          method: "GET",
+          headers,
+        }));
+      } else {
+        response = await fetch(originRequest);
+      }
+      const type = response.headers.get("Content-Type") || "";
+      if (response.ok && type.includes("text/html") && !isTest) {
+        const body = await response.clone().text();
+        const cachedHeaders = new Headers(response.headers);
+        cachedHeaders.delete("Set-Cookie");
+        cachedHeaders.delete("Content-Length");
+        cachedHeaders.set(
+          "Cache-Control",
+          "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        );
+        ctx.waitUntil(cache.put(
+          key,
+          new Response(body, { status: response.status, headers: cachedHeaders }),
+        ));
+      }
+    }
+
+    const type = response.headers.get("Content-Type") || "";
+    if (!type.includes("text/html")) return response;
+
+    const html = await response.text();
+    const replaced = replaceNonce(response, html);
+    const headers = new Headers(response.headers);
+    headers.delete("Content-Length");
+    headers.delete("Set-Cookie");
+    headers.set("X-Edge-Cache", isTest ? "test" : "worker");
+    headers.set("Content-Security-Policy", replaced.csp);
+    headers.set(
+      "Cache-Control",
+      isTest
+        ? "no-store"
+        : "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    );
+    return new Response(replaced.html, { status: response.status, headers });
+  },
+};

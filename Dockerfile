@@ -1,7 +1,8 @@
 FROM python:3.11-slim
 WORKDIR /app
-COPY requirements.txt requirements-pcpp.txt ./
+COPY requirements.txt requirements-push.txt requirements-pcpp.txt ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && pip install --no-cache-dir --require-hashes -r requirements-push.txt \
     && pip install --no-cache-dir --no-deps -r requirements-pcpp.txt
 COPY . .
 RUN useradd --create-home --uid 10001 appuser \

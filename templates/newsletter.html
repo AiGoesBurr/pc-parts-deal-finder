@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Weekly PC deals email - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="card p-4 narrow-720">
+  <h1 class="h3">This week's best PC deals</h1>
+  <script nonce="{{ csp_nonce }}">
+  document.addEventListener("account:ready", (event) => {
+    const input = document.getElementById("newsletterEmail");
+    if (input && !input.value && event.detail && event.detail.email) input.value = event.detail.email;
+  });
+  </script>
+  <p class="muted">A short weekly email with the best current PC part and prebuilt deals. Double opt-in, one click to unsubscribe, and no address sharing.</p>
+  <form method="post" action="/newsletter/subscribe" class="mt-3">
+    <label class="form-label small" for="newsletterEmail">Email address</label>
+    <input class="form-control form-control-sm mb-2" id="newsletterEmail" name="email" type="email" autocomplete="email" maxlength="200" required placeholder="you@example.com">
+    <input class="d-none" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="newsletterConsent" name="consent" value="1" required>
+      <label class="form-check-label small" for="newsletterConsent">Email me the weekly PC deals summary. I can unsubscribe at any time.</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Send confirmation</button>
+  </form>
+  <p class="muted small mt-3 mb-0">Prefer a feed? Use <a href="/deals.rss">the deals RSS feed</a>. For a single part, use the price alert form on its part page.</p>
+</div>
+{% endblock %}

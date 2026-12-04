@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.title }} by {{ metric_label }} - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+  <ol class="breadcrumb small mb-0"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item"><a href="/category/{{ cat }}">{{ meta.title }}</a></li><li class="breadcrumb-item active" aria-current="page">Cheapest</li></ol>
+</nav>
+<h1 class="h2">Cheapest {{ meta.title }} by {{ metric_label }}</h1>
+<p class="muted">Ranked by {{ metric_label }} from the current estimated price dataset. Prices and availability can change.</p>
+<div class="row g-3">
+  {% for item in items %}
+  <div class="col-md-6 col-xl-4">
+    <article class="card p-3 h-100">
+      <div class="d-flex justify-content-between gap-2">
+        <div><a class="fw-semibold text-decoration-none" href="{{ item.url }}">{{ item.row.name }}</a><div class="muted small">{{ item.spec }}</div></div>
+        <div class="text-end text-nowrap"><div class="fw-bold">{{ item.row.price|money }}</div><div class="small muted">{{ item.row[metric]|num(2) }} {{ metric_label }}</div></div>
+      </div>
+      <div class="d-flex gap-2 mt-3"><a class="btn btn-sm btn-outline-light" href="{{ item.url }}">Details</a>{% if item.buy_url %}<a class="btn btn-sm btn-success" href="{{ item.buy_url }}" target="_blank" rel="noopener nofollow sponsored">Buy</a>{% endif %}</div>
+    </article>
+  </div>
+  {% else %}
+  <p class="muted">No eligible parts with a recorded price yet.</p>
+  {% endfor %}
+</div>
+<p class="mt-3"><a href="/category/{{ cat }}">All {{ meta.title }}</a> &middot; <a href="/best/{{ cat }}/under/500">Best under $500</a></p>
+{% endblock %}

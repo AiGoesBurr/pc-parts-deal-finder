@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
 from collections import deque, OrderedDict
 from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
+from email.utils import format_datetime, parsedate_to_datetime
 from functools import lru_cache
 from urllib.parse import parse_qsl, urlsplit, quote, urlencode, urlunsplit
 from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
@@ -28,7 +28,14 @@ import deal_store
 import deal_reports
 import deal_images
 import deal_health
+import deal_verify
 import analytics
+import newsletter as newsletter_store
+import accounts as account_store
+import mailer
+import push as push_store
+import retailer_api
+import monetization
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
     board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
@@ -513,7 +520,7 @@ def _persist_region(response):
         if wanted in REGION_CURRENCY:
             response.set_cookie(
                 "region", wanted, max_age=365 * 86400,
-                samesite="Lax", secure=request.is_secure,
+                samesite="Lax", secure=_request_is_https(),
             )
     except Exception:
         pass
@@ -573,6 +580,40 @@ def _record_latency(response):
             with _LATENCY_LOCK:
                 _LATENCY_SAMPLES.append(elapsed_ms)
         response.headers.setdefault("Server-Timing", f"app;dur={elapsed_ms:.1f}")
+    return response
+
+
+@app.after_request
+def _edge_cache_headers(response):
+    """Give Cloudflare a safe cache policy for anonymous, nonce-free data.
+
+    HTML pages carry a per-request CSP nonce, so they are intentionally not
+    marked cacheable here. Static assets, RSS, sitemaps and region-explicit JSON
+    data are safe to cache at the edge.
+    """
+    if request.method != "GET" or response.status_code != 200:
+        return response
+    path = request.path
+    region_explicit = request.args.get("region") in REGION_CURRENCY
+    cacheable_data = (
+        region_explicit
+        and (
+            path.startswith("/api/data/")
+            or path.startswith("/api/meta/")
+            or path.startswith("/api/build-parts/")
+            or path.startswith("/api/compare-parts/")
+        )
+    )
+    cacheable_public = (
+        path == "/deals.rss"
+        or path.startswith("/sitemap")
+        or path == "/robots.txt"
+    )
+    if cacheable_data or cacheable_public:
+        response.headers.setdefault(
+            "Cache-Control",
+            "public, max-age=60, s-maxage=300, stale-while-revalidate=900",
+        )
     return response
 
 
@@ -681,10 +722,16 @@ def inject_region():
     noindex = (
         not region_available
         or request.endpoint is None
-        or request.endpoint in ("search", "watchlist", "savedbuilds")
+        or request.endpoint in (
+            "search", "watchlist", "savedbuilds", "account_page",
+            "account_login", "account_verify", "account_logout",
+            "newsletter_confirm", "newsletter_unsubscribe",
+            "notifications_page",
+        )
         or (request.endpoint == "deals" and reg != "us")
     )
     return {"region": reg, "currency_symbol": sym,
+            "cats": CATS,
             "is_local": is_local,
             "show_refresh": os.environ.get("ENABLE_REFRESH") == "1",
             "retailers": RETAILERS.get(reg, RETAILERS["us"]),
@@ -859,6 +906,14 @@ def _page_origin():
     return request.host_url.rstrip("/")
 
 
+def _request_is_https():
+    if request.is_secure:
+        return True
+    if (request.headers.get("X-Forwarded-Proto") or "").lower() == "https":
+        return True
+    return _page_origin().startswith("https://")
+
+
 def _region_url(path=None, region=None, external=True):
     """Absolute URL for the current page in a given region."""
     path = request.path if path is None else path
@@ -913,15 +968,25 @@ def _go_signature(url):
     return hmac.new(_GO_SECRET, str(url).encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
-def _signed_go_path(url):
+def _signed_go_path(url, cat=None, price=None):
     """Return a tamper-proof first-party redirect path for an outbound URL."""
-    return "/go?" + urlencode({"u": url, "sig": _go_signature(url)})
+    params = {"u": url, "sig": _go_signature(url)}
+    if cat in CATS:
+        params["c"] = cat
+    try:
+        amount = float(price)
+    except (TypeError, ValueError):
+        amount = None
+    if amount is not None and 0 < amount < 1_000_000:
+        params["p"] = f"{amount:.2f}"
+    return "/go?" + urlencode(params)
 
 
 app.jinja_env.globals["outbound_url"] = _signed_go_path
 
 
 def _affiliate_url(url):
+    url = monetization.apply_affiliate_params(url)
     tag = (os.environ.get("AMAZON_ASSOCIATE_TAG") or "").strip()
     if not tag:
         return url
@@ -1138,7 +1203,7 @@ def api_data(cat):
         if isinstance(row, dict):
             exact = _exact_retailer_url(row, region)
             page.append(dict(row,
-                             buy_url=_signed_go_path(exact) if exact else None,
+                             buy_url=_signed_go_path(exact, cat, row.get("price")) if exact else None,
                              buy_label=_retailer_label(row) if exact else "",
                              slug=part_slug(row.get("name") or "")))
         else:
@@ -1227,6 +1292,9 @@ def go():
         abort(400)
     target = _affiliate_url(target)
     analytics.track_async("outbound", urlsplit(target).hostname or "unknown")
+    cat = request.args.get("c") or ""
+    if cat in CATS:
+        analytics.track_async("outbound_category", cat)
     return redirect(target, code=302)
 
 
@@ -1235,6 +1303,15 @@ def api_insights():
     if not _insights_authorised():
         return jsonify({"error": "forbidden"}), 403
     return jsonify(analytics.summary(request.args.get("days", 7)))
+
+
+@app.route("/api/insights/revenue")
+def api_insights_revenue():
+    if not _insights_authorised():
+        return jsonify({"error": "forbidden"}), 403
+    days = request.args.get("days", 7)
+    summary = analytics.summary(days)
+    return jsonify(monetization.revenue_summary(summary.get("events"), summary.get("days")))
 
 
 @app.route("/api/meta/<cat>")
@@ -1633,6 +1710,7 @@ WORKSTATION_CPU_RE = _re.compile(
     _re.I,
 )
 STALE_DEAL_DAYS = 3
+HIDE_STALE_DEAL_DAYS = 6
 STALE_PART_PRICE_DAYS = 14
 DEAL_JUNK_RE = _re.compile(
     r"\b(?:power\s*bank|powerbank|portable\s+charger|luggage|suitcase|carry[- ]?on|tote\s+bag|"
@@ -1679,6 +1757,7 @@ def _is_known_non_pc_deal(title):
         or APPLE_PRODUCT_RE.search(text)
         or WORKSTATION_CPU_RE.search(text)
         or DEAL_JUNK_RE.search(text)
+        or deal_reports.matches_custom(text)
     )
 
 
@@ -2951,6 +3030,24 @@ def _refresh_deals_inner():
     count, error = _fetch_microcenter_deals(deals, seen)
     state["Micro Center"] = _source_record(started, count, error)
 
+    # Prefer retailer APIs / affiliate feeds when credentials are configured.
+    api_started = _time.time()
+    api_candidates, api_sources = retailer_api.fetch_all()
+    for candidate in api_candidates:
+        _add_deal(
+            deals, seen, candidate.get("title"), candidate.get("link"),
+            candidate.get("desc"), candidate.get("pub"),
+            candidate.get("source") or "Retailer API",
+            candidate.get("merchant") or candidate.get("source") or "Retailer",
+            price=candidate.get("price"), image=candidate.get("image"),
+            was_price=candidate.get("was_price"),
+        )
+    for source_name, info in api_sources.items():
+        source_started = api_started - float(info.get("duration") or 0)
+        state[source_name] = _source_record(
+            source_started, info.get("count") or 0, info.get("error"),
+        )
+
     started = _time.time()
     before = len(deals)
     failed_queries = []
@@ -3066,11 +3163,21 @@ def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
                 _deals_cache["loading"] = True
                 _threading.Thread(target=_refresh_deals, daemon=True).start()
     healthy = []
+    hidden_links = deal_reports.hidden_links()
     for item in _deals_cache["data"]:
         if not isinstance(item, dict) or _is_known_non_pc_deal(item.get("title")):
             continue
+        if str(item.get("link") or "").strip() in hidden_links:
+            continue
         item = _correct_deal_category(item)
         _annotate_deal_health(item)
+        verification = deal_verify.check_for(item.get("link"))
+        if verification:
+            item["price_checked_at"] = verification.get("checked_at")
+            item["price_check_status"] = verification.get("status")
+            item["price_verified"] = verification.get("price")
+            if verification.get("changed"):
+                item["price_suspect"] = True
         if _deal_is_dead(item) or item.get("price_suspect"):
             continue
         healthy.append(item)
@@ -3112,12 +3219,44 @@ def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
     return deals[:240]
 
 
+@app.route("/deals.rss")
+def deals_rss():
+    deals_data = fetch_deals("newest")[:60]
+    base = _page_origin()
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0"><channel>',
+        '<title>PC Parts Deal Finder - PC hardware deals</title>',
+        f'<link>{xml_escape(base + "/deals")}</link>',
+        '<description>Recent PC hardware deals, filtered to PC parts and prebuilts.</description>',
+        f'<language>en-us</language>',
+    ]
+    for deal in deals_data:
+        title = xml_escape(deal.get("title") or "")
+        link = xml_escape(deal.get("link") or "")
+        desc = xml_escape(deal.get("desc") or "")
+        pub = _as_datetime(deal.get("pubDate"))
+        item = [f"<item><title>{title}</title><link>{link}</link>",
+                f"<guid isPermaLink=\"true\">{link}</guid>",
+                f"<description>{desc}</description>"]
+        if deal.get("price") is not None:
+            item.append(f"<category>{xml_escape((CATS.get(deal.get('cat')) or {}).get('title', 'PC deal'))}</category>")
+        if pub:
+            item.append(f"<pubDate>{format_datetime(pub)}</pubDate>")
+        item.append("</item>")
+        parts.append("".join(item))
+    parts.append("</channel></rss>")
+    return Response("".join(parts), mimetype="application/rss+xml",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
 @app.route("/deals")
 def deals():
     sort = request.args.get("sort", "newest")
     cat = request.args.get("cat", "all")
     q = (request.args.get("q") or "").strip()
     direct = request.args.get("direct") == "1"
+    show_stale = request.args.get("stale") == "1"
     try:
         min_off = float(request.args.get("min_off") or 0)
     except ValueError:
@@ -3128,6 +3267,16 @@ def deals():
         page = 1
     per_page = 24
     all_deals = fetch_deals(sort, cat, q=q, direct=direct, min_off=min_off or None)
+    hidden_stale = 0
+    if not show_stale:
+        kept = []
+        for deal in all_deals:
+            age = _age_days(deal.get("pubDate") or deal.get("first_seen"))
+            if age is not None and age >= HIDE_STALE_DEAL_DAYS:
+                hidden_stale += 1
+                continue
+            kept.append(deal)
+        all_deals = kept
     total = len(all_deals)
     if q and total == 0:
         analytics.track_async("deal_search_miss", q[:80])
@@ -3139,6 +3288,11 @@ def deals():
     for deal in all_deals[(page - 1) * per_page:page * per_page]:
         item = dict(deal)
         item["part"] = _match_deal_part(deal, part_index)
+        if item["part"] and item.get("price") is not None:
+            item["signal"] = _price_signal(
+                item["part"]["cat"], item["part"].get("name") or "",
+                item["price"], "us",
+            )
         age = _age_days(deal.get("pubDate") or deal.get("first_seen"))
         item["age_days"] = age
         item["stale"] = age is not None and age >= STALE_DEAL_DAYS
@@ -3149,6 +3303,9 @@ def deals():
                            deals_loading=bool(_deals_cache.get("loading")),
                            deals_stale=bool(_deals_cache.get("at")) and deals_age > 6 * 3600,
                            stale_days=STALE_DEAL_DAYS,
+                           hide_stale_days=HIDE_STALE_DEAL_DAYS,
+                           show_stale=show_stale, hidden_stale=hidden_stale,
+                           sponsored_deal=monetization.sponsored_deal(),
                            q=q, direct=direct, min_off=min_off)
 
 
@@ -3181,11 +3338,70 @@ def api_deal_report():
     return jsonify({"ok": True, "message": "Thanks — we will review this deal."})
 
 
+@app.route("/api/deal-prices/check", methods=["POST"])
+def api_deal_prices_check():
+    if not _deal_link_authorised():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    _ensure_deals_loaded()
+    limit = request.args.get("limit", 20)
+    try:
+        limit = max(1, min(100, int(limit)))
+    except (TypeError, ValueError):
+        limit = 20
+    result = deal_verify.check_deals(_deals_cache.get("data") or [], limit=limit)
+    return jsonify({"ok": True, **result})
+
+
 @app.route("/api/deal-reports")
 def api_deal_reports():
     if not _deal_link_authorised():
         return jsonify({"ok": False, "error": "forbidden"}), 403
     return jsonify({"reports": deal_reports.recent(request.args.get("limit", 50))})
+
+
+def _moderation_authorised():
+    username = os.environ.get("MODERATION_USER") or ""
+    password = os.environ.get("MODERATION_PASSWORD") or ""
+    if not (username and password):
+        return False
+    auth = request.authorization
+    return bool(
+        auth
+        and secrets.compare_digest(str(auth.username or ""), username)
+        and secrets.compare_digest(str(auth.password or ""), password)
+    )
+
+
+@app.route("/admin/deal-reports", methods=["GET", "POST"])
+def admin_deal_reports():
+    retry = _rate_limited("admin_reports", 60)
+    if retry:
+        return ("Too many requests. Try again shortly.", 429,
+                {"Retry-After": str(retry)})
+    if not _moderation_authorised():
+        return Response(
+            "Authentication required", 401,
+            {"WWW-Authenticate": 'Basic realm="moderation"'},
+        )
+    if request.method == "POST":
+        action = request.form.get("action") or ""
+        if action == "resolve":
+            deal_reports.resolve(request.form.get("id") or "")
+        elif action == "hide":
+            deal_reports.hide_link(request.form.get("link") or "")
+        elif action == "unhide":
+            deal_reports.unhide_link(request.form.get("link") or "")
+        elif action == "filter":
+            deal_reports.add_filter(request.form.get("word") or "")
+        elif action == "remove_filter":
+            deal_reports.remove_filter(request.form.get("word") or "")
+        return redirect(url_for("admin_deal_reports"))
+    return render_template(
+        "admin_reports.html", cats=CATS,
+        reports=deal_reports.recent(100),
+        hidden=sorted(deal_reports.hidden_links()),
+        filters=deal_reports.custom_filters(),
+    )
 
 @app.route("/api/deal-links/check", methods=["POST"])
 def api_deal_links_check():
@@ -3583,6 +3799,30 @@ def _part_history_stats(history):
     }
 
 
+def _price_signal(cat, name, current_price, region="us"):
+    """Small buy/wait hint based on the recorded 90-day low."""
+    try:
+        current = float(current_price)
+    except (TypeError, ValueError):
+        return None
+    if current <= 0:
+        return None
+    stats = _part_history_stats(get_price_history(cat, name, region))
+    low = stats.get("low90")
+    if not low or low <= 0:
+        return None
+    pct = round((current - low) / low * 100, 1)
+    if pct <= 2:
+        label, tone = "Near 90-day low", "success"
+    elif pct <= 8:
+        label, tone = "Good price", "info"
+    elif pct >= 20:
+        label, tone = "Above 90-day low", "warning"
+    else:
+        label, tone = "Typical price", "secondary"
+    return {"percent": pct, "label": label, "tone": tone, "low": low}
+
+
 def _part_json_ld(cat, meta, row, variants, alternatives, specs, region, url, image_url=None):
     name = row.get("name") or "PC part"
     prices = [v.get("price") for v in variants if v.get("price") is not None]
@@ -3722,7 +3962,7 @@ def part_page(cat, slug):
         variants.append(dict(
             variant,
             _spec=_part_spec(cat, variant),
-            buy_url=_signed_go_path(exact) if exact else None,
+            buy_url=_signed_go_path(exact, cat, variant.get("price")) if exact else None,
             buy_label=_retailer_label(variant) if exact else "",
         ))
     main = variants[0] if variants else dict(matches[0])
@@ -3741,7 +3981,7 @@ def part_page(cat, slug):
     image_params = {"q": name, "cat": cat}
     if exact_url:
         image_params["link"] = exact_url
-        exact_url = _signed_go_path(exact_url)
+        exact_url = _signed_go_path(exact_url, cat, main.get("price"))
     proxy_image = _page_origin() + url_for("api_image", **image_params)
     verified_image = verified_image_url(name)
     verified_absolute = None
@@ -3770,6 +4010,7 @@ def part_page(cat, slug):
         price_age_days is not None
         and price_age_days >= STALE_PART_PRICE_DAYS
     )
+    price_signal = _price_signal(cat, name, main.get("price"), region)
     build_url = None
     if cat in PART_BUILD_CATS:
         build_url = "/build?" + urlencode({cat: name})
@@ -3798,6 +4039,7 @@ def part_page(cat, slug):
         price_change_pct=price_change,
         price_stale=price_stale,
         price_age_days=price_age_days,
+        price_signal=price_signal,
         stale_part_days=STALE_PART_PRICE_DAYS,
         eligible=is_eligible(cat, main),
         data_saved_ts=cache.get("_saved_at"),
@@ -3844,7 +4086,8 @@ def best_under(cat, budget):
             "row": row,
             "spec": _part_spec(cat, row),
             "url": url_for("part_page", cat=cat, slug=part_slug(row.get("name") or "")),
-            "buy_url": _signed_go_path(exact) if exact else None,
+            "buy_url": _signed_go_path(exact, cat, row.get("price")) if exact else None,
+            "signal": _price_signal(cat, row.get("name") or "", row.get("price"), region),
         })
     options = BEST_UNDER_BUDGETS.get(cat, DEFAULT_BEST_BUDGETS)
     url = _region_url(url_for("best_under", cat=cat, budget=budget))
@@ -3865,6 +4108,101 @@ def best_under(cat, budget):
         meta_description=meta_description,
         og_title=f"Best {CATS[cat]['title']} under ${budget}",
         og_description=meta_description,
+    )
+
+
+@app.route("/price-history/<cat>/<slug>")
+def price_history_page(cat, slug):
+    if cat not in CATS:
+        abort(404)
+    cache = get_data(region=_region()) or {}
+    matches = _find_part_matches(cache, cat, slug)
+    if not matches:
+        abort(404)
+    row = matches[0]
+    history = get_price_history(cat, row.get("name") or "", _region())
+    stats = _part_history_stats(history)
+    url = _region_url(url_for("price_history_page", cat=cat, slug=slug))
+    meta_description = (
+        f"{row.get('name')} price history, 90-day low and recorded price changes."
+    )
+    return render_template(
+        "price_history.html", cats=CATS, cat=cat, meta=CATS[cat],
+        row=row, history_stats=stats, canonical_url=url,
+        meta_description=meta_description,
+        og_title=f"{row.get('name')} price history",
+        og_description=meta_description,
+        region_noindex=stats.get("count", 0) < 2,
+        price_signal=_price_signal(cat, row.get("name") or "", row.get("price"), _region()),
+    )
+
+
+@app.route("/compare/<cat>/<slug1>/vs/<slug2>")
+def compare_parts_page(cat, slug1, slug2):
+    if cat not in CATS or slug1 == slug2:
+        abort(404)
+    cache = get_data(region=_region()) or {}
+    by_slug = {
+        part_slug(row.get("name") or ""): row
+        for row in cache.get(CATS[cat]["key"], []) or []
+        if isinstance(row, dict) and row.get("name")
+    }
+    first, second = by_slug.get(slug1), by_slug.get(slug2)
+    if not first or not second:
+        abort(404)
+    specs_a = dict(_part_specs(cat, first))
+    specs_b = dict(_part_specs(cat, second))
+    labels = list(dict.fromkeys(list(specs_a) + list(specs_b)))
+    region = _region()
+    buy_a = _exact_retailer_url(first, region)
+    buy_b = _exact_retailer_url(second, region)
+    url = _region_url(url_for("compare_parts_page", cat=cat, slug1=slug1, slug2=slug2))
+    title = f"{first.get('name')} vs {second.get('name')}"
+    meta_description = f"{title}: prices, value and specifications side by side."
+    return render_template(
+        "compare_parts.html", cats=CATS, cat=cat, meta=CATS[cat],
+        first=first, second=second, specs_a=specs_a, specs_b=specs_b,
+        labels=labels, first_slug=slug1, second_slug=slug2,
+        buy_a=_signed_go_path(buy_a, cat, first.get("price")) if buy_a else None,
+        buy_b=_signed_go_path(buy_b, cat, second.get("price")) if buy_b else None,
+        canonical_url=url, meta_description=meta_description,
+        region_noindex=not (first.get("price") or second.get("price")),
+        og_title=title, og_description=meta_description,
+    )
+
+
+@app.route("/cheapest/<cat>")
+def cheapest_page(cat):
+    if cat not in CATS:
+        abort(404)
+    region = _region()
+    rows = [
+        row for row in _rows(cat)
+        if isinstance(row, dict) and row.get("price") and is_eligible(cat, row)
+    ]
+    metric, label = {
+        "storage": ("price_per_gb", "price per GB"),
+        "memory": ("price_per_gb", "price per GB"),
+        "psu": ("price_per_watt", "price per watt"),
+    }.get(cat, ("price", "price"))
+    rows = [row for row in rows if row.get(metric) is not None]
+    rows.sort(key=lambda row: row.get(metric) or 1e9)
+    items = []
+    for row in rows[:12]:
+        exact = _exact_retailer_url(row, region)
+        items.append({
+            "row": row,
+            "spec": _part_spec(cat, row),
+            "url": url_for("part_page", cat=cat, slug=part_slug(row.get("name") or "")),
+            "buy_url": _signed_go_path(exact, cat, row.get("price")) if exact else None,
+        })
+    url = _region_url(url_for("cheapest_page", cat=cat))
+    title = f"Cheapest {CATS[cat]['title']} by {label}"
+    return render_template(
+        "cheapest.html", cats=CATS, cat=cat, meta=CATS[cat],
+        items=items, metric=metric, metric_label=label, canonical_url=url,
+        meta_description=f"{title} from the current estimated price dataset.",
+        og_title=title, og_description=f"{title} from the current dataset.",
     )
 
 
@@ -4111,9 +4449,11 @@ def _sitemap_xml(urls):
 def _core_sitemap_urls():
     paths = ["/", "/deals", "/build", "/compat", "/leaderboard",
              "/guide/best-budget-gaming-pc", "/install", "/methodology",
-             "/sources", "/status", "/about", "/contact", "/privacy", "/buildtemplates"]
+             "/sources", "/status", "/about", "/contact", "/privacy",
+             "/buildtemplates", "/newsletter"]
     for cat in CATS:
         paths.append("/category/" + cat)
+        paths.append("/cheapest/" + cat)
         for budget in BEST_UNDER_BUDGETS.get(cat, DEFAULT_BEST_BUDGETS):
             paths.append(f"/best/{cat}/under/{budget}")
     urls = []
@@ -4155,6 +4495,32 @@ def _part_sitemap_sets(region):
     return sets
 
 
+def _seo_sitemap_urls():
+    """Bounded price-history and comparison landing pages with real data."""
+    urls = []
+    for region in _available_regions():
+        prefix = _region_path(region)
+        cache = get_data(region=region) or {}
+        for cat, meta in CATS.items():
+            rows = [
+                row for row in cache.get(meta["key"], []) or []
+                if isinstance(row, dict) and row.get("name") and is_eligible(cat, row)
+            ]
+            rows.sort(key=lambda row: row.get("value") or 0, reverse=True)
+            selected = rows[:80]
+            slugs = [part_slug(row.get("name") or "") for row in selected]
+            for slug in slugs:
+                urls.append(f"{prefix}/price-history/{cat}/{slug}")
+            for index, first in enumerate(selected[:8]):
+                for second in selected[index + 1:index + 4]:
+                    second_slug = part_slug(second.get("name") or "")
+                    if slugs[index] and second_slug:
+                        urls.append(
+                            f"{prefix}/compare/{cat}/{slugs[index]}/vs/{second_slug}"
+                        )
+    return list(dict.fromkeys(urls))
+
+
 def _part_sitemap_urls():
     regions = _available_regions()
     key = tuple(
@@ -4188,6 +4554,7 @@ def sitemap():
     chunks = _part_sitemap_chunks()
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     body.append("  <sitemap><loc>%s</loc></sitemap>" % xml_escape(base + "/sitemap-core.xml"))
+    body.append("  <sitemap><loc>%s</loc></sitemap>" % xml_escape(base + "/sitemap-seo.xml"))
     for i in range(1, len(chunks) + 1):
         body.append("  <sitemap><loc>%s</loc></sitemap>" % xml_escape(
             base + "/sitemap-parts-%d.xml" % i
@@ -4199,6 +4566,11 @@ def sitemap():
 @app.route("/sitemap-core.xml")
 def sitemap_core():
     return _sitemap_xml(_core_sitemap_urls())
+
+
+@app.route("/sitemap-seo.xml")
+def sitemap_seo():
+    return _sitemap_xml(_seo_sitemap_urls())
 
 
 @app.route("/sitemap-parts.xml")
@@ -4218,7 +4590,7 @@ def sitemap_parts_chunk(chunk):
 def robots():
     base = _sitemap_base()
     return Response(
-        "User-agent: *\nAllow: /\nDisallow: /alerts/\nSitemap: %s/sitemap.xml\n" % base,
+        "User-agent: *\nAllow: /\nDisallow: /account\nDisallow: /admin/\nDisallow: /alerts/\nDisallow: /api/\nDisallow: /newsletter/confirm\nDisallow: /newsletter/unsubscribe\nSitemap: %s/sitemap.xml\n" % base,
         mimetype="text/plain",
     )
 
@@ -4274,7 +4646,11 @@ def api_alerts():
     return jsonify({"ok": True, "message": "Check your inbox to confirm the alert."})
 
 
-_ALERT_HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+_ALERT_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 @app.route("/alerts/manage", methods=["GET", "POST"])
@@ -4501,14 +4877,258 @@ def api_alerts_run():
     return jsonify({"ok": True, **result})
 
 
+_ACCOUNT_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+def _account_session_token():
+    return (request.cookies.get(account_store.SESSION_COOKIE) or "").strip()
+
+
+@app.route("/account")
+def account_page():
+    record = account_store.lookup_session(_account_session_token())
+    return render_template(
+        "account.html", account=account_store.public_state(record),
+        account_enabled=mailer.enabled(),
+    ), 200, _ACCOUNT_HEADERS
+
+
+@app.route("/account/login", methods=["POST"])
+def account_login():
+    retry = _rate_limited("account_login", 5)
+    if retry:
+        return ("Too many requests. Try again shortly.", 429,
+                {**_ACCOUNT_HEADERS, "Retry-After": str(retry)})
+    email = str(request.form.get("email") or "").strip().lower()
+    if request.form.get("website"):
+        return render_template("account_result.html", action="sent", email=""), 200, _ACCOUNT_HEADERS
+    base_url = _page_origin()
+    # Never reveal whether an address exists. Delivery errors are logged by the
+    # mailer and the visitor gets the same response.
+    account_store.request_magic(email, base_url)
+    return render_template("account_result.html", action="sent", email=email), 200, _ACCOUNT_HEADERS
+
+
+@app.route("/account/verify", methods=["GET", "POST"])
+def account_verify():
+    token = (request.values.get("token") or "").strip()
+    if request.method == "GET":
+        return render_template("account_result.html", action="verify_pending",
+                               token=token), 200, _ACCOUNT_HEADERS
+    record, session_token = account_store.verify_magic(token)
+    if not record or not session_token:
+        return render_template("account_result.html", action="verify",
+                               ok=False), 404, _ACCOUNT_HEADERS
+    response = redirect(url_for("account_page"))
+    response.set_cookie(
+        account_store.SESSION_COOKIE, session_token,
+        max_age=account_store.SESSION_TTL, httponly=True,
+        samesite="Lax", secure=_request_is_https(), path="/",
+    )
+    return response, 303, _ACCOUNT_HEADERS
+
+
+@app.route("/account/logout", methods=["POST"])
+def account_logout():
+    account_store.logout(_account_session_token())
+    response = redirect(url_for("index"))
+    response.delete_cookie(account_store.SESSION_COOKIE, path="/")
+    return response, 303, _ACCOUNT_HEADERS
+
+
+@app.route("/api/account")
+def api_account():
+    retry = _rate_limited("api_account", 120)
+    if retry:
+        return _rate_response(retry)
+    record = account_store.lookup_session(_account_session_token())
+    if not record:
+        return jsonify({"ok": False, "error": "not signed in"}), 401
+    return jsonify({"ok": True, **account_store.public_state(record)})
+
+
+@app.route("/api/account/state", methods=["GET", "POST"])
+def api_account_state():
+    retry = _rate_limited("api_account_state", 120)
+    if retry:
+        return _rate_response(retry)
+    token = _account_session_token()
+    record = account_store.lookup_session(token)
+    if not record:
+        return jsonify({"ok": False, "error": "not signed in"}), 401
+    if request.method == "GET":
+        return jsonify({"ok": True, **account_store.public_state(record)})
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "invalid body"}), 400
+    saved = account_store.save_state(token, payload)
+    if saved is None:
+        return jsonify({"ok": False, "error": "could not save"}), 503
+    return jsonify({"ok": True, **saved})
+
+
+@app.route("/notifications")
+def notifications_page():
+    return render_template(
+        "notifications.html", push_enabled=push_store.enabled(),
+        vapid_public_key=push_store.public_key(),
+    ), 200, _ACCOUNT_HEADERS
+
+
+@app.route("/api/push/key")
+def api_push_key():
+    return jsonify({
+        "enabled": push_store.enabled(),
+        "publicKey": push_store.public_key() if push_store.enabled() else "",
+    })
+
+
+@app.route("/api/push/subscribe", methods=["POST"])
+def api_push_subscribe():
+    retry = _rate_limited("push_subscribe", 20)
+    if retry:
+        return _rate_response(retry)
+    if not push_store.enabled():
+        return jsonify({"ok": False, "error": "push is not configured"}), 503
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"ok": False, "error": "invalid body"}), 400
+    ok = push_store.subscribe(
+        data.get("subscription") if isinstance(data.get("subscription"), dict) else data,
+        region=str(data.get("region") or "us"),
+        topics=data.get("topics") if isinstance(data.get("topics"), list) else [],
+    )
+    if not ok:
+        return jsonify({"ok": False, "error": "invalid subscription"}), 400
+    return jsonify({"ok": True, "message": "Browser notifications are enabled."})
+
+
+@app.route("/api/push/unsubscribe", methods=["POST"])
+def api_push_unsubscribe():
+    retry = _rate_limited("push_unsubscribe", 20)
+    if retry:
+        return _rate_response(retry)
+    data = request.get_json(silent=True) or {}
+    endpoint = str((data.get("endpoint") if isinstance(data, dict) else "") or "")
+    return jsonify({"ok": bool(push_store.unsubscribe(endpoint))})
+
+
+@app.route("/api/push/send", methods=["POST"])
+def api_push_send():
+    expected = os.environ.get("ALERT_CRON_TOKEN")
+    if not expected:
+        return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
+    token = request.headers.get("X-Alert-Token") or request.form.get("token")
+    if not token or not secrets.compare_digest(token, expected):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    if not push_store.enabled():
+        return jsonify({"ok": False, "error": "push is not configured"}), 503
+    base_url = os.environ.get("SITE_URL") or _page_origin()
+    return jsonify(push_store.send(fetch_deals("newest"), base_url))
+
+
+_NEWSLETTER_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+@app.route("/newsletter")
+def newsletter_page():
+    return render_template("newsletter.html"), 200, _NEWSLETTER_HEADERS
+
+
+@app.route("/newsletter/subscribe", methods=["POST"])
+def newsletter_subscribe():
+    retry = _rate_limited("newsletter_subscribe", 5)
+    if retry:
+        return ("Too many requests. Try again shortly.", 429,
+                {**_NEWSLETTER_HEADERS, "Retry-After": str(retry)})
+    if request.form.get("website"):
+        return render_template("newsletter_result.html", action="confirm", ok=True, email=""), 200, _NEWSLETTER_HEADERS
+    email = str(request.form.get("email") or "").strip().lower()
+    consent = request.form.get("consent") == "1"
+    if (not consent
+            or not _re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email)
+            or len(email) > 200):
+        return render_template(
+            "newsletter_result.html", action="error",
+            message="Enter a valid email address and agree to receive the email.",
+        ), 400, _NEWSLETTER_HEADERS
+    base_url = newsletter_store.BASE_URL or _page_origin()
+    if not newsletter_store.enabled():
+        return render_template("newsletter_result.html", action="error",
+                               message="Email delivery is not configured."), 503, _NEWSLETTER_HEADERS
+    ok = newsletter_store.subscribe(email, base_url)
+    if not ok:
+        return render_template(
+            "newsletter_result.html", action="error",
+            message="Could not send the confirmation email. Try again later.",
+        ), 502, _NEWSLETTER_HEADERS
+    return render_template("newsletter_result.html", action="sent",
+                           email=email), 200, _NEWSLETTER_HEADERS
+
+
+@app.route("/newsletter/confirm", methods=["GET", "POST"])
+def newsletter_confirm():
+    token = (request.values.get("token") or "").strip()
+    if request.method == "GET":
+        record = newsletter_store.lookup(token) if token else None
+        if not record:
+            return render_template("newsletter_result.html", action="confirm",
+                                   ok=False), 404, _NEWSLETTER_HEADERS
+        return render_template("newsletter_result.html", action="confirm_pending",
+                               token=token, email=record.get("email")), 200, _NEWSLETTER_HEADERS
+    record = newsletter_store.confirm(token) if token else None
+    return render_template(
+        "newsletter_result.html", action="confirm", ok=bool(record),
+        email=record.get("email") if record else "",
+    ), (200 if record else 404), _NEWSLETTER_HEADERS
+
+
+@app.route("/newsletter/unsubscribe", methods=["GET", "POST"])
+def newsletter_unsubscribe():
+    token = (request.values.get("token") or "").strip()
+    if request.method == "GET":
+        record = newsletter_store.lookup(token) if token else None
+        if not record:
+            return render_template("newsletter_result.html", action="unsubscribe",
+                                   ok=False), 404, _NEWSLETTER_HEADERS
+        return render_template("newsletter_result.html", action="unsubscribe_pending",
+                               token=token, email=record.get("email")), 200, _NEWSLETTER_HEADERS
+    ok = newsletter_store.unsubscribe(token) if token else False
+    return render_template("newsletter_result.html", action="unsubscribe", ok=ok), (
+        200 if ok else 404
+    ), _NEWSLETTER_HEADERS
+
+
+@app.route("/api/newsletter/digest", methods=["POST"])
+def api_newsletter_digest():
+    expected = os.environ.get("ALERT_CRON_TOKEN")
+    if not expected:
+        return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
+    token = request.headers.get("X-Alert-Token") or request.form.get("token")
+    if not token or not secrets.compare_digest(token, expected):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    if not newsletter_store.enabled():
+        return jsonify({"ok": False, "error": "email is not configured"}), 503
+    result = newsletter_store.send_weekly(
+        fetch_deals("newest"), newsletter_store.BASE_URL or _page_origin(),
+    )
+    return jsonify({"ok": True, **result})
+
+
 @app.route("/api/subscribe", methods=["POST"])
 def api_subscribe():
-    # There is no email provider wired up yet. Do not collect addresses we
-    # cannot deliver to, and do not promise a digest that will never arrive.
     return jsonify({
         "ok": False,
-        "message": "Email alerts are not available yet. Use the watchlist or check the deals page for now.",
-    }), 503
+        "message": "Use the weekly newsletter page or the price alert form on a part page.",
+    }), 410
 
 
 if __name__ == "__main__":

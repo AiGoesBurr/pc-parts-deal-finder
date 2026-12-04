@@ -31,6 +31,7 @@
       <div class="muted small">Estimated price</div>
       <div class="fs-4 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
       {% if price_stale %}<div><span class="badge text-bg-warning" title="Last price update was {{ price_age_days|round(0)|int }} days ago">Price may be stale</span></div>{% endif %}
+      {% if price_signal %}<div class="small mt-1"><span class="badge text-bg-{{ price_signal.tone }}">{{ price_signal.label }}</span> <span class="muted">{% if price_signal.percent > 0 %}{{ price_signal.percent }}% above{% else %}at or below{% endif %} 90-day low</span></div>{% endif %}
       <div class="muted small-08">Confirm at the retailer</div>
     </div>
   </div>
@@ -87,7 +88,7 @@
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
         <div>
           <h2 class="h5 mb-0">Price history</h2>
-          <div class="muted small">Recorded snapshots for this region. History may be incomplete.</div>
+          <div class="muted small">Recorded snapshots for this region. History may be incomplete. <a href="/price-history/{{ cat }}/{{ slug }}">Full history page &rarr;</a></div>
         </div>
         {% if history_stats.lowest %}<div class="small text-end">Lowest<br><strong>{{ history_stats.lowest|money }}</strong></div>{% endif %}
       </div>
@@ -168,7 +169,7 @@
           <tbody>
           {% for alt in alternatives %}
             <tr>
-              <td><a href="/part/{{ cat }}/{{ alt.slug }}" class="text-decoration-none">{{ alt.name }}</a></td>
+              <td><a href="/part/{{ cat }}/{{ alt.slug }}" class="text-decoration-none">{{ alt.name }}</a> <a class="small" href="/compare/{{ cat }}/{{ slug }}/vs/{{ alt.slug }}">compare</a></td>
               <td class="muted small">{{ alt.spec }}</td>
               <td class="text-end">{% if alt.price %}{{ alt.price|money }}{% else %}<span class="muted">-</span>{% endif %}</td>
               <td class="text-end">{% if alt.value %}{{ alt.value|num(1) }}{% else %}-{% endif %}</td>
@@ -189,6 +190,7 @@
       <div class="muted small">Estimated price</div>
       <div class="display-6 fw-bold">{% if row.price %}{{ row.price|money }}{% else %}<span class="muted">No price</span>{% endif %}</div>
       {% if price_stale %}<div><span class="badge text-bg-warning" title="Last price update was {{ price_age_days|round(0)|int }} days ago">Price may be stale</span></div>{% endif %}
+      {% if price_signal %}<div class="small mt-1"><span class="badge text-bg-{{ price_signal.tone }}">{{ price_signal.label }}</span> <span class="muted">{% if price_signal.percent > 0 %}{{ price_signal.percent }}% above{% else %}at or below{% endif %} 90-day low</span></div>{% endif %}
       {% if price_change_pct is not none %}
       <div class="small {% if price_change_pct < 0 %}price-down{% elif price_change_pct > 0 %}price-up{% else %}price-flat{% endif %}">
         {% if price_change_pct < 0 %}&darr;{% elif price_change_pct > 0 %}&uarr;{% endif %}
@@ -289,6 +291,14 @@
 </script>
 {% endif %}
 <script nonce="{{ csp_nonce }}">
+document.addEventListener("account:ready", (event) => {
+  const input = document.getElementById("alertEmail");
+  if (input && !input.value && event.detail && event.detail.email) input.value = event.detail.email;
+  const consent = document.getElementById("alertConsent");
+  if (consent && event.detail && event.detail.state && event.detail.state.alerts_opt_in) {
+    consent.checked = true;
+  }
+});
 (function(){
   const CAT = {{ cat|tojson }};
   const NAME = {{ row.name|tojson }};

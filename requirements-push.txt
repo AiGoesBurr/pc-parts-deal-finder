@@ -1,0 +1,27 @@
+# Optional Web Push runtime dependencies.
+#
+# Kept separate from requirements.txt because the main service does not need
+# them for email alerts or the site itself. Install with:
+#   pip install --require-hashes -r requirements-push.txt
+#
+# Hashes target CPython 3.11 on Linux x86_64, matching the Docker image.
+cffi==2.0.0 \
+    --hash=sha256:8941aaadaf67246224cee8c3803777eed332a19d909b47e29c9842ef1e79ac26 \
+    --hash=sha256:66f011380d0e49ed280c789fbd08ff0d40968ee7b665575489afa95c98196ab5
+    # via cryptography
+cryptography==49.0.0 \
+    --hash=sha256:0e959b578856a3924bc0cbb710fc12c387b9412a951389f3ca61704a9e25f325 \
+    --hash=sha256:e5dfc1e64de5677cec922ffa8da89c546d0415bf6efdf081842e5d44c84e1f0e
+    # via http-ece, py-vapid, pywebpush
+http-ece==1.2.1 \
+    --hash=sha256:8c6ab23116bbf6affda894acfd5f2ca0fb8facbcbb72121c11c75c33e7ce8cff
+    # via pywebpush
+pycparser==2.23 \
+    --hash=sha256:e5c6e8d3fbad53479cab09ac03729e0a9faf2bee3db8208a550daf5af81a5934
+    # via cffi
+py-vapid==1.9.4 \
+    --hash=sha256:f165a5bf90dcf966b226114f01f178f137579a09784c7f0628fa2f0a299741b6
+    # via pywebpush
+pywebpush==2.5.0 \
+    --hash=sha256:b5f5d45024223a04e73fe17f7a8e62540f35bbcc62b49e64d0a1080ff2dc26f2
+    # via -r requirements-push.in

@@ -28,6 +28,7 @@ value, and lists filtered PC hardware deals.
 
 ```bash
 pip install --require-hashes -r requirements.txt
+pip install --require-hashes -r requirements-push.txt
 pip install --no-deps -r requirements-pcpp.txt
 python app.py
 ```
@@ -43,6 +44,7 @@ For development tools, install the runtime lock first and then the dev file:
 
 ```bash
 pip install --require-hashes -r requirements.txt
+pip install --require-hashes -r requirements-push.txt
 pip install -r requirements-dev.txt
 ```
 
@@ -134,6 +136,21 @@ address per week.
   are recorded as blocked and never hide a listing.
 - Deals whose price jumps more than 3x between snapshots, or whose "was" price
   implies an implausible discount, are dropped instead of shown as a bargain.
+
+## Trust, retention and distribution
+
+- **Price verification:** `deal_verify.py` samples direct retailer pages, extracts a product price from JSON-LD/meta tags and marks a deal suspect when the live price is materially higher than the listed price. Run it with `POST /api/deal-prices/check` (`X-Deal-Link-Token`), or let `.github/workflows/deal-prices.yml` do it daily. Deal cards show when the price was verified.
+- **Buy/wait signals:** part pages and deal cards compare the current estimate with the recorded 90-day low and label it near the low, typical, or above the low.
+- **Stale deals:** `/deals` hides listings older than six days by default. Use the `Show stale deals` toggle to include them.
+- **Optional accounts:** `/account` uses email magic links (no passwords). Watchlist targets, saved builds and the selected region sync through `/api/account/state`. Sessions are hashed server-side and stored in an HttpOnly, SameSite cookie. Configure `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
+- **Moderation:** `/admin/deal-reports` is HTTP Basic protected. Set `MODERATION_USER` and `MODERATION_PASSWORD`. Reports can be resolved, hidden, or turned into persistent title filters.
+- **Source health:** `.github/workflows/source-health.yml` opens a GitHub issue when a source has not succeeded for 48 hours or the deal snapshot is over 24 hours old.
+- **RSS and newsletter:** `/deals.rss` is a public feed. `/newsletter` is double opt-in; `.github/workflows/newsletter.yml` sends the weekly summary with one-click unsubscribe. Both use the existing Resend/Upstash stack.
+- **Programmatic SEO:** `/price-history/<cat>/<slug>`, `/compare/<cat>/<a>/vs/<b>`, and `/cheapest/<cat>` have canonical URLs and are included in `/sitemap-seo.xml`. Thin pages without enough price history are marked noindex.
+- **Retailer feeds/APIs:** set `RETAILER_FEED_URLS` for JSON/CSV affiliate feeds and/or `BESTBUY_API_KEY` for the Best Buy Products API. Feed rows still pass through the same PC-only filters and category checks as scraped deals.
+- **Monetization:** `AMAZON_ASSOCIATE_TAG` adds an Amazon tag; `AFFILIATE_PARAMS` adds query parameters for other networks. `/api/insights/revenue` estimates revenue from aggregate outbound clicks using `AFFILIATE_EPC`. `SPONSORED_DEAL_*` renders a clearly labeled paid placement on `/deals`.
+- **Browser push:** `/notifications` enables Web Push when `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set. Generate keys with `python scripts/generate_vapid_keys.py`; `.github/workflows/push.yml` sends the weekly notification. Install `requirements-push.txt` in the Docker image.
+- **Edge cache:** `cloudflare/edge-cache-worker.js` caches anonymous HTML for 60 seconds and rewrites the CSP nonce on every response so cached pages keep working. A Cloudflare cache rule also caches static assets and region-explicit JSON. The Worker is deployed with `scripts/deploy_edge_cache_worker.py`; the zone must be proxied (orange cloud). Account pages bypass the HTML cache.
 
 ## Tests
 

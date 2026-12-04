@@ -7,6 +7,7 @@
     {% if data_age_days is not none %}<span class="muted small">Prices updated {{ data_saved_ts|ago }}</span>{% endif %}
     {% set best_budget = 1000 if cat in ('cpu', 'gpu', 'prebuilt') else 300 %}
     <a class="btn btn-sm btn-outline-light" href="/best/{{ cat }}/under/{{ best_budget }}">Best under ${{ best_budget }}</a>
+    <a class="btn btn-sm btn-outline-light" href="/cheapest/{{ cat }}">Cheapest</a>
     <a class="btn btn-sm btn-primary" href="/export/{{ cat }}.csv">Export CSV</a>
   </div>
 </div>

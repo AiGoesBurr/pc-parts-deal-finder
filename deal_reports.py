@@ -8,6 +8,7 @@ a Render deploy; the local file is a development/fallback store.
 import json
 import logging
 import os
+import secrets
 import threading
 import time
 
@@ -19,8 +20,123 @@ STORE_KEY = "pcparts:deal_reports"
 MAX_RECORDS = 500
 TTL = 90 * 86400
 DEDUPE_WINDOW = 24 * 3600
-_LOCK = threading.Lock()
+HIDDEN_KEY = "pcparts:hidden_deals"
+FILTER_KEY = "pcparts:custom_deal_filters"
+HIDDEN_FILE = os.path.join(DATA_DIR, "hidden_deals.json")
+FILTER_FILE = os.path.join(DATA_DIR, "custom_deal_filters.json")
+CACHE_SECONDS = 30
+_LOCK = threading.RLock()
+_HIDDEN_CACHE = {"at": 0.0, "links": set()}
+_FILTER_CACHE = {"at": 0.0, "words": []}
 logger = logging.getLogger(__name__)
+
+
+def _load_list(key, path):
+    if upstash.configured():
+        try:
+            data = upstash.get_json(key)
+            if isinstance(data, list):
+                return data
+            if data is None:
+                return []
+        except Exception as exc:
+            logger.warning("moderation list read failed: %s", exc)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if isinstance(data, list) else []
+    except (FileNotFoundError, OSError, ValueError):
+        return []
+
+
+def _save_list(key, path, values):
+    if upstash.configured():
+        try:
+            upstash.set_json(key, values)
+            return
+        except Exception as exc:
+            logger.warning("moderation list write failed: %s", exc)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(values, handle, ensure_ascii=False)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def hidden_links():
+    now = time.time()
+    with _LOCK:
+        if now - _HIDDEN_CACHE["at"] < CACHE_SECONDS:
+            return set(_HIDDEN_CACHE["links"])
+        links = {
+            str(link) for link in _load_list(HIDDEN_KEY, HIDDEN_FILE) if link
+        }
+        _HIDDEN_CACHE.update(at=now, links=links)
+        return set(links)
+
+
+def hide_link(link):
+    link = str(link or "").strip()
+    if not link:
+        return False
+    with _LOCK:
+        links = list(hidden_links())
+        if link not in links:
+            links.append(link)
+            _save_list(HIDDEN_KEY, HIDDEN_FILE, links[-500:])
+        _HIDDEN_CACHE.update(at=0.0, links=set(links))
+    return True
+
+
+def unhide_link(link):
+    link = str(link or "").strip()
+    with _LOCK:
+        links = [item for item in hidden_links() if item != link]
+        _save_list(HIDDEN_KEY, HIDDEN_FILE, links)
+        _HIDDEN_CACHE.update(at=0.0, links=set(links))
+    return True
+
+
+def custom_filters():
+    now = time.time()
+    with _LOCK:
+        if now - _FILTER_CACHE["at"] < CACHE_SECONDS:
+            return list(_FILTER_CACHE["words"])
+        words = [
+            " ".join(str(word).lower().split())[:80]
+            for word in _load_list(FILTER_KEY, FILTER_FILE)
+            if str(word).strip()
+        ]
+        _FILTER_CACHE.update(at=now, words=words[-100:])
+        return list(words)
+
+
+def add_filter(word):
+    word = " ".join(str(word or "").lower().split())[:80]
+    if not word:
+        return False
+    with _LOCK:
+        words = [item for item in custom_filters() if item != word]
+        words.append(word)
+        _save_list(FILTER_KEY, FILTER_FILE, words[-100:])
+        _FILTER_CACHE.update(at=0.0, words=words[-100:])
+    return True
+
+
+def remove_filter(word):
+    word = " ".join(str(word or "").lower().split())[:80]
+    with _LOCK:
+        words = [item for item in custom_filters() if item != word]
+        _save_list(FILTER_KEY, FILTER_FILE, words)
+        _FILTER_CACHE.update(at=0.0, words=words)
+    return True
+
+
+def matches_custom(text):
+    low = str(text or "").lower()
+    return any(word in low for word in custom_filters())
 
 
 def _load():
@@ -85,12 +201,31 @@ def add(report, now=None):
             for item in records
         )
         if not duplicate:
-            records.append({**report, "at": now})
+            records.append({
+                **report,
+                "id": secrets.token_hex(8),
+                "status": "open",
+                "at": now,
+            })
             _save(records[-MAX_RECORDS:])
         return not duplicate
 
 
-def recent(limit=50, now=None):
+def resolve(report_id):
+    report_id = str(report_id or "")
+    with _LOCK:
+        records = _load()
+        changed = False
+        for record in records:
+            if record.get("id") == report_id:
+                record["status"] = "resolved"
+                changed = True
+        if changed:
+            _save(records)
+        return changed
+
+
+def recent(limit=50, now=None, include_resolved=False):
     """Return the newest reports, oldest first within the requested window."""
     now = time.time() if now is None else now
     with _LOCK:
@@ -98,6 +233,7 @@ def recent(limit=50, now=None):
     records = [
         item for item in records
         if now - float(item.get("at") or 0) < TTL
+        and (include_resolved or item.get("status") != "resolved")
     ]
     try:
         limit = max(1, min(200, int(limit)))

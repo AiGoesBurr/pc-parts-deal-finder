@@ -23,6 +23,37 @@ def test_report_store_dedupes_and_returns_recent(tmp_path, monkeypatch):
     assert deal_reports.recent(10, now=1001)[0]["reason"] == "wrong_price"
 
 
+def test_moderation_dashboard_manages_filters_and_hidden_links(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("MODERATION_USER", "moderator")
+    monkeypatch.setenv("MODERATION_PASSWORD", "secret")
+    client = app.test_client()
+    assert client.get("/admin/deal-reports").status_code == 401
+
+    auth = {"Authorization": "Basic bW9kZXJhdG9yOnNlY3JldA=="}
+    page = client.get("/admin/deal-reports", headers=auth)
+    assert page.status_code == 200
+    assert "Deal moderation" in page.get_data(as_text=True)
+
+    added = client.post(
+        "/admin/deal-reports",
+        headers=auth,
+        data={"action": "filter", "word": "Power Bank"},
+    )
+    assert added.status_code == 302
+    assert deal_reports.matches_custom("TALIX Laptop Power Bank")
+    assert "power bank" in deal_reports.custom_filters()
+
+    hidden = client.post(
+        "/admin/deal-reports",
+        headers=auth,
+        data={"action": "hide", "link": "https://example.com/bad-deal"},
+    )
+    assert hidden.status_code == 302
+    assert "https://example.com/bad-deal" in deal_reports.hidden_links()
+    assert app_module._is_pc_part("TALIX Laptop Power Bank") is False
+
+
 def test_report_endpoint_validates_and_is_reviewable(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     monkeypatch.delenv("DEAL_LINK_TOKEN", raising=False)

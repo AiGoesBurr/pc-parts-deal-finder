@@ -1,0 +1,2 @@
+# Web Push dependencies. Regenerate the hashed lock with pip-compile.
+pywebpush>=2.5

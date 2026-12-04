@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Browser notifications - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="card p-4 narrow-720">
+  <h1 class="h3">Browser notifications</h1>
+  <p class="muted">Get a short browser notification when a new batch of PC deals is ready. No account is required, and you can turn it off here at any time.</p>
+  {% if not push_enabled %}
+  <div class="alert alert-warning small">Browser push is not configured on this deployment yet. The weekly email is available at <a href="/newsletter">the newsletter page</a>.</div>
+  {% else %}
+  <div id="pushStatus" class="alert alert-info small d-none" role="status" aria-live="polite"></div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" type="button" id="pushEnable">Enable browser notifications</button>
+    <button class="btn btn-outline-danger d-none" type="button" id="pushDisable">Disable notifications</button>
+  </div>
+  <p class="muted small mt-3 mb-0">Your browser creates a private push subscription. We store only the subscription endpoint and encryption keys needed to deliver a notification; we do not store a name or browsing history.</p>
+  {% endif %}
+  <p class="mt-3 mb-0"><a href="/newsletter">Prefer email? Get the weekly deals summary &rarr;</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if push_enabled %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  const VAPID = {{ vapid_public_key|tojson }};
+  const status = document.getElementById("pushStatus");
+  const enable = document.getElementById("pushEnable");
+  const disable = document.getElementById("pushDisable");
+  function show(message, warning) {
+    if (!status) return;
+    status.textContent = message;
+    status.className = "alert small " + (warning ? "alert-warning" : "alert-info");
+  }
+  function urlBase64ToUint8Array(value) {
+    const padding = "=".repeat((4 - value.length % 4) % 4);
+    const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(base64);
+    return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+  }
+  async function registration() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+    return navigator.serviceWorker.ready;
+  }
+  async function refresh() {
+    const reg = await registration();
+    if (!reg) { show("This browser does not support Web Push.", true); return; }
+    const sub = await reg.pushManager.getSubscription();
+    enable.classList.toggle("d-none", Boolean(sub));
+    disable.classList.toggle("d-none", !sub);
+    if (sub) show("Notifications are enabled in this browser.");
+  }
+  enable.addEventListener("click", async () => {
+    try {
+      if (!("Notification" in window)) throw new Error("unsupported");
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") { show("Notification permission was not granted.", true); return; }
+      const reg = await registration();
+      if (!reg) { show("This browser does not support Web Push.", true); return; }
+      const existing = await reg.pushManager.getSubscription();
+      const sub = existing || await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID),
+      });
+      const response = await fetch("/api/push/subscribe", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify({subscription: sub.toJSON(), region: CURRENT_REGION}),
+      });
+      if (!response.ok) throw new Error("subscribe failed");
+      show("Notifications are enabled.");
+      await refresh();
+    } catch (err) {
+      show("Could not enable notifications in this browser.", true);
+    }
+  });
+  disable.addEventListener("click", async () => {
+    try {
+      const reg = await registration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) {
+        await fetch("/api/push/unsubscribe", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({endpoint: sub.endpoint}),
+        });
+        await sub.unsubscribe();
+      }
+      show("Notifications are disabled in this browser.");
+      await refresh();
+    } catch (err) {
+      show("Could not disable notifications.", true);
+    }
+  });
+  refresh().catch(() => {});
+})();
+</script>
+{% endif %}
+{% endblock %}

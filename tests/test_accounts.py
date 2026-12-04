@@ -1,0 +1,87 @@
+import re
+
+import accounts
+import mailer
+from app import app
+
+
+def _capture_email(monkeypatch, sent):
+    monkeypatch.setattr(mailer, "enabled", lambda: True)
+    monkeypatch.setattr(
+        mailer, "send",
+        lambda to, subject, body, text, headers=None: sent.append(
+            {"to": to, "subject": subject, "body": body, "text": text}
+        ) or True,
+    )
+
+
+def test_magic_link_roundtrip_and_state_sync(tmp_path, monkeypatch):
+    monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: False)
+    sent = []
+    _capture_email(monkeypatch, sent)
+
+    assert accounts.request_magic("Test@Example.com", "https://example.com")
+    assert sent and sent[0]["to"] == "test@example.com"
+    token = re.search(r"token=([A-Za-z0-9_-]+)", sent[0]["text"]).group(1)
+
+    record, session = accounts.verify_magic(token)
+    assert record and record["email"] == "test@example.com"
+    assert session
+    assert accounts.verify_magic(token) == (None, None)  # one-time link
+
+    saved = accounts.save_state(session, {
+        "region": "uk",
+        "region_set": True,
+        "watchlist": [
+            {"cat": "cpu", "name": "AMD Ryzen 7 9800X3D", "threshold": 300},
+            {"cat": "not-a-cat", "name": "bad", "threshold": 1},
+        ],
+        "saved_builds": [{
+            "name": "Gaming build",
+            "total": 999.99,
+            "selections": {"cpu": "AMD Ryzen 7 9800X3D", "bad": "x"},
+        }],
+    })
+    assert saved["state"]["region"] == "uk"
+    assert len(saved["state"]["watchlist"]) == 1
+    assert saved["state"]["watchlist"][0]["threshold"] == 300
+    assert saved["state"]["saved_builds"][0]["selections"] == {
+        "cpu": "AMD Ryzen 7 9800X3D"
+    }
+    assert accounts.public_state(accounts.lookup_session(session))["email"] == "test@example.com"
+    assert accounts.logout(session)
+    assert accounts.lookup_session(session) is None
+
+
+def test_account_routes_require_a_session_and_save_state(tmp_path, monkeypatch):
+    monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: False)
+    sent = []
+    _capture_email(monkeypatch, sent)
+    client = app.test_client()
+
+    assert client.get("/account").status_code == 200
+    assert client.get("/api/account").status_code == 401
+    posted = client.post(
+        "/account/login",
+        data={"email": "sync@example.com"},
+    )
+    assert posted.status_code == 200
+    assert "Check your inbox" in posted.get_data(as_text=True)
+    token = re.search(r"token=([A-Za-z0-9_-]+)", sent[0]["text"]).group(1)
+    record, session = accounts.verify_magic(token)
+    assert record and session
+
+    client.set_cookie(accounts.SESSION_COOKIE, session)
+    current = client.get("/api/account")
+    assert current.status_code == 200
+    assert current.get_json()["email"] == "sync@example.com"
+    updated = client.post(
+        "/api/account/state",
+        json={"region": "ca", "region_set": True, "watchlist": [], "saved_builds": []},
+    )
+    assert updated.status_code == 200
+    assert updated.get_json()["state"]["region"] == "ca"
+    assert client.post("/account/logout").status_code == 303
+    assert client.get("/api/account").status_code == 401

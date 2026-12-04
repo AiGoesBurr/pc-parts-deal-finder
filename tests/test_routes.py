@@ -7,7 +7,7 @@ import app as app_module
 
 def test_pages():
     c = app.test_client()
-    paths = ["/", "/category/cpu", "/category/gpu", "/category/prebuilt", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/status", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact"]
+    paths = ["/", "/category/cpu", "/category/gpu", "/category/prebuilt", "/build", "/watchlist", "/deals", "/compat", "/leaderboard", "/methodology", "/sources", "/status", "/privacy", "/savedbuilds", "/buildtemplates", "/about", "/contact", "/newsletter", "/notifications", "/account"]
     for p in paths:
         assert c.get(p).status_code == 200, p
     assert c.get("/health").status_code in (200, 503)
@@ -114,7 +114,7 @@ def test_trust_fixes():
     assert 'value="Ryzen"' in deep
 
     sub = c.post("/api/subscribe", data={"email": "test@example.com"})
-    assert sub.status_code == 503
+    assert sub.status_code == 410
     live = c.get("/api/liveprice?q=rtx+5070")
     assert live.status_code == 410
 
@@ -629,6 +629,44 @@ def test_exact_retailer_url():
     assert app_module._retailer_label({"price_link": "x", "price_source": "Newegg"}) == "Newegg"
 
 
+def test_price_history_compare_and_cheapest_pages(monkeypatch):
+    rows = [
+        {"name": "AMD Ryzen 7 9800X3D", "price": 479.99, "mark": 41000,
+         "value": 85.4, "socket": "AM5", "cores": 8, "threads": 16},
+        {"name": "AMD Ryzen 7 9700X", "price": 299.99, "mark": 36000,
+         "value": 120.0, "socket": "AM5", "cores": 8, "threads": 16},
+    ]
+    monkeypatch.setattr(
+        app_module, "get_data",
+        lambda region="us": {"cpus": rows, "_saved_at": 1_700_000_000},
+    )
+    monkeypatch.setattr(
+        app_module, "get_price_history",
+        lambda cat, name, region: [
+            {"ts": 1_700_000_000, "price": 499.99},
+            {"ts": 1_700_086_400, "price": 459.99},
+        ],
+    )
+    client = app.test_client()
+    history = client.get("/price-history/cpu/amd-ryzen-7-9800x3d")
+    assert history.status_code == 200
+    assert "price history" in history.get_data(as_text=True).lower()
+    compare = client.get("/compare/cpu/amd-ryzen-7-9800x3d/vs/amd-ryzen-7-9700x")
+    assert compare.status_code == 200
+    html = compare.get_data(as_text=True)
+    assert "AMD Ryzen 7 9800X3D" in html and "AMD Ryzen 7 9700X" in html
+    cheapest = client.get("/cheapest/cpu")
+    assert cheapest.status_code == 200
+    sitemap = client.get("/sitemap-core.xml").get_data(as_text=True)
+    assert "/cheapest/cpu" in sitemap
+    seo = client.get("/sitemap-seo.xml")
+    assert seo.status_code == 200
+    seo_body = seo.get_data(as_text=True)
+    assert "/price-history/cpu/" in seo_body
+    assert "/compare/cpu/" in seo_body
+    assert "max-age=60" in seo.headers.get("Cache-Control", "")
+
+
 def test_best_under_page_filters_by_budget(monkeypatch):
     rows = [
         {"name": "Ryzen 7 9800X3D", "price": 479.99, "mark": 41000, "value": 85.4},
@@ -706,7 +744,10 @@ def test_deals_show_stale_badge_and_report_action(monkeypatch):
         "at": now.timestamp(), "data": [deal], "loading": False,
         "sources": {}, "loaded": True,
     })
-    html = app.test_client().get("/deals").get_data(as_text=True)
+    client = app.test_client()
+    hidden = client.get("/deals").get_data(as_text=True)
+    assert "AMD Ryzen 7 9800X3D 8-Core Desktop CPU" not in hidden
+    html = client.get("/deals?stale=1").get_data(as_text=True)
     assert "Price may be stale" in html
     assert "data-report-link=\"https://example.com/deal\"" in html
     assert "Report this deal" in html
@@ -838,6 +879,69 @@ def test_apple_products_are_filtered_from_deals():
         assert app_module._is_known_non_pc_deal(title), title
         assert not app_module._is_pc_part(title), title
         assert app_module._deal_category(title) == "other", title
+
+
+def test_revenue_insights_are_token_protected(monkeypatch):
+    monkeypatch.setenv("RUM_TOKEN", "insights-secret")
+    monkeypatch.setenv("AFFILIATE_EPC", '{"www.newegg.com": 1.5}')
+    monkeypatch.setattr(app_module.analytics, "summary", lambda days: {
+        "days": 7, "events": {"outbound": {"www.newegg.com": 4}},
+    })
+    client = app.test_client()
+    assert client.get("/api/insights/revenue").status_code == 403
+    response = client.get(
+        "/api/insights/revenue",
+        headers={"X-Insights-Token": "insights-secret"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["estimated_revenue"] == 6.0
+
+
+def test_sponsored_placement_is_labeled_and_uses_go(monkeypatch):
+    monkeypatch.setenv("SPONSORED_DEAL_URL", "https://example.com/sponsored")
+    monkeypatch.setenv("SPONSORED_DEAL_TITLE", "Sponsored test offer")
+    html = app.test_client().get("/deals").get_data(as_text=True)
+    assert "Sponsored placement" in html
+    assert "Sponsored test offer" in html
+    assert "Paid placement; it does not affect our rankings" in html
+    assert "/go?u=https%3A%2F%2Fexample.com%2Fsponsored" in html
+
+
+def test_public_data_has_edge_cache_headers():
+    client = app.test_client()
+    cached = client.get("/api/data/cpu?region=us&limit=1")
+    assert "s-maxage=300" in cached.headers.get("Cache-Control", "")
+    uncached = client.get("/api/data/cpu?limit=1")
+    assert "s-maxage" not in uncached.headers.get("Cache-Control", "")
+
+
+def test_deals_rss_feed(monkeypatch):
+    monkeypatch.setattr(app_module, "fetch_deals", lambda *args, **kwargs: [{
+        "title": "Test deal & save", "link": "https://example.com/deal?a=1&b=2",
+        "desc": "A <good> deal", "pubDate": "2026-12-01T12:00:00+00:00",
+        "price": 99.0, "cat": "cpu",
+    }])
+    response = app.test_client().get("/deals.rss")
+    assert response.status_code == 200
+    assert response.mimetype == "application/rss+xml"
+    assert "Test deal &amp; save" in response.get_data(as_text=True)
+    assert "https://example.com/deal?a=1&amp;b=2" in response.get_data(as_text=True)
+
+
+def test_price_signal_uses_the_90_day_low(monkeypatch):
+    import time
+    monkeypatch.setattr(
+        app_module, "get_price_history",
+        lambda cat, name, region: [
+            {"ts": time.time() - 86400, "price": 100.0},
+            {"ts": time.time() - 3600, "price": 110.0},
+        ],
+    )
+    near = app_module._price_signal("cpu", "Test CPU", 101, "us")
+    assert near["label"] == "Near 90-day low"
+    above = app_module._price_signal("cpu", "Test CPU", 125, "us")
+    assert above["label"] == "Above 90-day low"
+    assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
 def test_laptop_power_banks_are_not_prebuilts():

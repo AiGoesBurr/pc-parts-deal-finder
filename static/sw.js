@@ -1,4 +1,4 @@
-const CACHE = "pcparts-static-v6";
+const CACHE = "pcparts-static-v7";
 const CACHE_MAX_ENTRIES = 120;
 const ASSETS = ["/", "/static/manifest.json", "/static/icons/icon-192.png", "/static/icons/icon-512.png"];
 async function cachePut(request, response) {
@@ -16,6 +16,29 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
   self.clients.claim();
+});
+self.addEventListener("push", e => {
+  let payload = {};
+  try { payload = e.data ? e.data.json() : {}; } catch (err) { payload = {}; }
+  const title = payload.title || "New PC deals";
+  const options = {
+    body: payload.body || "Open PC Parts Deal Finder to see today's deals.",
+    icon: "/static/icons/icon-192.png",
+    badge: "/static/icons/icon-192.png",
+    tag: payload.tag || "pcparts-deals",
+    data: {url: payload.url || "/deals"},
+  };
+  e.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const target = (e.notification.data && e.notification.data.url) || "/deals";
+  e.waitUntil(clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
+    for (const client of list) {
+      if (client.url === target && "focus" in client) return client.focus();
+    }
+    return clients.openWindow(target);
+  }));
 });
 self.addEventListener("fetch", e => {
   const req = e.request;

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Weekly PC deals email - PC Parts Deal Finder{% endblock %}
+{% block content %}
+<div class="card p-4 narrow-720">
+  {% if action == "confirm_pending" %}
+  <h1 class="h3">Confirm your weekly PC deals email</h1>
+  <p>Confirm that you want a short weekly email with the best current PC deals.</p>
+  <form method="post" action="/newsletter/confirm" class="mt-3">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="btn btn-primary" type="submit">Confirm newsletter</button>
+  </form>
+  {% elif action == "sent" %}
+  <h1 class="h3">Check your inbox</h1>
+  <p>We sent a confirmation link to <strong>{{ email }}</strong>. The weekly email starts after you confirm it.</p>
+  {% elif action == "confirm" and ok %}
+  <h1 class="h3">You're subscribed</h1>
+  <p>The next weekly PC deals email will arrive at <strong>{{ email }}</strong>. You can unsubscribe from the link in every email.</p>
+  {% elif action == "unsubscribe_pending" %}
+  <h1 class="h3">Unsubscribe from the weekly email</h1>
+  <p>Stop sending the weekly PC deals email to {{ email }}?</p>
+  <form method="post" action="/newsletter/unsubscribe" class="mt-3">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="btn btn-outline-danger" type="submit">Unsubscribe</button>
+  </form>
+  {% elif action == "unsubscribe" and ok %}
+  <h1 class="h3">Unsubscribed</h1>
+  <p>You will no longer receive the weekly PC deals email.</p>
+  {% elif action == "error" %}
+  <h1 class="h3">Newsletter temporarily unavailable</h1>
+  <p class="muted">We could not reach the newsletter store. Your subscription was not changed. Please try again in a few minutes.</p>
+  {% else %}
+  <h1 class="h3">Link not found</h1>
+  <p class="muted">This link may have expired or already been used. You can request a new one from the newsletter page.</p>
+  {% endif %}
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-primary" href="/">Dashboard</a>
+    <a class="btn btn-outline-light" href="/deals">Browse deals</a>
+    <a class="btn btn-outline-light" href="/newsletter">Newsletter page</a>
+  </div>
+</div>
+{% endblock %}
