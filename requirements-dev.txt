@@ -1,7 +1,7 @@
 # Install the runtime lock first, then these development tools:
 #   pip install --require-hashes -r requirements.txt
 #   pip install -r requirements-dev.txt
-pytest>=7.0
+pytest>=9.2.0
 pytest-cov>=5.0
 pip-audit>=2.7
 bandit>=1.7
