@@ -1790,7 +1790,7 @@ MONITOR_SPEC_RE = _re.compile(
 
 HEADPHONE_RE = _re.compile(r"\b(?:headphones?|earbuds?|headset)\b", _re.I)
 HEADPHONE_PC_CONTEXT_RE = _re.compile(
-    r"\b(?:gaming|gamer|pc|computer|desktop|laptop|usb|7\.1|2\.4g|"
+    r"\b(?:gaming|gamer|pc|computer|desktop|laptop|7\.1|2\.4g|"
     r"mic|microphone|headset)\b",
     _re.I,
 )

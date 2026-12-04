@@ -958,6 +958,7 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
 def test_general_consumer_headphones_are_filtered_but_pc_headsets_remain():
     general = [
         "Beats Studio Pro Over-Ear Headphones - 40H Battery, ANC $149",
+        "Beats Studio Pro Over-Ear Headphones - 40H Battery, ANC - Black | USB-C Lossless Audio $149",
         "Bose QuietComfort Ultra 2nd Gen Bluetooth Headphones $349",
         "JBL Tune Flex Bluetooth True Wireless Active Noise Cancelling Earbuds $39.95",
         "Nothing Ear 40.5H Playtime Bluetooth Wireless Earbuds $69",
