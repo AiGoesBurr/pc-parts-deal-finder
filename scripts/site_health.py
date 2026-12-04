@@ -8,7 +8,7 @@ import concurrent.futures
 import json
 import random
 import time
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from urllib.parse import urljoin, urlsplit
 
 import requests

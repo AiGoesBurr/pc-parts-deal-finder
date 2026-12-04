@@ -54,6 +54,23 @@ def test_magic_link_roundtrip_and_state_sync(tmp_path, monkeypatch):
     assert accounts.lookup_session(session) is None
 
 
+def test_account_session_cookie_is_secure_and_httponly(monkeypatch):
+    monkeypatch.setattr(
+        accounts, "verify_magic",
+        lambda token: ({"email": "cookie@example.com"}, "test-session-token"),
+    )
+    response = app.test_client().post(
+        "/account/verify", data={"token": "one-time"},
+        base_url="https://pc-parts-an-deals.foo",
+    )
+    assert response.status_code == 303
+    cookie = response.headers.get("Set-Cookie") or ""
+    assert "HttpOnly" in cookie
+    assert "Secure" in cookie
+    assert "SameSite=Lax" in cookie
+    assert "Path=/" in cookie
+
+
 def test_account_routes_require_a_session_and_save_state(tmp_path, monkeypatch):
     monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
     monkeypatch.setattr(accounts.upstash, "configured", lambda: False)

@@ -1,0 +1,52 @@
+# Security
+
+## Reporting
+
+Do not open a public issue for a suspected vulnerability. Contact the site owner
+through the contact page and include the affected URL, a short reproduction, and
+the impact you believe it has.
+
+## Automated checks
+
+The `Security` GitHub Actions workflow runs on pushes, pull requests and weekly:
+
+- **SAST:** Bandit with high-severity findings failing the build.
+- **SCA:** `pip-audit` for the locked Python runtime and Web Push dependencies,
+  plus `npm audit` for the Playwright toolchain.
+- **Secret scanning:** `detect-secrets` over tracked source and configuration
+  files. `.env` files, generated data, vendor bundles and static hashes are
+  excluded.
+- **DAST and API/auth smoke checks:** `scripts/dast_smoke.py`, scheduled weekly
+  and runnable manually against a deployed site.
+
+Run the same checks locally:
+
+```bash
+pip install --require-hashes -r requirements.txt
+pip install --require-hashes -r requirements-push.txt
+pip install -r requirements-dev.txt
+bandit app.py accounts.py alerts.py analytics.py autobuild.py cache.py \
+  deal_health.py deal_images.py deal_reports.py deal_store.py deal_verify.py \
+  images.py mailer.py monetization.py newsletter.py og_image.py push.py \
+  ranking.py retailer_api.py url_guard.py lib/redis.py -lll
+pip-audit -r requirements.txt -r requirements-push.txt
+detect-secrets scan --all-files \
+  --exclude-files '(^|/)(data|datasets|dist|e2e|static|templates|__pycache__|\.git|\.pytest_cache)(/|$)|(^|/)\.env$'
+python scripts/dast_smoke.py
+```
+
+The DAST script only reads pages and sends empty requests to protected
+endpoints. It is not an intrusive scanner and does not modify data.
+
+## Current controls
+
+- Nonce-based CSP, HSTS, frame denial, MIME sniffing protection and restrictive
+  Permissions Policy.
+- Token-protected operational APIs and HTTP Basic moderation with rate limits.
+- Hashed, HttpOnly, Secure, SameSite session cookies for magic-link accounts.
+- Signed first-party outbound redirects and URL validation before server-side
+  fetches.
+- `defusedxml` for untrusted RSS/XML input.
+- Hash-pinned Python installs, SHA-pinned GitHub Actions, and Dependabot updates.
+- Upstash-backed storage for alerts, accounts, moderation, analytics and push
+  subscriptions.

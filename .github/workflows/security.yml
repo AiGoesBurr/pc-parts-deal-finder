@@ -1,0 +1,77 @@
+name: Security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast-sca-secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Install locked runtime and development tools
+        run: |
+          pip install --require-hashes -r requirements.txt
+          pip install --require-hashes -r requirements-push.txt
+          pip install -r requirements-dev.txt
+          pip install --no-deps -r requirements-pcpp.txt
+      - name: SAST (Bandit, high severity)
+        run: |
+          bandit app.py accounts.py alerts.py analytics.py autobuild.py cache.py \
+            deal_health.py deal_images.py deal_reports.py deal_store.py deal_verify.py \
+            images.py mailer.py monetization.py newsletter.py og_image.py push.py \
+            ranking.py retailer_api.py url_guard.py lib/redis.py \
+            -lll -f json -o bandit.json
+      - name: SCA (Python)
+        run: pip-audit -r requirements.txt -r requirements-push.txt
+      - name: Secret scanning
+        run: |
+          detect-secrets scan --all-files \
+            --exclude-files '(^|/)(data|datasets|dist|e2e|static|templates|__pycache__|\.git|\.pytest_cache)(/|$)|(^|/)\.env$' \
+            > secrets.json
+          python - <<'PY'
+          import json
+          with open("secrets.json", encoding="utf-8") as handle:
+              report = json.load(handle)
+          findings = report.get("results") or {}
+          if findings:
+              print("Secret scanning findings:")
+              for path, items in findings.items():
+                  print(path, [(item.get("type"), item.get("line_number")) for item in items])
+              raise SystemExit(1)
+          print("No secret findings")
+          PY
+      - name: SCA (JavaScript)
+        working-directory: e2e
+        run: |
+          npm ci
+          npm audit --audit-level=high
+
+  dast:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests==2.34.2
+      - name: DAST and API/auth smoke checks
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
+          ORIGIN_URL: ${{ vars.ORIGIN_URL || 'https://pc-parts-an-deals.onrender.com' }}
+        run: python scripts/dast_smoke.py

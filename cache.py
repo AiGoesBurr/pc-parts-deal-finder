@@ -27,7 +27,7 @@ def _history_path(region="us"):
 
 def _ecb_rates():
     import urllib.request
-    import xml.etree.ElementTree as ET
+    from defusedxml import ElementTree as ET
     if _fx_state["rates"] and time.time() - _fx_state["at"] < 12 * 3600:
         return _fx_state["rates"]
     with urllib.request.urlopen(ECB_URL, timeout=15) as r:

@@ -379,6 +379,9 @@ cloudscraper==1.2.71 \
     --hash=sha256:429c6e8aa6916d5bad5c8a5eac50f3ea53c9ac22616f6cb21b18dcc71517d0d3 \
     --hash=sha256:76f50ca529ed2279e220837befdec892626f9511708e200d48d5bb76ded679b0
     # via -r requirements.in
+defusedxml==0.7.1 \
+    --hash=sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61
+    # via -r requirements.in
 dacite==1.9.3 \
     --hash=sha256:0941c63c6c87eb148cea1560ef65db883a1515bd1440275ad1b9330806ba4be8 \
     --hash=sha256:709a5ce19b3e888ddc488aa07c3cb6c9829197645e5ecd4e517a7cc1d9f40529

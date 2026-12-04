@@ -11,7 +11,7 @@ import math
 import mimetypes
 import secrets
 import unicodedata
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
 from collections import deque, OrderedDict
 from datetime import datetime, timezone
@@ -169,7 +169,9 @@ def part_slug(name):
     text = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode("ascii")
     slug = _re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     if len(slug) > 80:
-        digest = hashlib.sha1(str(name).encode("utf-8", "surrogatepass")).hexdigest()[:6]
+        digest = hashlib.sha1(
+            str(name).encode("utf-8", "surrogatepass"), usedforsecurity=False
+        ).hexdigest()[:6]
         slug = slug[:72].rstrip("-") + "-" + digest
     return slug or "part"
 
