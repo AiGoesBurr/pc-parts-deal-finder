@@ -1,8 +1,10 @@
 # Install the runtime lock first, then these development tools:
 #   pip install --require-hashes -r requirements.txt
 #   pip install -r requirements-dev.txt
-pytest>=9.2.0
-pytest-cov>=7.1.0
-pip-audit>=2.10.1
-bandit>=1.7
-detect-secrets>=1.4
+pytest==9.2.0
+pytest-cov==7.1.0
+pip-audit==2.10.1
+bandit==1.9.4
+detect-secrets==1.5.0
+# Force the patched build backend pulled in by development tooling.
+setuptools>=84.1.0
