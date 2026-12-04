@@ -1,4 +1,7 @@
-FROM python:3.11-slim
+FROM python:3.11-slim-trixie
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt requirements-push.txt pcpartpicker-no-deps.txt ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
