@@ -122,20 +122,10 @@ address per week.
   `CSP_REPORT_TOKEN`, or `DEAL_LINK_TOKEN`. Set `AMAZON_ASSOCIATE_TAG` to add an
   Amazon Associates tag to outbound Amazon links, and `GO_LINK_SECRET` to keep
   first-party `/go` redirect signatures stable across restarts.
-- Analytics and advertising are consent-gated. Google Tag Manager container
-  `GTM-56GPPMV3` and AdSense load only after the visitor presses **Accept**;
-  declining keeps both off. The CSP allowlist includes the GTM, Google
-  Analytics and Google Ads endpoints used by the container.
-- Every page shows an above-the-fold **Disclosure:** banner explaining that
-  retailer links may earn a commission without changing rankings or inclusion.
-- Set `CONTACT_EMAIL` for the public affiliate/privacy/compliance contact.
-- Weekly newsletter sends fail closed until `NEWSLETTER_POSTAL_ADDRESS` is set.
-  Emails include the postal address, a visible unsubscribe link, a commercial
-  message label and an affiliate disclosure. Newsletter item links go to this
-  site, not directly to a tracked retailer link.
-- `RAKUTEN_AFFILIATE_ENABLED=1` with `RAKUTEN_SITE_ID` wraps Newegg outbound
-  links in the network's `click.linksynergy` deep link. Keep it off until the
-  program approves the site. `RAKUTEN_MERCHANT_ID` defaults to `44583`.
+- Every HTML page loads Google Tag Manager container `GTM-56GPPMV3`
+  immediately after `<head>`. The CSP allowlist includes the GTM, Google
+  Analytics and Google Ads endpoints used by the container. The privacy page
+  documents the analytics cookies separately from the advertising consent gate.
 - `/version` reports the app version, deploy commit, region, start time, uptime
   and the last deal-feed update time.
 - `/health` includes CSP report counts, recent deal-link health, server p50/p95/p99

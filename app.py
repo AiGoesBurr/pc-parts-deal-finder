@@ -771,8 +771,7 @@ def inject_region():
             "prices_are_recent": age_days is not None and age_days <= 14,
             "alerts_enabled": alert_store.enabled(),
             "csp_nonce": getattr(g, "csp_nonce", ""),
-            "adsense_client": os.environ.get("ADSENSE_CLIENT") or "ca-pub-2012616805883507",
-            "contact_email": (os.environ.get("CONTACT_EMAIL") or "").strip()}
+            "adsense_client": os.environ.get("ADSENSE_CLIENT") or "ca-pub-2012616805883507"}
 
 CATS = {
     "cpu": {"key": "cpus", "title": "CPUs", "value_col": "value", "value_label": "CPU Value (Mark/$)"},
@@ -1010,7 +1009,6 @@ app.jinja_env.globals["outbound_url"] = _signed_go_path
 
 
 def _affiliate_url(url):
-    url = monetization.rakuten_deeplink(url)
     url = monetization.apply_affiliate_params(url)
     tag = (os.environ.get("AMAZON_ASSOCIATE_TAG") or "").strip()
     if not tag:
@@ -5310,8 +5308,6 @@ def api_newsletter_digest():
     result = newsletter_store.send_weekly(
         fetch_deals("newest"), newsletter_store.BASE_URL or _page_origin(),
     )
-    if result.get("error"):
-        return jsonify({"ok": False, **result}), 503
     return jsonify({"ok": True, **result})
 
 

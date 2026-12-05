@@ -2,7 +2,7 @@
 
 import json
 import os
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 def _json_env(name):
@@ -61,33 +61,6 @@ def apply_affiliate_params(url):
     return urlunsplit((
         parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment
     ))
-
-
-def rakuten_deeplink(url):
-    """Wrap a Newegg URL in the network's click.linksynergy deep link.
-
-    This is opt-in because a publisher site ID is only issued after the
-    affiliate program approves the site. The target URL is left untouched when
-    the feature is disabled or the link is not a Newegg product URL.
-    """
-    enabled = (os.environ.get("RAKUTEN_AFFILIATE_ENABLED") or "").strip().lower()
-    if enabled not in {"1", "true", "yes", "on"}:
-        return url
-    site_id = (os.environ.get("RAKUTEN_SITE_ID") or "").strip()
-    if not site_id:
-        return url
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    if host not in {"www.newegg.com", "newegg.com"}:
-        return url
-    merchant_id = (os.environ.get("RAKUTEN_MERCHANT_ID") or "44583").strip()
-    target = quote(url, safe="")
-    return (
-        "https://click.linksynergy.com/deeplink"
-        f"?id={quote(site_id, safe='')}"
-        f"&mid={quote(merchant_id, safe='')}"
-        f"&murl={target}"
-    )
 
 
 def revenue_summary(events, days=7):

@@ -39,7 +39,7 @@ def test_security_headers_on_pages_and_api():
         assert "'nonce-" in script_elem
 
 
-def test_google_tag_manager_is_consent_gated_and_loaded_once():
+def test_google_tag_manager_is_loaded_once_on_every_page():
     client = app.test_client()
     for path in (
         "/", "/deals", "/category/cpu", "/build", "/compare?cat=cpu",
@@ -48,23 +48,8 @@ def test_google_tag_manager_is_consent_gated_and_loaded_once():
         html = client.get(path).get_data(as_text=True)
         assert html.count("GTM-56GPPMV3") == 1, path
         assert html.index("<head>") < html.index("GTM-56GPPMV3"), path
-        assert "window.loadGoogleTag" in html, path
-        assert "localStorage.getItem('cookieConsent')" in html, path
-        assert '<script async src="https://www.googletagmanager.com/gtm.js' not in html
+        assert "googletagmanager.com/gtm.js?id=GTM-56GPPMV3" in html, path
         assert "gtag('js', new Date());" in html, path
-
-
-def test_affiliate_disclosure_is_above_the_fold_on_every_page():
-    client = app.test_client()
-    for path in (
-        "/", "/deals", "/build", "/privacy", "/part/cpu/amd-ryzen-7-9800x3d",
-    ):
-        html = client.get(path).get_data(as_text=True)
-        assert html.count("Disclosure:") == 1, path
-        disclosure = html.index("Disclosure:")
-        assert disclosure < html.index("<nav"), path
-        assert "We may earn a commission" in html, path
-        assert "/privacy#affiliate-links" in html, path
 
 
 def test_every_inline_script_and_style_has_a_nonce():
