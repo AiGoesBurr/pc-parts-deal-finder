@@ -955,6 +955,17 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
 
 
+def test_studio_and_home_theater_speakers_are_not_pc_deals():
+    titles = [
+        "Yamaha HS3 Powered Studio Monitors, Black (Pair) $172.49 at Amazon",
+        "Sony CS Speaker, SS-CS8M2 2-Way 3-Driver Center Channel Speaker $123",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+    assert app_module._is_pc_part("Creative Pebble V3 Computer Speakers")
+
+
 def test_general_consumer_headphones_are_filtered_but_pc_headsets_remain():
     general = [
         "Beats Studio Pro Over-Ear Headphones - 40H Battery, ANC $149",

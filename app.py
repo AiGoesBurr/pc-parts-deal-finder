@@ -1762,6 +1762,8 @@ DEAL_JUNK_RE = _re.compile(
     r"save\s+up\s+to\s+\d+%\s+on\s+select|"
     r"up\s+to\s+\d+%\s+off\s+select|"
     r"party\s+speakers?|cashback\s+sale|"
+    r"studio\s+monitors?|center\s+channel\s+speakers?|"
+    r"home\s+theater\s+speakers?|"
     r"and\s+more,\s+extra\s+\d+%\s+off|"
     r"selfie\s+monitor|magsafe.*monitor|monitor\s+cable|"
     r"water\s+resistant.*earbuds|open[- ]ear\s+clip[- ]on\s+earbuds|"
