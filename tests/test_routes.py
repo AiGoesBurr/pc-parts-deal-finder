@@ -117,6 +117,15 @@ def test_newegg_quote_route_is_hidden_when_not_configured(monkeypatch):
     assert response.status_code == 503
     assert response.get_json()["ok"] is False
 
+
+def test_newegg_quote_route_is_us_only(monkeypatch):
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: True)
+    response = app.test_client().post("/api/newegg-quote?region=uk", json={
+        "budget": 1000, "parts": {"cpu": {"name": "Test CPU"}}
+    })
+    assert response.status_code == 503
+    assert "US region" in response.get_json()["message"]
+
 def test_api_data():
     c = app.test_client()
     r = c.get("/api/data/cpu?eligible=1&limit=5")

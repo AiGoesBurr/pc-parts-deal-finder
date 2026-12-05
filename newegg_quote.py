@@ -526,14 +526,17 @@ def quote(parts, budget=None, use_case="gaming"):
             stock_counts.get(item.get("stock", "unknown"), 0) + 1
         )
     all_matched = len(matched) == len(items)
-    note = (
-        "Live Newegg prices and stock for all selected parts."
-        if all_matched
-        else (
+    if all_matched:
+        note = "Live Newegg prices for all selected parts."
+        if stock_counts.get("unknown"):
+            note += " Stock is confirmed where Newegg reports it."
+        else:
+            note = "Live Newegg prices and stock for all selected parts."
+    else:
+        note = (
             f"Live Newegg prices for {len(matched)} of {len(items)} parts. "
             "Parts without an exact match use our catalog estimate."
         )
-    )
     if stock_counts.get("out_of_stock"):
         note += " Newegg shows one or more selected parts out of stock."
     note += " Prices and availability can change before checkout."

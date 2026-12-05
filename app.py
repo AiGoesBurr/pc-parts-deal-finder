@@ -4342,7 +4342,9 @@ def buildtemplates():
 @app.route("/build")
 def build():
     return render_template(
-        "build.html", cats=CATS, newegg_live_quote=newegg_quote.enabled()
+        "build.html",
+        cats=CATS,
+        newegg_live_quote=newegg_quote.enabled() and _region() == "us",
     )
 
 @app.route("/compare")
@@ -4510,6 +4512,11 @@ def api_newegg_quote():
         return jsonify({
             "ok": False,
             "message": "Live Newegg quotes are not enabled on this deployment.",
+        }), 503
+    if _region() != "us":
+        return jsonify({
+            "ok": False,
+            "message": "Live Newegg quotes are available for the US region only.",
         }), 503
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
