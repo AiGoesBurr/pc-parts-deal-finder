@@ -436,6 +436,8 @@ function clearBuild(){
     const sel = document.getElementById("sel_"+cat);
     if (sel) sel.selectedIndex = 0;
   }
+  const quote = document.getElementById("neweggQuote");
+  if (quote) quote.classList.add("d-none");
   updateTotal();
 }
 function saveBuild(){
@@ -499,7 +501,12 @@ function copyExport(){
   showMsg("Copied to clipboard.");
 }
 document.getElementById("buildForm").addEventListener("change", (event) => {
-  if (event.target.matches("select")) updateTotal();
+  if (!event.target.matches("select")) return;
+  if (neweggQuoteController) neweggQuoteController.abort();
+  neweggQuoteSeq += 1;
+  const quote = document.getElementById("neweggQuote");
+  if (quote) quote.classList.add("d-none");
+  updateTotal();
 });
 document.getElementById("buildForm").addEventListener("click", (event) => {
   const button = event.target.closest("[data-swap]");
