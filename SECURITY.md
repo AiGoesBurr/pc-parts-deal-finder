@@ -59,3 +59,17 @@ endpoints. It is not an intrusive scanner and does not modify data.
   application does not parse YAML.
 - Upstash-backed storage for alerts, accounts, moderation, analytics and push
   subscriptions.
+- The optional live Newegg quote is server-side and feature-flagged. It calls
+  only fixed Newegg endpoints, validates every part name against the local
+  catalog before searching, rate-limits the public API, caches results for 30
+  minutes and never accepts a user-supplied URL.
+
+## Residual risks
+
+- Newegg's public AI-skill MCP endpoints are undocumented. They may change,
+  rate-limit or be unavailable, and server-side commercial use should be
+  confirmed with Newegg. `NEWEGG_LIVE_QUOTE=0` disables the feature; failures
+  fall back to the catalog estimate without exposing upstream errors.
+- An exact model match is not guaranteed. The Build page labels a quote as
+  partial when a selected part has no matching Newegg listing and keeps the
+  catalog estimate for that part.

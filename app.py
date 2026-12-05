@@ -36,6 +36,7 @@ import mailer
 import push as push_store
 import retailer_api
 import monetization
+import newegg_quote
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
     board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
@@ -4340,7 +4341,9 @@ def buildtemplates():
 
 @app.route("/build")
 def build():
-    return render_template("build.html", cats=CATS)
+    return render_template(
+        "build.html", cats=CATS, newegg_live_quote=newegg_quote.enabled()
+    )
 
 @app.route("/compare")
 def compare():
@@ -4495,6 +4498,85 @@ def api_autobuild():
         return jsonify({"ok": False, "message": "Choose a budget between 300 and 10,000."}), 400
     cache = get_data(region=_region()) or {}
     return jsonify(build_within_budget(cache, budget))
+
+
+@app.route("/api/newegg-quote", methods=["POST"])
+def api_newegg_quote():
+    """Optional live Newegg quote for the parts selected in the build form."""
+    retry = _rate_limited("api_newegg_quote", 8)
+    if retry:
+        return _rate_response(retry)
+    if not newegg_quote.enabled():
+        return jsonify({
+            "ok": False,
+            "message": "Live Newegg quotes are not enabled on this deployment.",
+        }), 503
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"ok": False, "message": "Invalid request body."}), 400
+    try:
+        budget = float(data.get("budget", 1000))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "message": "Budget must be a number."}), 400
+    if not math.isfinite(budget) or budget < 300 or budget > 10000:
+        return jsonify({
+            "ok": False,
+            "message": "Choose a budget between 300 and 10,000.",
+        }), 400
+    use_case = str(data.get("use_case") or "gaming")
+    if use_case not in {"gaming", "productivity", "general"}:
+        use_case = "gaming"
+    raw_parts = data.get("parts")
+    if not isinstance(raw_parts, dict):
+        return jsonify({"ok": False, "message": "No build parts were selected."}), 400
+    cache = get_data(region=_region()) or {}
+    parts = {}
+    for cat in newegg_quote.CATEGORY_ORDER:
+        entry = raw_parts.get(cat)
+        if not isinstance(entry, dict):
+            continue
+        name = " ".join(str(entry.get("name") or "").split())[:240]
+        if not name:
+            continue
+        row = next(
+            (
+                r for r in cache.get(CATS[cat]["key"], [])
+                if " ".join(str(r.get("name") or "").split()) == name
+            ),
+            None,
+        )
+        if not row:
+            continue
+        catalog_price = row.get("price")
+        try:
+            catalog_price = float(catalog_price)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(catalog_price) or catalog_price <= 0:
+            continue
+        parts[cat] = {
+            "name": name,
+            "catalog_price": round(catalog_price, 2),
+            "query": newegg_quote.query_for_part(cat, row),
+        }
+    if not parts:
+        return jsonify({
+            "ok": False,
+            "message": "Those parts are not in the current dataset.",
+        }), 400
+    result = newegg_quote.quote(parts, budget, use_case)
+    if not result:
+        return jsonify({
+            "ok": False,
+            "message": "No exact Newegg match is available right now.",
+        })
+    for item in result.get("items") or []:
+        if item.get("url"):
+            item["url"] = _signed_go_path(
+                item["url"], cat=item.get("category"), price=item.get("price")
+            )
+    return jsonify(result)
+
 
 @app.route("/search")
 def search():

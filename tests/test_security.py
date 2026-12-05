@@ -150,6 +150,22 @@ def test_expensive_public_routes_are_rate_limited():
     app_module._RATE_BUCKETS.clear()
 
 
+def test_live_newegg_quote_is_rate_limited(monkeypatch):
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: True)
+    client = app.test_client()
+    app_module._RATE_BUCKETS.clear()
+    app_module._RATE_BUCKETS[("api_newegg_quote", "127.0.0.1")] = deque(
+        [app_module._time.monotonic()] * 8
+    )
+    response = client.post("/api/newegg-quote", json={
+        "budget": 1000,
+        "parts": {"cpu": {"name": "Test CPU"}},
+    })
+    assert response.status_code == 429
+    assert response.headers["Retry-After"]
+    app_module._RATE_BUCKETS.clear()
+
+
 def test_scrape_endpoint_requires_constant_time_token(monkeypatch):
     monkeypatch.setenv("SCRAPE_TOKEN", "secret-token")
     monkeypatch.setattr(app_module, "get_data", lambda **kwargs: None)

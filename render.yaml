@@ -13,3 +13,5 @@ services:
     envVars:
       - key: SITE_URL
         value: https://pc-parts-an-deals.foo
+      - key: NEWEGG_LIVE_QUOTE
+        value: "1"

@@ -16,11 +16,29 @@
   <button id="shareBuildBtn" class="btn btn-sm btn-info ms-2">Share build</button>
   <input id="buildName" class="form-control form-control-sm d-inline-block ms-2 w-200" placeholder="Build name" aria-label="Build name">
 </div>
-<div class="mb-3 d-flex align-items-center gap-2">
+<div class="mb-3 d-flex flex-wrap align-items-center gap-2">
   <label class="small mb-0" for="budget">Budget $</label>
   <input id="budget" class="form-control form-control-sm w-120" type="number" step="1" placeholder="1000">
   <button id="autoBuildBudgetBtn" class="btn btn-sm btn-primary">Auto-build within budget</button>
+  {% if newegg_live_quote %}
+  <label class="small mb-0 ms-2" for="useCase">Use case</label>
+  <select id="useCase" class="form-select form-select-sm w-auto" aria-label="Build use case">
+    <option value="gaming" selected>Gaming</option>
+    <option value="productivity">Productivity</option>
+    <option value="general">General</option>
+  </select>
+  <button id="neweggQuoteBtn" class="btn btn-sm btn-outline-info">Check Newegg prices</button>
+  {% endif %}
 </div>
+{% if newegg_live_quote %}
+<div id="neweggQuote" class="card p-3 mb-3 d-none" aria-live="polite">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h2 class="h6 mb-0">Newegg live price check</h2>
+    <span id="neweggQuoteBadge" class="badge bg-secondary"></span>
+  </div>
+  <div id="neweggQuoteBody" class="small mt-2"></div>
+</div>
+{% endif %}
 <div id="exportBox" class="card p-3 mt-3 d-none">
   <h2 class="h6">Build parts list</h2>
   <textarea id="exportText" class="form-control" rows="10" readonly aria-label="Build parts list"></textarea>
@@ -46,7 +64,10 @@
 const CATS = {{ cats|tojson }};
 const REGION = "{{ region }}";
 const CAT_ORDER = ["cpu","gpu","memory","storage","psu","motherboard","case","cooler"];
+const NEWEGG_QUOTE_ENABLED = {{ 'true' if newegg_live_quote else 'false' }};
 let cache = {};
+let neweggQuoteSeq = 0;
+let neweggQuoteController = null;
 async function loadCat(cat){
   if (cache[cat]) return cache[cat];
   try {
@@ -232,6 +253,99 @@ function applyBuildWhy(j){
     `<ul class="mb-0">${rows}</ul>`;
   el.classList.remove("d-none");
 }
+function renderNeweggQuote(j){
+  const el = document.getElementById("neweggQuote");
+  const body = document.getElementById("neweggQuoteBody");
+  const badge = document.getElementById("neweggQuoteBadge");
+  if (!el || !body || !badge) return;
+  const money = (value) => CURRENCY + Number(value || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  const difference = Number(j.difference || 0);
+  const differenceClass = difference > 0 ? "text-warning" : (difference < 0 ? "text-success" : "muted");
+  const differenceText = difference > 0
+    ? "Newegg is " + money(difference) + " higher"
+    : (difference < 0 ? "Newegg is " + money(Math.abs(difference)) + " lower" : "Prices match");
+  const rows = (j.items || []).map(item => {
+    const name = item.url
+      ? `<a href="${esc(item.url)}" target="_blank" rel="noopener">${esc(item.name)}</a>`
+      : esc(item.name);
+    const live = item.matched ? money(item.price) : '<span class="muted">No exact match</span>';
+    const estimate = item.catalog_price != null ? money(item.catalog_price) : "-";
+    let stock = `<span class="badge bg-secondary">${esc(item.stock_label || "Stock not confirmed")}</span>`;
+    if (item.stock === "in_stock") stock = '<span class="badge bg-success">In stock</span>';
+    if (item.stock === "out_of_stock") stock = '<span class="badge bg-danger">Out of stock</span>';
+    return `<tr>
+      <td>${esc(item.label)}</td>
+      <td>${name}</td>
+      <td class="text-end">${live}</td>
+      <td class="text-end">${estimate}</td>
+      <td>${stock}</td>
+    </tr>`;
+  }).join("");
+  const headline = j.all_matched
+    ? `<span><strong>Newegg total:</strong> ${money(j.estimated_total)}</span>`
+    : `<span><strong>Newegg live subtotal:</strong> ${money(j.live_subtotal)} <span class="muted">(${j.matched_count} of ${j.parts_count} parts)</span></span>`;
+  const compare = j.all_matched
+    ? `<span><strong>Our estimate:</strong> ${money(j.catalog_total)}</span>
+       <span class="${differenceClass}"><strong>Difference:</strong> ${esc(differenceText)}</span>`
+    : `<span><strong>Newegg-adjusted total:</strong> ${money(j.estimated_total)}</span>
+       <span><strong>Full build estimate:</strong> ${money(j.catalog_total)}</span>`;
+  body.innerHTML = `
+    <div class="d-flex flex-wrap gap-3 mb-2">${headline}${compare}</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-2">
+        <thead><tr><th>Part</th><th>Selected</th><th class="text-end">Newegg</th><th class="text-end">Our est.</th><th>Stock</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p class="muted small mb-0">${esc(j.note || "")} Updated ${esc((j.fetched_at || "").replace("T", " ").slice(0, 16))} UTC.</p>`;
+  badge.textContent = j.matched_count + " of " + j.parts_count + " parts";
+  badge.className = "badge " + (j.all_matched ? "bg-success" : "bg-secondary");
+  el.classList.remove("d-none");
+}
+async function loadNeweggQuote(){
+  if (!NEWEGG_QUOTE_ENABLED) return;
+  const el = document.getElementById("neweggQuote");
+  const body = document.getElementById("neweggQuoteBody");
+  const badge = document.getElementById("neweggQuoteBadge");
+  if (!el || !body || !badge) return;
+  const parts = {};
+  for (const cat of CAT_ORDER){
+    const sel = document.getElementById("sel_"+cat);
+    if (!sel || !sel.value) continue;
+    parts[cat] = {name: sel.value};
+  }
+  if (!Object.keys(parts).length) { el.classList.add("d-none"); return; }
+  const seq = ++neweggQuoteSeq;
+  if (neweggQuoteController) neweggQuoteController.abort();
+  neweggQuoteController = new AbortController();
+  const controller = neweggQuoteController;
+  const timer = setTimeout(() => controller.abort(), 20000);
+  el.classList.remove("d-none");
+  badge.textContent = "Checking...";
+  badge.className = "badge bg-secondary";
+  body.innerHTML = '<span class="muted">Checking Newegg for matching listings...</span>';
+  try {
+    const response = await fetch("/api/newegg-quote", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        budget: parseFloat(document.getElementById("budget").value) || 1000,
+        use_case: document.getElementById("useCase")?.value || "gaming",
+        parts
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (seq !== neweggQuoteSeq) return;
+    if (!response.ok) { el.classList.add("d-none"); return; }
+    const j = await response.json();
+    if (!j.ok) { el.classList.add("d-none"); return; }
+    renderNeweggQuote(j);
+  } catch (e) {
+    clearTimeout(timer);
+    if (seq === neweggQuoteSeq) el.classList.add("d-none");
+  }
+}
 async function applyAutoBuild(budget){
   applyBuildNotice("Building a compatible list...");
   let j;
@@ -265,6 +379,7 @@ async function applyAutoBuild(budget){
     "<ul class='mb-0 mt-1'>" + (j.warnings || []).map(w => "<li>" + esc(w) + "</li>").join("") + "</ul>"
   );
   applyBuildWhy(j);
+  loadNeweggQuote();
 }
 async function autoSuggest(){
   const b = parseFloat(document.getElementById("budget").value) || 1000;
@@ -400,6 +515,7 @@ bindBuild("exportBuildBtn", exportBuild);
 bindBuild("saveBuildBtn", saveBuild);
 bindBuild("shareBuildBtn", shareBuild);
 bindBuild("autoBuildBudgetBtn", autoBuildBudget);
+bindBuild("neweggQuoteBtn", loadNeweggQuote);
 bindBuild("copyExportBtn", copyExport);
 renderForm();
 </script>

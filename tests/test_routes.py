@@ -37,6 +37,86 @@ def test_autobuild_uses_quality_storage_and_psu():
     assert "NVME" in result["picks"]["storage"]["name"].upper()
     assert "GOLD" in result["picks"]["psu"]["name"].upper()
 
+
+def test_build_page_shows_the_newegg_panel_only_when_enabled(monkeypatch):
+    client = app.test_client()
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: True)
+    enabled_html = client.get("/build").get_data(as_text=True)
+    assert 'id="neweggQuote"' in enabled_html
+    assert 'id="neweggQuoteBtn"' in enabled_html
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: False)
+    disabled_html = client.get("/build").get_data(as_text=True)
+    assert 'id="neweggQuote"' not in disabled_html
+    assert 'id="neweggQuoteBtn"' not in disabled_html
+
+
+def test_newegg_quote_route_uses_the_selected_parts(monkeypatch):
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: True)
+    monkeypatch.setattr(app_module, "get_data", lambda region="us": {
+        "cpus": [{"name": "Test CPU", "price": 100}],
+        "gpus": [{"name": "Test GPU", "price": 200}],
+    })
+    captured = {}
+
+    def fake_quote(parts, budget, use_case):
+        captured.update(parts=parts, budget=budget, use_case=use_case)
+        return {
+            "ok": True,
+            "budget": budget,
+            "use_case": use_case,
+            "items": [{
+                "category": "cpu",
+                "price": 250,
+                "url": "https://www.newegg.com/p/19-118-628",
+            }],
+            "matched_count": 1,
+            "parts_count": 2,
+            "estimated_total": 300,
+            "catalog_total": 300,
+        }
+
+    monkeypatch.setattr(app_module.newegg_quote, "quote", fake_quote)
+    response = app.test_client().post("/api/newegg-quote", json={
+        "budget": 1000,
+        "use_case": "productivity",
+        "parts": {
+            "cpu": {"name": "Test CPU"},
+            "gpu": {"name": "Test GPU"},
+        },
+    })
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["ok"] is True
+    assert payload["items"][0]["url"].startswith("/go?")
+    assert captured["budget"] == 1000
+    assert captured["use_case"] == "productivity"
+    assert captured["parts"]["cpu"]["catalog_price"] == 100
+    assert captured["parts"]["gpu"]["catalog_price"] == 200
+
+
+def test_newegg_quote_route_rejects_bad_input_and_unknown_parts(monkeypatch):
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: True)
+    monkeypatch.setattr(app_module, "get_data", lambda region="us": {
+        "cpus": [{"name": "Test CPU", "price": 100}],
+    })
+    client = app.test_client()
+    assert client.post("/api/newegg-quote", json={}).status_code == 400
+    assert client.post("/api/newegg-quote", json={
+        "budget": "nan", "parts": {"cpu": {"name": "Test CPU"}}
+    }).status_code == 400
+    assert client.post("/api/newegg-quote", json={
+        "budget": 1000, "parts": {"cpu": {"name": "Missing CPU"}}
+    }).status_code == 400
+
+
+def test_newegg_quote_route_is_hidden_when_not_configured(monkeypatch):
+    monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: False)
+    response = app.test_client().post("/api/newegg-quote", json={
+        "budget": 1000, "parts": {"cpu": {"name": "Test CPU"}}
+    })
+    assert response.status_code == 503
+    assert response.get_json()["ok"] is False
+
 def test_api_data():
     c = app.test_client()
     r = c.get("/api/data/cpu?eligible=1&limit=5")

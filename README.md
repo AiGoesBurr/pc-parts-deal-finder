@@ -152,6 +152,7 @@ address per week.
 - **Retailer feeds/APIs:** set `RETAILER_FEED_URLS` for JSON/CSV affiliate feeds and/or `BESTBUY_API_KEY` for the Best Buy Products API. Feed rows still pass through the same PC-only filters and category checks as scraped deals.
 - **Monetization:** `AMAZON_ASSOCIATE_TAG` adds an Amazon tag; `AFFILIATE_PARAMS` adds query parameters for other networks. `/api/insights/revenue` estimates revenue from aggregate outbound clicks using `AFFILIATE_EPC`. `SPONSORED_DEAL_*` renders a clearly labeled paid placement on `/deals`.
 - **Browser push:** `/notifications` enables Web Push when `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set. Generate keys with `python scripts/generate_vapid_keys.py`; `.github/workflows/push.yml` sends the weekly notification. Install `requirements-push.txt` in the Docker image.
+- **Live Newegg quote:** set `NEWEGG_LIVE_QUOTE=1` to enable an optional, non-blocking price check on `/build`. It matches the selected CPU/GPU/parts against Newegg listings, shows current prices, stock where Newegg reports it, and direct item links. Results are cached for 30 minutes, failures stay silent, and the catalog price database is never modified. Disable the variable to remove the feature.
 - **Edge cache:** `cloudflare/edge-cache-worker.js` caches anonymous HTML for 60 seconds and rewrites the CSP nonce on every response so cached pages keep working. A Cloudflare cache rule also caches static assets and region-explicit JSON. The Worker is deployed with `scripts/deploy_edge_cache_worker.py`; the zone must be proxied (orange cloud). Account pages bypass the HTML cache.
 
 ## Tests
@@ -207,6 +208,31 @@ For browser collection, install `scripts/newegg_exporter.user.js` in
 Tampermonkey. It collects pages into one batch, supports "Collect all pages"
 pagination, and downloads a single uniquely named CSV, so there is nothing to
 rename before importing.
+
+### Newegg affiliate product feed
+
+The public AI-skill endpoints above are fine for a per-build quote, but they are
+not a catalog-wide price feed. For that, use Newegg's affiliate program:
+
+1. Apply at <https://www.newegg.com/affiliate>. Newegg runs the program through
+   Rakuten LinkShare (merchant ID `44583` for Newegg.com). Approval requires a
+   live website, so apply with `https://pc-parts-an-deals.foo`.
+2. After approval, open the Rakuten Advertising dashboard. It provides the
+   affiliate/site ID, tracked deep links, and the Newegg product catalog feed
+   that Newegg says is updated multiple times daily.
+3. Export or sync that feed into a small table with at least
+   `sku, title, price, availability, image_url, product_url, updated_at`.
+4. Join it to our catalog by model/SKU and use the tracked product URL for the
+   Buy link. Keep our snapshot/history data as the fallback when a SKU is
+   missing from the feed.
+5. Normalize the rows into the JSON/CSV shape accepted by
+   `RETAILER_FEED_URLS` (or add a Rakuten adapter), then let the normal
+   PC-only filters and category checks run. Do not make the feed overwrite
+   benchmark-only rows.
+
+Newegg's seller API at <https://developer.newegg.com/> is for Marketplace
+sellers managing their own inventory and orders; it is not an affiliate price
+feed. The affiliate feed is the correct source for catalog-wide retail pricing.
 
 ### PCPartPicker table exports
 
