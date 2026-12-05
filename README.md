@@ -219,7 +219,9 @@ not a catalog-wide price feed. For that, use Newegg's affiliate program:
    live website, so apply with `https://pc-parts-an-deals.foo`.
 2. After approval, open the Rakuten Advertising dashboard. It provides the
    affiliate/site ID, tracked deep links, and the Newegg product catalog feed
-   that Newegg says is updated multiple times daily.
+   that Newegg says is updated multiple times daily. If your account has API
+   access, Rakuten's Core API also exposes product search
+   (`/productsearch/1.0`); use the API token from Account > Web Services.
 3. Export or sync that feed into a small table with at least
    `sku, title, price, availability, image_url, product_url, updated_at`.
 4. Join it to our catalog by model/SKU and use the tracked product URL for the
