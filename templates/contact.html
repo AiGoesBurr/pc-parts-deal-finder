@@ -3,8 +3,12 @@
 {% block content %}
 <div class="container narrow-820">
   <h1 class="h2">Contact and corrections</h1>
-  <p>There is no monitored support inbox yet. For bugs, data corrections or feature requests, open an issue in the project repository:</p>
+  <p>For bugs, data corrections or feature requests, open an issue in the project repository:</p>
   <p><a class="btn btn-primary" href="https://github.com/AiGoesBurr/pc-parts-deal-finder/issues" target="_blank" rel="noopener">Open a GitHub issue &rarr;</a></p>
+  {% if contact_email %}
+  <h2 class="h4 mt-4">Affiliate, privacy and compliance</h2>
+  <p>For affiliate-program, privacy, data-protection or compliance inquiries, email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+  {% endif %}
   <h2 class="h4 mt-4">Good reports include</h2>
   <ul>
     <li>The part name and category.</li>

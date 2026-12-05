@@ -3,18 +3,18 @@
 {% block content %}
 <div class="container narrow-800">
   <h1 class="h2">Privacy Policy</h1>
-  <p class="muted">Last updated: November 2026</p>
-  <p>This site displays third-party deals and product information. We do not sell personal data and an account is optional. The site works without signing in.</p>
+  <p class="muted">Last updated: December 2026</p>
+  <p>This site displays third-party deals and product information. We do not sell personal data for money, and an account is optional. The site works without signing in.</p>
 
   <h2 class="h5">Cookies &amp; ads</h2>
-  <p>Advertising is off by default. If you press <strong>Accept</strong> in the cookie banner, a third-party advertising script (Google AdSense) may load and may use cookies to serve ads. If you press <strong>Decline</strong>, the advertising script is not loaded.</p>
+  <p>Advertising is off by default. If you press <strong>Accept analytics &amp; ads</strong> in the cookie banner, a third-party advertising script (Google AdSense) may load and may use cookies to serve ads. If you press <strong>Decline</strong>, the advertising script is not loaded.</p>
   <p>You can change your choice by clearing this site's data in your browser. You can also opt out of personalized advertising through Google's Ad Settings.</p>
 
   <h2 class="h5">Analytics</h2>
-  <p>We use Google Tag Manager (container <code>GTM-56GPPMV3</code>) and Google Analytics to understand aggregate traffic and page performance. These tools may set cookies or similar identifiers and load on every page, independently of the advertising consent choice above. You can block them with your browser settings or a content blocker.</p>
+  <p>Google Tag Manager (container <code>GTM-56GPPMV3</code>) and Google Analytics load only after you press <strong>Accept analytics &amp; ads</strong>. If you decline, they do not load. When enabled, they may set cookies or similar identifiers so we can understand aggregate traffic and page performance. You can also block them with your browser settings or a content blocker.</p>
 
   <h2 class="h5">Consent</h2>
-  <p>The banner stores your choice in this browser. Advertising is loaded only after you accept. This simple gate is not a Google-certified consent management platform; operators running ads in the EEA or UK should use a certified CMP.</p>
+  <p>The banner stores your choice in this browser. Analytics and advertising load only after you accept; declining keeps both off. This simple gate is not a Google-certified consent management platform; operators running ads in the EEA or UK should use a certified CMP.</p>
 
   <h2 class="h5">Local storage</h2>
   <p>Your theme choice, watchlist, saved builds and compare selections are stored in your browser's local storage. If you create an optional account, your watchlist, target prices, saved builds and selected region are also stored on our server so they can sync between devices. You can sign out or request deletion through the contact page. Clearing your browser data removes the local copy; signing in again restores the synced copy.</p>
@@ -25,8 +25,16 @@
   <h2 class="h5">Browser notifications</h2>
   <p>Browser push is optional. If you enable it, your browser creates a push subscription and we store the endpoint and encryption keys needed to deliver a notification, plus your region. You can disable it on the notifications page at any time.</p>
 
-  <h2 class="h5">Affiliate links</h2>
+  <h2 class="h5">Service providers</h2>
+  <p>We use Cloudflare for CDN and security, Render for hosting, Upstash for data storage, Resend for email delivery, and Google for Tag Manager, Analytics and AdSense. When you click an outbound retailer link, the retailer and its affiliate network may receive click and purchase-attribution data. We do not give these providers more data than they need to provide their service.</p>
+
+  <h2 class="h5" id="affiliate-links">Affiliate links</h2>
   <p>Some retailer links are affiliate links. We may earn a commission if you buy through them, at no extra cost to you. A commission never changes a ranking position or a deal's inclusion. Outbound clicks are counted in aggregate (for example by retailer hostname) with no cookie or user identifier, and zero-result searches may be stored as short aggregate terms so we can improve coverage. Clearly labeled sponsored placements, when present, are paid and are excluded from rankings.</p>
+
+  {% if contact_email %}
+  <h2 class="h5">California privacy choices</h2>
+  <p>California residents may request to know, delete, or correct personal information, or opt out of the sale or sharing of personal information, by emailing <a href="mailto:{{ contact_email }}?subject=Do%20Not%20Sell%20or%20Share">{{ contact_email }}</a> with “Do Not Sell or Share” in the subject. We will not discriminate against you for exercising these rights.</p>
+  {% endif %}
 
   <p><a href="/">Back to home</a> &middot; <a href="/methodology">How we rank parts</a></p>
 </div>

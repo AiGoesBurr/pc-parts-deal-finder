@@ -50,6 +50,27 @@ def test_build_page_shows_the_newegg_panel_only_when_enabled(monkeypatch):
     assert 'id="neweggQuoteBtn"' not in disabled_html
 
 
+def test_go_redirect_uses_the_rakuten_deeplink_when_enabled(monkeypatch):
+    monkeypatch.setenv("RAKUTEN_AFFILIATE_ENABLED", "1")
+    monkeypatch.setenv("RAKUTEN_SITE_ID", "site-123")
+    monkeypatch.setenv("RAKUTEN_MERCHANT_ID", "44583")
+    monkeypatch.delenv("AFFILIATE_PARAMS", raising=False)
+    target = "https://www.newegg.com/p/19-118-628"
+    response = app.test_client().get(app_module._signed_go_path(target))
+    assert response.status_code == 302
+    location = response.headers["Location"]
+    assert location.startswith(
+        "https://click.linksynergy.com/deeplink?id=site-123&mid=44583&murl="
+    )
+
+
+def test_contact_page_shows_the_configured_compliance_email(monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL", "compliance@example.test")
+    html = app.test_client().get("/contact").get_data(as_text=True)
+    assert "compliance@example.test" in html
+    assert "Affiliate, privacy and compliance" in html
+
+
 def test_newegg_quote_route_uses_the_selected_parts(monkeypatch):
     monkeypatch.setattr(app_module.newegg_quote, "enabled", lambda: True)
     monkeypatch.setattr(app_module, "get_data", lambda region="us": {

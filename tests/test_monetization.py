@@ -67,6 +67,33 @@ def test_affiliate_params_and_revenue_estimate(monkeypatch):
     assert summary["retailers"][0]["retailer"] == "www.newegg.com"
 
 
+def test_rakuten_deeplink_is_opt_in_and_feature_flagged(monkeypatch):
+    url = "https://www.newegg.com/p/19-118-628?cm_mmc=test"
+    monkeypatch.delenv("RAKUTEN_AFFILIATE_ENABLED", raising=False)
+    monkeypatch.delenv("RAKUTEN_SITE_ID", raising=False)
+    assert monetization.rakuten_deeplink(url) == url
+
+    monkeypatch.setenv("RAKUTEN_AFFILIATE_ENABLED", "1")
+    assert monetization.rakuten_deeplink(url) == url
+
+    monkeypatch.setenv("RAKUTEN_SITE_ID", "site-123")
+    wrapped = monetization.rakuten_deeplink(url)
+    assert wrapped.startswith(
+        "https://click.linksynergy.com/deeplink?id=site-123&mid=44583&murl="
+    )
+    from urllib.parse import parse_qs, urlsplit
+    target = parse_qs(urlsplit(wrapped).query)["murl"][0]
+    assert target == url
+
+
+def test_rakuten_deeplink_leaves_other_hosts_alone(monkeypatch):
+    monkeypatch.setenv("RAKUTEN_AFFILIATE_ENABLED", "1")
+    monkeypatch.setenv("RAKUTEN_SITE_ID", "site-123")
+    assert monetization.rakuten_deeplink(
+        "https://www.amazon.com/dp/B000TEST"
+    ) == "https://www.amazon.com/dp/B000TEST"
+
+
 def test_sponsored_deal_is_opt_in(monkeypatch):
     monkeypatch.delenv("SPONSORED_DEAL_URL", raising=False)
     assert monetization.sponsored_deal() is None

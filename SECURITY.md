@@ -63,6 +63,14 @@ endpoints. It is not an intrusive scanner and does not modify data.
   only fixed Newegg endpoints, validates every part name against the local
   catalog before searching, rate-limits the public API, caches results for 30
   minutes and never accepts a user-supplied URL.
+- Google Tag Manager and AdSense are consent-gated behind the cookie banner;
+  declining keeps analytics and advertising scripts off.
+- Newsletter sends fail closed without `NEWSLETTER_POSTAL_ADDRESS`, include a
+  visible unsubscribe link and postal address, and link to this site rather
+  than directly to tracked retailer links.
+- The affiliate deep-link adapter is disabled unless both
+  `RAKUTEN_AFFILIATE_ENABLED=1` and `RAKUTEN_SITE_ID` are configured; it only
+  wraps Newegg URLs in the network's `click.linksynergy` link format.
 
 ## Residual risks
 
