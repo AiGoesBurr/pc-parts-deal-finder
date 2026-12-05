@@ -2575,7 +2575,6 @@ def _deal_discount(deal):
     return round((was_price - price) / was_price * 100, 1)
 
 
-DIRECT_DEAL_SOURCES = {"Newegg", "Micro Center"}
 DIRECT_RETAILER_HOSTS = {
     "amazon.com", "newegg.com", "microcenter.com", "bhphotovideo.com",
     "bestbuy.com", "walmart.com", "woot.com", "target.com", "adorama.com",
@@ -2586,12 +2585,15 @@ DIRECT_RETAILER_HOSTS = {
 
 
 def _is_direct_deal(deal):
-    if deal.get("source") in DIRECT_DEAL_SOURCES:
-        return True
     link = _safe_http_url(deal.get("link"))
     if not link:
         return False
     host = (urlsplit(link).hostname or "").lower()
+    source = deal.get("source")
+    if source == "Newegg":
+        return host == "newegg.com" or host.endswith(".newegg.com")
+    if source == "Micro Center":
+        return host == "microcenter.com" or host.endswith(".microcenter.com")
     return any(host == domain or host.endswith("." + domain)
                for domain in DIRECT_RETAILER_HOSTS)
 
@@ -2772,6 +2774,51 @@ def _fetch_rss_deals(source, url, deals, seen):
     return len(deals) - before, None
 
 
+def _fetch_slickdeals_query(query, deals, seen, source, merchant):
+    """Fetch one Slickdeals RSS search as a fallback for a blocked retailer."""
+    try:
+        import requests
+        url = (
+            "https://slickdeals.net/newsearch.php?src=SearchBarV2&q="
+            + str(query).strip().replace(" ", "+")
+            + "&searcharea=deals&searchin=first&rss=1"
+        )
+        response = requests.get(
+            url,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "pcparts-deal-finder/1.0"
+                )
+            },
+            timeout=10,
+        )
+        response.raise_for_status()
+        root = ET.fromstring(response.content)
+    except Exception as exc:
+        return 0, str(exc)
+    aliases = [str(merchant).lower()]
+    if str(merchant).lower() == "micro center":
+        aliases.extend(("microcenter", "micro center"))
+    before = len(deals)
+    for item in root.findall(".//item"):
+        title = item.findtext("title") or ""
+        desc = item.findtext("description") or ""
+        text = f"{title} {desc}".lower()
+        if not any(alias in text for alias in aliases):
+            continue
+        _add_deal(
+            deals, seen,
+            title, item.findtext("link"),
+            desc, item.findtext("pubDate"),
+            source, merchant, require_strong=True,
+        )
+    count = len(deals) - before
+    if not count:
+        return 0, f"Slickdeals returned no usable {merchant} deals"
+    return count, None
+
+
 def _parse_newegg_deals(payload, deals, seen, now=None):
     """Parse Newegg's Shell Shocker JSON into the deal feed."""
     if not isinstance(payload, dict):
@@ -2852,40 +2899,80 @@ NEWEGG_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Referer": "https://www.newegg.com/",
     "Origin": "https://www.newegg.com",
+    "X-Requested-With": "XMLHttpRequest",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-origin",
+    "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
 }
 
 
-def _fetch_newegg_deals(deals, seen):
-    """Fetch Newegg's Shell Shocker data, with a browser-challenge fallback."""
-    payload = None
+def _newegg_payload():
+    """Return the Shell Shocker JSON, warming a browser session when possible."""
     errors = []
     try:
         import requests
-        response = requests.get(
-            NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=15
-        )
+        session = requests.Session()
+        session.headers.update(NEWEGG_HEADERS)
+        try:
+            session.get(
+                "https://www.newegg.com/",
+                headers={
+                    "Accept": (
+                        "text/html,application/xhtml+xml,application/xml;q=0.9,"
+                        "image/avif,image/webp,*/*;q=0.8"
+                    )
+                },
+                timeout=10,
+            )
+        except Exception:
+            pass
+        response = session.get(NEWEGG_DEAL_API, timeout=15)
         response.raise_for_status()
-        payload = response.json()
+        return response.json(), None
     except Exception as exc:
         errors.append(str(exc))
-    if payload is None:
-        try:
-            import cloudscraper
-            scraper = cloudscraper.create_scraper(
-                browser={"browser": "chrome", "platform": "windows", "mobile": False}
-            )
-            response = scraper.get(
-                NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=25
-            )
-            response.raise_for_status()
-            payload = response.json()
-        except Exception as exc:
-            errors.append(str(exc))
-    if payload is None:
-        return 0, " | ".join(errors[:2])
-    before = len(deals)
-    _parse_newegg_deals(payload, deals, seen)
-    return len(deals) - before, None
+    try:
+        import cloudscraper
+        scraper = cloudscraper.create_scraper(
+            browser={"browser": "chrome", "platform": "windows", "mobile": False}
+        )
+        response = scraper.get(
+            NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=25
+        )
+        response.raise_for_status()
+        return response.json(), None
+    except Exception as exc:
+        errors.append(str(exc))
+    return None, " | ".join(errors[:2])
+
+
+def _fetch_newegg_deals(deals, seen):
+    """Fetch Newegg Shell Shocker; fall back to Slickdeals if Newegg blocks us."""
+    payload, error = _newegg_payload()
+    if payload is not None:
+        before = len(deals)
+        _parse_newegg_deals(payload, deals, seen)
+        count = len(deals) - before
+        if count:
+            return count, None, None
+    fallback_count, fallback_error = _fetch_slickdeals_query(
+        "newegg", deals, seen, "Newegg", "Newegg",
+    )
+    if fallback_count:
+        return (
+            fallback_count,
+            None,
+            "Newegg API unavailable; using Slickdeals feed",
+        )
+    return (
+        0,
+        f"{error or 'Newegg API returned no usable deals'} | "
+        f"Slickdeals fallback: {fallback_error}",
+        None,
+    )
 
 
 def _parse_microcenter_deals(html, deals, seen, now=None):
@@ -2960,14 +3047,14 @@ def _parse_microcenter_deals(html, deals, seen, now=None):
         )
 
 
-def _fetch_microcenter_deals(deals, seen):
+def _fetch_microcenter_direct(deals, seen):
     try:
         import cloudscraper
         scraper = cloudscraper.create_scraper(
             browser={"browser": "chrome", "platform": "windows", "mobile": False}
         )
     except Exception as exc:
-        return 0, f"cloudscraper unavailable: {exc}"
+        return 0, f"cloudscraper unavailable: {exc}", None
     before = len(deals)
     errors = []
     for url in MICROCENTER_DEAL_URLS:
@@ -2988,36 +3075,118 @@ def _fetch_microcenter_deals(deals, seen):
             continue
         _parse_microcenter_deals(html, deals, seen)
     count = len(deals) - before
+    if count:
+        note = (
+            f"{len(errors)}/{len(MICROCENTER_DEAL_URLS)} pages failed"
+            if errors else None
+        )
+        return count, None, note
     if errors:
-        if count:
-            return count, f"{len(errors)}/{len(MICROCENTER_DEAL_URLS)} pages failed"
-        return 0, " | ".join(errors[:2])
-    return count, None
+        return 0, " | ".join(errors[:2]), None
+    return 0, None, None
+
+
+def _fetch_microcenter_deals(deals, seen):
+    count, error, note = _fetch_microcenter_direct(deals, seen)
+    if count:
+        return count, None, note
+    fallback_count, fallback_error = _fetch_slickdeals_query(
+        "micro center", deals, seen, "Micro Center", "Micro Center",
+    )
+    if fallback_count:
+        return (
+            fallback_count,
+            None,
+            "Direct pages unavailable; using Slickdeals feed",
+        )
+    return (
+        0,
+        f"{error or 'Direct pages returned no usable deals'} | "
+        f"Slickdeals fallback: {fallback_error}",
+        None,
+    )
+
+
+REDDIT_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36 pcparts-deal-finder/1.0"
+)
+REDDIT_ANON_URL = "https://www.reddit.com/r/buildapcsales/new.json?limit=100"
+REDDIT_OAUTH_URL = (
+    "https://oauth.reddit.com/r/buildapcsales/new?limit=100&raw_json=1"
+)
+
+
+def _reddit_access_token():
+    """Return an app-only OAuth token when Reddit credentials are configured."""
+    client_id = (os.environ.get("REDDIT_CLIENT_ID") or "").strip()
+    client_secret = (os.environ.get("REDDIT_CLIENT_SECRET") or "").strip()
+    if not (client_id and client_secret):
+        return None, None
+    user_agent = (
+        os.environ.get("REDDIT_USER_AGENT") or "pcparts-deal-finder/1.0"
+    ).strip()
+    try:
+        import requests
+        response = requests.post(
+            "https://www.reddit.com/api/v1/access_token",
+            auth=(client_id, client_secret),
+            data={"grant_type": "client_credentials"},
+            headers={"User-Agent": user_agent},
+            timeout=10,
+        )
+        response.raise_for_status()
+        token = (response.json() or {}).get("access_token")
+        if not token:
+            return None, "Reddit OAuth returned no access token"
+        return token, None
+    except Exception as exc:
+        return None, str(exc)
 
 
 def _fetch_reddit_deals(deals, seen):
-    """Best-effort r/buildapcsales feed.
-
-    Reddit blocks many datacenter IPs, so failures are ignored; the other
-    feeds still populate the page.
-    """
+    """Fetch r/buildapcsales through OAuth when configured, else anonymous JSON."""
+    token = None
     try:
         import requests
-        response = requests.get(
-            "https://www.reddit.com/r/buildapcsales/new.json?limit=100",
-            headers={"User-Agent": "pcparts-deal-finder/1.0 (deal aggregator)"},
-            timeout=8,
-        )
+        token, token_error = _reddit_access_token()
+        if token_error:
+            return 0, f"Reddit OAuth failed: {token_error}", None
+        if token:
+            response = requests.get(
+                REDDIT_OAUTH_URL,
+                headers={
+                    "Authorization": f"bearer {token}",
+                    "User-Agent": REDDIT_UA,
+                    "Accept": "application/json",
+                },
+                timeout=12,
+            )
+            note = "Reddit OAuth"
+        else:
+            response = requests.get(
+                REDDIT_ANON_URL,
+                headers={"User-Agent": REDDIT_UA, "Accept": "application/json"},
+                timeout=8,
+            )
+            note = None
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
-            return 0, "invalid Reddit response"
+            return 0, "invalid Reddit response", note
     except Exception as exc:
-        return 0, str(exc)
+        message = str(exc)
+        if "403" in message and not token:
+            message = (
+                "Reddit blocked anonymous JSON; set REDDIT_CLIENT_ID and "
+                "REDDIT_CLIENT_SECRET"
+            )
+        return 0, message, None
 
     data = payload.get("data")
     if not isinstance(data, dict):
-        return 0, "invalid Reddit response"
+        return 0, "invalid Reddit response", note
     before = len(deals)
     for child in (data.get("children") or []):
         if not isinstance(child, dict):
@@ -3039,7 +3208,7 @@ def _fetch_reddit_deals(deals, seen):
             deals, seen, title, link, post.get("selftext") or "", pub,
             "r/buildapcsales", "Reddit", require_strong=True,
         )
-    return len(deals) - before, None
+    return len(deals) - before, None, note
 
 
 def _ensure_deals_loaded():
@@ -3081,12 +3250,13 @@ def _ensure_deals_loaded():
         }
 
 
-def _source_record(started, count, error=None):
+def _source_record(started, count, error=None, note=None):
     return {
         "last_attempt": datetime.now(timezone.utc).isoformat(),
         "last_success": None,
         "count": int(count or 0),
         "error": error,
+        "note": note,
         "duration": round(_time.time() - started, 2),
     }
 
@@ -3116,12 +3286,12 @@ def _refresh_deals_inner():
     # Direct retailer pages come first so a duplicate Slickdeals repost does
     # not replace the primary listing.
     started = _time.time()
-    count, error = _fetch_newegg_deals(deals, seen)
-    state["Newegg"] = _source_record(started, count, error)
+    count, error, note = _fetch_newegg_deals(deals, seen)
+    state["Newegg"] = _source_record(started, count, error, note)
 
     started = _time.time()
-    count, error = _fetch_microcenter_deals(deals, seen)
-    state["Micro Center"] = _source_record(started, count, error)
+    count, error, note = _fetch_microcenter_deals(deals, seen)
+    state["Micro Center"] = _source_record(started, count, error, note)
 
     # Prefer retailer APIs / affiliate feeds when credentials are configured.
     api_started = _time.time()
@@ -3183,9 +3353,14 @@ def _refresh_deals_inner():
         count, error = _fetch_rss_deals(source, url, deals, seen)
         state[source] = _source_record(started, count, error)
 
-    started = _time.time()
-    count, error = _fetch_reddit_deals(deals, seen)
-    state["r/buildapcsales"] = _source_record(started, count, error)
+    reddit_enabled = bool(
+        (os.environ.get("REDDIT_CLIENT_ID") or "").strip()
+        and (os.environ.get("REDDIT_CLIENT_SECRET") or "").strip()
+    )
+    if reddit_enabled:
+        started = _time.time()
+        count, error, note = _fetch_reddit_deals(deals, seen)
+        state["r/buildapcsales"] = _source_record(started, count, error, note)
 
     now = _time.time()
     now_iso = datetime.now(timezone.utc).isoformat()

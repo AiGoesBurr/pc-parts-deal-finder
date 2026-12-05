@@ -599,6 +599,137 @@ def test_microcenter_deal_parser():
     assert deal["discount_pct"] == 23.1
 
 
+def test_newegg_falls_back_to_slickdeals_when_api_is_blocked(monkeypatch):
+    monkeypatch.setattr(
+        app_module, "_newegg_payload", lambda: (None, "403 Forbidden")
+    )
+    captured = {}
+
+    def fake_fallback(query, deals, seen, source, merchant):
+        captured.update(
+            query=query, source=source, merchant=merchant
+        )
+        return 3, None
+
+    monkeypatch.setattr(app_module, "_fetch_slickdeals_query", fake_fallback)
+    count, error, note = app_module._fetch_newegg_deals([], {})
+    assert count == 3
+    assert error is None
+    assert "Slickdeals" in note
+    assert captured == {
+        "query": "newegg", "source": "Newegg", "merchant": "Newegg"
+    }
+
+
+def test_microcenter_falls_back_to_slickdeals_when_pages_are_blocked(monkeypatch):
+    monkeypatch.setattr(
+        app_module, "_fetch_microcenter_direct",
+        lambda deals, seen: (0, "403 Forbidden", None),
+    )
+    captured = {}
+
+    def fake_fallback(query, deals, seen, source, merchant):
+        captured.update(
+            query=query, source=source, merchant=merchant
+        )
+        return 2, None
+
+    monkeypatch.setattr(app_module, "_fetch_slickdeals_query", fake_fallback)
+    count, error, note = app_module._fetch_microcenter_deals([], {})
+    assert count == 2
+    assert error is None
+    assert "Slickdeals" in note
+    assert captured == {
+        "query": "micro center", "source": "Micro Center",
+        "merchant": "Micro Center",
+    }
+
+
+def test_slickdeals_fallback_only_keeps_matching_retailer_items(monkeypatch):
+    import requests
+
+    class FakeResponse:
+        content = b"""<?xml version="1.0"?>
+        <rss><channel>
+          <item><title>AMD Ryzen 5 7600X CPU $129.99</title>
+            <link>https://slickdeals.net/f/1</link>
+            <description>In-store pickup at Micro Center.</description>
+            <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate></item>
+          <item><title>ASUS GeForce RTX 5070 Graphics Card $499.99</title>
+            <link>https://slickdeals.net/f/2</link>
+            <description>Newegg has this graphics card on sale.</description>
+            <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate></item>
+        </channel></rss>"""
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: FakeResponse())
+    deals, seen = [], {}
+    count, error = app_module._fetch_slickdeals_query(
+        "newegg", deals, seen, "Newegg", "Newegg"
+    )
+    assert error is None
+    assert count == 1
+    assert deals[0]["title"].startswith("ASUS GeForce RTX 5070")
+
+
+def test_direct_deal_requires_the_retailer_host():
+    assert app_module._is_direct_deal({
+        "source": "Newegg",
+        "link": "https://www.newegg.com/p/19-118-628",
+    })
+    assert not app_module._is_direct_deal({
+        "source": "Newegg",
+        "link": "https://slickdeals.net/f/123",
+    })
+    assert app_module._is_direct_deal({
+        "source": "Micro Center",
+        "link": "https://www.microcenter.com/product/123",
+    })
+
+
+def test_reddit_is_opt_in_without_oauth_credentials(monkeypatch):
+    monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+    monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
+    assert app_module._reddit_access_token() == (None, None)
+
+
+def test_reddit_oauth_path(monkeypatch):
+    import requests
+    import time
+
+    class FakeToken:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"access_token": "token-123"}
+
+    class FakeListing:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": {"children": [{"data": {
+                "title": "[GPU] ASUS RTX 5070 Graphics Card $499.99",
+                "url": "https://example.com/gpu",
+                "permalink": "/r/buildapcsales/comments/x",
+                "created_utc": time.time(),
+                "selftext": "",
+            }}]}}
+
+    monkeypatch.setenv("REDDIT_CLIENT_ID", "client")
+    monkeypatch.setenv("REDDIT_CLIENT_SECRET", "secret")
+    monkeypatch.setattr(requests, "post", lambda *args, **kwargs: FakeToken())
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: FakeListing())
+    deals, seen = [], {}
+    count, error, note = app_module._fetch_reddit_deals(deals, seen)
+    assert count == 1
+    assert error is None
+    assert note == "Reddit OAuth"
+
+
 def test_reddit_deal_parser(monkeypatch):
     import requests
     import time

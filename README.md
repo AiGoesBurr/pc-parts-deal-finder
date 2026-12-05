@@ -17,7 +17,9 @@ value, and lists filtered PC hardware deals.
   CSV exports.
 - **TechPowerUp CPU Specs** - core/thread counts and sockets.
 - **Slickdeals / TechBargains / DealNews / Ben's Bargains / r/buildapcsales** -
-  public US deal feeds, filtered to PC hardware.
+  public US deal feeds, filtered to PC hardware. Reddit is fetched through an
+  app-only OAuth token when `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are
+  set; anonymous Reddit JSON is blocked from most cloud hosts.
 - **Newegg Shell Shocker / Micro Center Top Deals** - direct retailer deal pages
   with current prices, original prices and sale badges. Micro Center uses
   `cloudscraper` for its bot check; if the host is blocked, that source is
@@ -111,6 +113,14 @@ address per week.
 - Deal snapshots are mirrored to Upstash (`pcparts:deals:<region>`) when it is
   configured, so a new Render container loads the last successful feed instead
   of showing an empty deals page until the first refresh completes.
+- Newegg Shell Shocker and Micro Center Top Deals use their direct endpoints
+  first. If a retailer blocks the host, the refresh falls back to the matching
+  Slickdeals search and labels the source note as a Slickdeals feed.
+- Reddit requires an app-only OAuth token for reliable cloud access. Create a
+  script app at <https://www.reddit.com/prefs/apps>, then set
+  `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` and optionally
+  `REDDIT_USER_AGENT`. Without credentials the Reddit source is omitted from
+  source health instead of showing a permanent anonymous-access failure.
 - `/status` is a public reliability summary for part data, the deal snapshot
   and per-source freshness. `/sources` shows the same source health with more
   detail.
