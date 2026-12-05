@@ -122,6 +122,10 @@ address per week.
   `CSP_REPORT_TOKEN`, or `DEAL_LINK_TOKEN`. Set `AMAZON_ASSOCIATE_TAG` to add an
   Amazon Associates tag to outbound Amazon links, and `GO_LINK_SECRET` to keep
   first-party `/go` redirect signatures stable across restarts.
+- Every HTML page loads Google Tag Manager container `GTM-56GPPMV3`
+  immediately after `<head>`. The CSP allowlist includes the GTM, Google
+  Analytics and Google Ads endpoints used by the container. The privacy page
+  documents the analytics cookies separately from the advertising consent gate.
 - `/version` reports the app version, deploy commit, region, start time, uptime
   and the last deal-feed update time.
 - `/health` includes CSP report counts, recent deal-link health, server p50/p95/p99

@@ -18,6 +18,8 @@ def test_security_headers_on_pages_and_api():
         assert "max-age=31536000" in response.headers["Strict-Transport-Security"]
         csp = response.headers["Content-Security-Policy"]
         assert "default-src 'none'" in csp
+        assert "https://www.googletagmanager.com" in csp
+        assert "https://*.google-analytics.com" in csp
         assert "frame-ancestors 'none'" in csp
         assert "report-uri /api/csp-report" in csp
         assert "style-src-attr 'unsafe-inline'" in csp
@@ -35,6 +37,19 @@ def test_security_headers_on_pages_and_api():
         script_elem = re.search(r"script-src-elem ([^;]+)", csp).group(1)
         assert "unsafe-inline" not in script_elem
         assert "'nonce-" in script_elem
+
+
+def test_google_tag_manager_is_loaded_once_on_every_page():
+    client = app.test_client()
+    for path in (
+        "/", "/deals", "/category/cpu", "/build", "/compare?cat=cpu",
+        "/watchlist", "/part/cpu/amd-ryzen-7-9800x3d",
+    ):
+        html = client.get(path).get_data(as_text=True)
+        assert html.count("GTM-56GPPMV3") == 1, path
+        assert html.index("<head>") < html.index("GTM-56GPPMV3"), path
+        assert "googletagmanager.com/gtm.js?id=GTM-56GPPMV3" in html, path
+        assert "gtag('js', new Date());" in html, path
 
 
 def test_every_inline_script_and_style_has_a_nonce():
