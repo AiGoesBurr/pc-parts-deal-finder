@@ -71,7 +71,7 @@ let neweggQuoteController = null;
 async function loadCat(cat){
   if (cache[cat]) return cache[cat];
   try {
-    const r = await fetch("/api/build-parts/"+cat);
+    const r = await fetch("/api/build-parts/"+cat+"?region="+encodeURIComponent(REGION));
     const j = await r.json();
     cache[cat] = j.rows || [];
   } catch (e) {
