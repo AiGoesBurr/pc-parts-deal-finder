@@ -1256,6 +1256,32 @@ def test_generic_select_savings_promos_are_not_product_deals():
     assert app_module._deal_category(specific) == "router"
 
 
+def test_hidden_camera_and_commercial_signage_are_not_pc_deals():
+    titles = [
+        "Kestanlora WiFi HD 1080P Hidden Camera Smoke Detector - $30 after coupon",
+        "LG 55VL5PJ-A 500 nit HDMI/DP/DVI-D/USB/ RS232C/ RJ45/ Audio/IR Monitor",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+    # A normal consumer monitor and a network adapter must still pass.
+    assert app_module._is_pc_part('Dell UltraSharp U2723QE 27" 4K IPS Monitor')
+    assert app_module._is_pc_part(
+        "TP-Link AXE5400 Wi-Fi 6E USB Adapter"
+    )
+
+
+def test_galaxy_book_laptop_is_prebuilt_not_storage():
+    title = (
+        'Samsung Galaxy Book4 Edge: 14" 2.8K AMOLED 120Hz Touch, '
+        "X1E-80-100, 16GB LPDDR5, 512GB SSD $699.99"
+    )
+    assert app_module._is_complete_system(title)
+    assert app_module._deal_category(title) == "prebuilt"
+    assert not app_module._is_known_non_pc_deal(title)
+
+
 def test_laptop_docks_and_sports_headphones_are_not_pc_deals():
     titles = [
         "Ugreen 11-in-1 Dual Monitor 4K 120Hz USB4 Docking Station $74.99",

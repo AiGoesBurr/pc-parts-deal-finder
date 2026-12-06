@@ -1634,7 +1634,7 @@ COMPLETE_SYSTEM_RE = _re.compile(
     r"\b(?:gaming\s+desktop|gaming\s+pc|pre-?built|desktop\s+pc|desktop\s+computer|"
     r"cyberpower\s*pc|ideacentre|msi\s+crosshair|omnibook|vivobook|"
     r"all-in-one|lg\s+gram|geekbook|thinkpad|ideapad|macbook|chromebook|"
-    r"galaxy\s+book|msi\s+(?:titan|raider|stealth)|"
+    r"galaxy\s+book\d*|msi\s+(?:titan|raider|stealth)|"
     r"asus\s+(?:zephyrus|flow|rog\s+strix\s+scar|tuf\s+gaming\s+[af]\d))\b",
     _re.I,
 )
@@ -1777,6 +1777,12 @@ DEAL_JUNK_RE = _re.compile(
     r"home\s+theater\s+speakers?|"
     r"and\s+more,\s+extra\s+\d+%\s+off|"
     r"selfie\s+monitor|magsafe.*monitor|monitor\s+cable|"
+    r"hidden\s+camera|spy\s+camera|security\s+camera|ip\s+camera|"
+    r"trail\s+camera|dash\s*cam|doorbell\s+camera|video\s+doorbell|"
+    r"baby\s+monitor|nanny\s+cam|smoke\s+detector|surveillance|"
+    r"\bRS232C?\b[^\n]{0,200}\bmonitor\b|"
+    r"\bmonitor\b[^\n]{0,200}\bRS232C?\b|"
+    r"\b\d{2}VL\d[A-Z0-9-]*\b|"
     r"water\s+resistant.*earbuds|open[- ]ear\s+clip[- ]on\s+earbuds|"
     r"portable\s+bluetooth(?:\s+\d+(?:\.\d+)?)?\s+speaker|"
     r"network\s+tester|cable\s+tester|fluke\s+networks|"
