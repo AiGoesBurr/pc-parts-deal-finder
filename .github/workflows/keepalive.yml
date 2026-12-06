@@ -1,7 +1,8 @@
-name: Keep Render awake
+name: Render keepalive (manual)
+
+# Scheduled pings are paused while the site is served by the Cloudflare Tunnel.
+# Run this manually only when Render is the active origin and needs to stay awake.
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:

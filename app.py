@@ -4274,6 +4274,7 @@ def part_page(cat, slug):
         ))
     main = variants[0] if variants else dict(matches[0])
     name = main.get("name") or ""
+    indexable = _part_is_indexable(cat, name, region)
     cache = get_data(region=region) or {}
     symbol = cache.get("_currency_symbol", "$")
     q = quote(name + BUY_SUFFIX.get(cat, ""), safe="")
@@ -4357,7 +4358,8 @@ def part_page(cat, slug):
         og_title=f"{name} - Price, Specs & Value",
         og_description=meta_description,
         canonical_url=url,
-        hreflang_links=_part_hreflang(cat, slug),
+        hreflang_links=_part_hreflang(cat, slug) if indexable else [],
+        region_noindex=not indexable,
         json_ld=_part_json_ld(cat, CATS[cat], main, variants, alternatives, specs, region, url, og_image_url),
         currency_code=REGION_CURRENCY.get(region, "USD"),
         symbol=symbol,
@@ -4865,10 +4867,20 @@ def _core_sitemap_urls():
 
 _PART_SITEMAP_CACHE = {}
 _PART_SITEMAP_SET_CACHE = {}
+# Keep the crawlable part surface bounded. Long-tail rows stay reachable but
+# are marked noindex, so bots do not spend the daily crawl budget on them.
+PART_SITEMAP_LIMIT = 200
+
+
+def _part_value_key(row):
+    try:
+        return float(row.get("value") or 0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _part_sitemap_sets(region):
-    """Eligible part slugs only; the sitemap should not list every stale row."""
+    """Eligible, useful part slugs per category, capped for crawl budget."""
     cache = get_data(region=region) or {}
     key = (region, cache.get("_saved_at") or id(cache))
     cached = _PART_SITEMAP_SET_CACHE.get(key)
@@ -4876,18 +4888,33 @@ def _part_sitemap_sets(region):
         return cached
     sets = {}
     for cat, meta in CATS.items():
+        rows = [
+            row for row in cache.get(meta["key"], []) or []
+            if isinstance(row, dict)
+            and row.get("name")
+            and is_eligible(cat, row)
+        ]
+        rows.sort(key=_part_value_key, reverse=True)
         slugs = set()
-        for row in cache.get(meta["key"], []) or []:
-            if not isinstance(row, dict) or not row.get("name"):
+        for row in rows:
+            slug = part_slug(row["name"])
+            if not slug:
                 continue
-            if not is_eligible(cat, row):
-                continue
-            slugs.add(part_slug(row["name"]))
+            slugs.add(slug)
+            if len(slugs) >= PART_SITEMAP_LIMIT:
+                break
         sets[cat] = slugs
     if len(_PART_SITEMAP_SET_CACHE) > 10:
         _PART_SITEMAP_SET_CACHE.clear()
     _PART_SITEMAP_SET_CACHE[key] = sets
     return sets
+
+
+def _part_is_indexable(cat, name, region):
+    slug = part_slug(name or "")
+    if not slug:
+        return False
+    return slug in _part_sitemap_sets(region).get(cat, set())
 
 
 def _seo_sitemap_urls():

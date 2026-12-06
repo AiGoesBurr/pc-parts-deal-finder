@@ -66,7 +66,7 @@
 <div class="card p-3 mb-3 border-warning">
   <div class="d-flex align-items-start gap-2">
     {% if sponsored_deal.image %}
-    <img src="{{ url_for('api_deal_image', url=sponsored_deal.image, cat='other') }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" class="deal-thumb">
+    <img src="{{ url_for('api_deal_image', url=sponsored_deal.image, cat='other', w=112) }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" class="deal-thumb">
     {% endif %}
     <div class="flex-grow-1">
       <div class="small text-warning fw-semibold">Sponsored placement</div>
@@ -99,7 +99,7 @@
     <article class="card p-3 h-100 d-flex flex-column">
       <div class="d-flex align-items-start gap-2 mb-2">
         {% if d.image %}
-        <img src="{{ url_for('api_deal_image', url=d.image, cat=d.cat) }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" class="deal-thumb" data-image-fallback>
+        <img src="{{ url_for('api_deal_image', url=d.image, cat=d.cat, w=112) }}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" class="deal-thumb" data-image-fallback>
         <span class="badge text-bg-secondary align-self-start d-none">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>
         {% else %}
         <span class="badge text-bg-secondary align-self-start">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>

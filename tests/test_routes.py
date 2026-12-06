@@ -1045,6 +1045,33 @@ def test_part_page_rendering_and_redirect():
     assert "/part/gpu/intel-arc-b580" in parts
 
 
+def test_part_sitemap_caps_low_value_rows(monkeypatch):
+    rows = [
+        {"name": f"Test Part {i}", "price": 100, "value": i}
+        for i in range(1, 6)
+    ]
+    fake = {"_saved_at": 123, "cpus": rows}
+    monkeypatch.setattr(app_module, "get_data", lambda region=None: fake)
+    monkeypatch.setattr(app_module, "is_eligible", lambda cat, row: True)
+    monkeypatch.setattr(app_module, "PART_SITEMAP_LIMIT", 2)
+    app_module._PART_SITEMAP_SET_CACHE.pop(("zz", 123), None)
+    sets = app_module._part_sitemap_sets("zz")
+    assert sets["cpu"] == {
+        app_module.part_slug("Test Part 5"),
+        app_module.part_slug("Test Part 4"),
+    }
+
+
+def test_low_value_part_page_is_noindex(monkeypatch):
+    monkeypatch.setattr(
+        app_module, "_part_is_indexable",
+        lambda cat, name, region: False,
+    )
+    page = app.test_client().get("/part/gpu/intel-arc-b580")
+    assert page.status_code == 200
+    assert 'content="noindex, follow"' in page.get_data(as_text=True)
+
+
 def test_price_history_uses_category_key(monkeypatch):
     monkeypatch.setattr(cache, "_load_history", lambda region: [
         {"ts": 1, "prices": {"gpus": {"Test GPU": 100}}},
