@@ -4876,7 +4876,7 @@ _PART_SITEMAP_CACHE = {}
 _PART_SITEMAP_SET_CACHE = {}
 # Keep the crawlable part surface bounded. Long-tail rows stay reachable but
 # are marked noindex, so bots do not spend the daily crawl budget on them.
-PART_SITEMAP_LIMIT = 200
+PART_SITEMAP_LIMIT = 100
 
 
 def _part_value_key(row):
