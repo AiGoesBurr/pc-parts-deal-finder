@@ -1798,7 +1798,8 @@ DEAL_JUNK_RE = _re.compile(
     r"cd\s+player|"
     r"kids?\s+digital\s+camera|digital\s+camera|"
     r"energy\s+monitor|circuit\s+sensors?|"
-    r"printer|milwaukee|dewalt|de\s*walt|makita|ryobi|"
+    r"printer|air\s+duster|electric\s+air\s+blower|"
+    r"milwaukee|dewalt|de\s*walt|makita|ryobi|"
     r"bosch|ridgid|porter[- ]?cable|metabo|hilti|festool|kobalt|"
     r"craftsman|skil|worx)\b",
     _re.I,

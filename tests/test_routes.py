@@ -1272,6 +1272,18 @@ def test_hidden_camera_and_commercial_signage_are_not_pc_deals():
     )
 
 
+def test_air_dusters_are_not_pc_parts():
+    title = (
+        "WOLFBOX MF60 Compressed Air Duster, 110000RPM Cordless Electric "
+        "Air Duster with 5 Nozzles, 3-Speed Rechargeable Air Blower for "
+        "Computer, Keyboard, PC, Car, Home Cleaning"
+    )
+    assert app_module._is_known_non_pc_deal(title)
+    assert not app_module._is_pc_part(title)
+    assert app_module._deal_category(title) == "other"
+    assert app_module._is_pc_part("Corsair K70 RGB Mechanical Gaming Keyboard")
+
+
 def test_galaxy_book_laptop_is_prebuilt_not_storage():
     title = (
         'Samsung Galaxy Book4 Edge: 14" 2.8K AMOLED 120Hz Touch, '
