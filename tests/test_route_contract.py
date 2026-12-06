@@ -86,6 +86,22 @@ def test_onrender_host_uses_custom_canonical(monkeypatch):
     assert "https://pc-parts-an-deals.foo/sitemap.xml" in robots
 
 
+def test_custom_domain_behind_http_proxy_uses_https_canonical(monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://pc-parts-an-deals.foo")
+    monkeypatch.setattr(
+        app_module.alert_store, "BASE_URL", "https://pc-parts-an-deals.foo"
+    )
+    client = app.test_client()
+    core = client.get(
+        "/sitemap-core.xml", base_url="http://pc-parts-an-deals.foo"
+    ).get_data(as_text=True)
+    assert "https://pc-parts-an-deals.foo/deals" in core
+    robots = client.get(
+        "/robots.txt", base_url="http://pc-parts-an-deals.foo"
+    ).get_data(as_text=True)
+    assert "https://pc-parts-an-deals.foo/sitemap.xml" in robots
+
+
 def test_query_region_redirects_to_path():
     client = app.test_client()
     response = client.get("/deals?region=uk&q=ssd")

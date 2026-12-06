@@ -931,13 +931,20 @@ def _site_origin():
 
 
 def _page_origin():
-    """Prefer the canonical custom domain when the request came via onrender."""
+    """Prefer the configured canonical origin over a proxy-supplied scheme."""
     try:
         host = (urlsplit("//" + (request.host or "")).hostname or "").lower()
     except ValueError:
         host = ""
-    if host.endswith(".onrender.com") and _site_origin():
-        return _site_origin()
+    origin = _site_origin()
+    if origin:
+        origin_host = (urlsplit(origin).hostname or "").lower()
+        if host and (
+            host == origin_host
+            or host == "www." + origin_host
+            or host.endswith(".onrender.com")
+        ):
+            return origin
     return request.host_url.rstrip("/")
 
 
