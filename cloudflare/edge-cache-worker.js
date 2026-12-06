@@ -13,6 +13,13 @@
 const CACHEABLE = /^\/(?:(?:uk|ca|au|de|fr|es|it|in|nz|ie|be|se)\/)?(?:$|deals|category\/[a-z_]+|part\/[a-z_]+\/[^/]+|best\/[a-z_]+\/under\/\d+|cheapest\/[a-z_]+|price-history\/[a-z_]+\/[^/]+|compare\/[a-z_]+\/[^/]+\/vs\/[^/]+|build|compat|leaderboard|methodology|sources|status|about|contact|privacy|buildtemplates|guide\/[^/]+|install|newsletter)\/?$/;
 const TEST_PREFIX = "/edge-worker-test";
 const HTML_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=1800";
+const STATIC_HTML_CACHE_CONTROL = "public, max-age=0, s-maxage=3600, stale-while-revalidate=7200";
+// Pages that do not change with the deal/price data can stay warm longer.
+const STATIC_HTML = /^\/(?:(?:uk|ca|au|de|fr|es|it|in|nz|ie|be|se)\/)?(?:build|compat|buildtemplates|guide\/[^/]+|install|methodology|about|contact|privacy)\/?$/;
+
+function htmlCacheControl(path) {
+  return STATIC_HTML.test(path) ? STATIC_HTML_CACHE_CONTROL : HTML_CACHE_CONTROL;
+}
 
 function cacheKey(request, region) {
   const url = new URL(request.url);
@@ -42,6 +49,7 @@ export default {
     const url = new URL(request.url);
     const isTest = url.pathname === TEST_PREFIX || url.pathname.startsWith(TEST_PREFIX + "/");
     const path = isTest ? url.pathname.slice(TEST_PREFIX.length) || "/" : url.pathname;
+    const cacheControl = htmlCacheControl(path);
 
     if (request.method !== "GET" || !CACHEABLE.test(path)) {
       return fetch(request);
@@ -87,7 +95,7 @@ export default {
         cachedHeaders.delete("Content-Length");
         // The body was decoded above; never attach a stale gzip header to it.
         cachedHeaders.delete("Content-Encoding");
-        cachedHeaders.set("Cache-Control", HTML_CACHE_CONTROL);
+        cachedHeaders.set("Cache-Control", cacheControl);
         ctx.waitUntil(cache.put(
           key,
           new Response(body, { status: response.status, headers: cachedHeaders }),
@@ -106,7 +114,7 @@ export default {
     headers.delete("Content-Encoding");
     headers.set("X-Edge-Cache", isTest ? "test" : "worker");
     headers.set("Content-Security-Policy", replaced.csp);
-    headers.set("Cache-Control", isTest ? "no-store" : HTML_CACHE_CONTROL);
+    headers.set("Cache-Control", isTest ? "no-store" : cacheControl);
     return new Response(replaced.html, { status: response.status, headers });
   },
 };
