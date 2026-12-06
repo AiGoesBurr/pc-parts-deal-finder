@@ -1170,9 +1170,33 @@ def test_price_signal_uses_the_90_day_low(monkeypatch):
     )
     near = app_module._price_signal("cpu", "Test CPU", 101, "us")
     assert near["label"] == "Near 90-day low"
+    assert near["low"] == 100.0
     above = app_module._price_signal("cpu", "Test CPU", 125, "us")
     assert above["label"] == "Above 90-day low"
+    assert above["low"] == 100.0
     assert app_module._price_signal("cpu", "Test CPU", None, "us") is None
+
+
+def test_price_history_outlier_does_not_poison_the_90_day_low(monkeypatch):
+    import time
+    now = time.time()
+    history = [
+        {"ts": now - 86400 * 10, "price": 260.0},
+        {"ts": now - 86400 * 9, "price": 1433.24},
+        {"ts": now - 86400 * 8, "price": 959.99},
+        {"ts": now - 86400 * 7, "price": 959.99},
+        {"ts": now - 86400 * 6, "price": 959.99},
+        {"ts": now - 86400 * 5, "price": 1599.0},
+        {"ts": now - 86400 * 4, "price": 1489.0},
+    ]
+    stats = app_module._part_history_stats(history)
+    assert stats["low90"] == 959.99
+    assert stats["lowest"] == 959.99
+    monkeypatch.setattr(
+        app_module, "get_price_history", lambda cat, name, region: history
+    )
+    signal = app_module._price_signal("gpu", "GeForce RTX 5070 Ti", 1539.99, "us")
+    assert signal["low"] == 959.99
 
 
 def test_studio_and_home_theater_speakers_are_not_pc_deals():

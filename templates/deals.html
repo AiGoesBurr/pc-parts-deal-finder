@@ -114,7 +114,7 @@
       <div class="d-flex justify-content-between align-items-center mt-auto gap-2">
         {% if d.image %}<span class="badge text-bg-secondary">{{ (cats.get(d.cat) or {}).get('title', 'PC part') }}</span>{% else %}<span></span>{% endif %}
         <div class="d-flex align-items-center gap-2">
-          {% if d.signal %}<span class="badge text-bg-{{ d.signal.tone }}" title="{% if d.signal.percent > 0 %}{{ d.signal.percent }}% above{% else %}at or below{% endif %} the 90-day low">{{ d.signal.label }}</span>{% endif %}
+          {% if d.signal %}<span class="badge text-bg-{{ d.signal.tone }}" title="90-day low: {{ '$' }}{{ d.signal.low|num(2) }}. Current deal price: {{ '$' }}{{ d.price|num(2) }} ({% if d.signal.percent > 0 %}{{ d.signal.percent }}% above{% else %}at or below{% endif %} the low).">{{ d.signal.label }}</span>{% endif %}
           {% if d.discount_pct %}<span class="badge text-bg-success">-{{ d.discount_pct|num(0) }}%</span>{% endif %}
           {% if d.was_price %}<span class="muted small text-decoration-line-through">{{ '$' }}{{ d.was_price|num(2) }}</span>{% endif %}
           {% if d.price %}<span class="fw-bold">{{ '$' }}{{ d.price|num(2) }}</span>{% endif %}

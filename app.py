@@ -10,6 +10,7 @@ import ipaddress
 import math
 import mimetypes
 import secrets
+import statistics
 import unicodedata
 from defusedxml import ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
@@ -1760,6 +1761,8 @@ WORKSTATION_CPU_RE = _re.compile(
 STALE_DEAL_DAYS = 3
 HIDE_STALE_DEAL_DAYS = 6
 STALE_PART_PRICE_DAYS = 14
+HISTORY_LOW_OUTLIER_RATIO = 0.35
+HISTORY_HIGH_OUTLIER_RATIO = 3.0
 DEAL_JUNK_RE = _re.compile(
     r"\b(?:power\s*bank|powerbank|portable\s+charger|"
     r"digital\s+signage|signage\s+(?:display|monitor)|digital\s+kiosk|"
@@ -4054,6 +4057,23 @@ def _part_alternatives(cat, row, rows, limit=6):
     ]
 
 
+def _trim_history_outliers(points):
+    """Drop clearly implausible price snapshots before computing a low.
+
+    A single bad import can otherwise make a normal deal look hundreds of
+    percent above its "90-day low" and mislead the buy/wait badge.
+    """
+    if len(points) < 3:
+        return points
+    median = statistics.median([p["price"] for p in points])
+    if median <= 0:
+        return points
+    low = median * HISTORY_LOW_OUTLIER_RATIO
+    high = median * HISTORY_HIGH_OUTLIER_RATIO
+    kept = [p for p in points if low <= p["price"] <= high]
+    return kept or points
+
+
 def _part_history_stats(history):
     points = []
     for item in history or []:
@@ -4061,6 +4081,7 @@ def _part_history_stats(history):
         if price is not None:
             points.append({"ts": item.get("ts"), "price": price})
     points.sort(key=lambda item: item.get("ts") or 0)
+    points = _trim_history_outliers(points)
     prices = [p["price"] for p in points]
     cutoff = _time.time() - 90 * 86400
     recent = [p["price"] for p in points if (p.get("ts") or 0) >= cutoff]

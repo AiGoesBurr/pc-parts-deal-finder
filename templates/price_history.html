@@ -18,7 +18,7 @@
   <div class="col-6 col-md-3"><div class="card p-3"><div class="muted small">Current estimate</div><div class="h5 mb-0">{% if row.price %}{{ row.price|money }}{% else %}-{% endif %}</div></div></div>
   <div class="col-6 col-md-3"><div class="card p-3"><div class="muted small">Snapshots</div><div class="h5 mb-0">{{ history_stats.count|num(0) }}</div></div></div>
 </div>
-{% if price_signal %}<p><span class="badge text-bg-{{ price_signal.tone }}">{{ price_signal.label }}</span> <span class="muted small">{% if price_signal.percent > 0 %}{{ price_signal.percent }}% above{% else %}at or below{% endif %} the 90-day low.</span></p>{% endif %}
+{% if price_signal %}<p><span class="badge text-bg-{{ price_signal.tone }}" title="90-day low: {{ price_signal.low|money }}. Current estimate: {{ row.price|money }} ({% if price_signal.percent > 0 %}{{ price_signal.percent }}% above{% else %}at or below{% endif %} the low).">{{ price_signal.label }}</span> <span class="muted small">{% if price_signal.percent > 0 %}{{ price_signal.percent }}% above{% else %}at or below{% endif %} the 90-day low.</span></p>{% endif %}
 
 <div class="card p-3">
   {% if history_stats.count >= 2 %}
