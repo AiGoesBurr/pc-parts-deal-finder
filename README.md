@@ -168,6 +168,7 @@ address per week.
 - **Browser push:** `/notifications` enables Web Push when `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set. Generate keys with `python scripts/generate_vapid_keys.py`; `.github/workflows/push.yml` sends the weekly notification. Install `requirements-push.txt` in the Docker image.
 - **Live Newegg quote:** set `NEWEGG_LIVE_QUOTE=1` to enable an optional, non-blocking price check on `/build`. It matches the selected CPU/GPU/parts against Newegg listings, shows current prices, stock where Newegg reports it, and direct item links. Results are cached for 30 minutes, failures stay silent, and the catalog price database is never modified. Disable the variable to remove the feature.
 - **Edge cache:** `cloudflare/edge-cache-worker.js` caches anonymous HTML for 5 minutes and rewrites the CSP nonce on every response so cached pages keep working. Pages that do not change with the deal data (`/build`, `/guide`, `/about`, etc.) stay cached for 1 hour. Cloudflare cache rules also cache images for 7 days, build-calculator JSON for 30 minutes, category JSON for 15 minutes, and sitemaps/RSS for 6 hours. The Worker is deployed with `scripts/deploy_edge_cache_worker.py`; the zone must be proxied (orange cloud). Account pages bypass the HTML cache.
+- **Bot filtering:** Cloudflare's managed Block AI Bots rule is enabled; Googlebot/Bingbot and the `pcparts-site-health` checker remain allowed. The daily health check is `scripts/site_health.py --smoke`; run `--all --head` manually against the local origin for a full crawl.
 
 ## Tests
 
