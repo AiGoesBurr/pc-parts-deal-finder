@@ -919,7 +919,9 @@ def test_build_parts_endpoint_returns_only_build_fields(monkeypatch):
         "tdp": 120, "mark": 41000, "value": 85.4, "brand": "AMD",
     }]
     monkeypatch.setattr(app_module, "_rows", lambda cat: rows)
-    payload = app.test_client().get("/api/build-parts/cpu").get_json()
+    response = app.test_client().get("/api/build-parts/cpu?region=us")
+    payload = response.get_json()
+    assert "s-maxage=1800" in response.headers.get("Cache-Control", "")
     assert payload["cat"] == "cpu"
     row = payload["rows"][0]
     assert row["name"] == "AMD Ryzen 7 9800X3D"
@@ -1141,7 +1143,7 @@ def test_sponsored_placement_is_labeled_and_uses_go(monkeypatch):
 def test_public_data_has_edge_cache_headers():
     client = app.test_client()
     cached = client.get("/api/data/cpu?region=us&limit=1")
-    assert "s-maxage=300" in cached.headers.get("Cache-Control", "")
+    assert "s-maxage=900" in cached.headers.get("Cache-Control", "")
     uncached = client.get("/api/data/cpu?limit=1")
     assert "s-maxage" not in uncached.headers.get("Cache-Control", "")
 

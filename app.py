@@ -613,7 +613,18 @@ def _edge_cache_headers(response):
         or path.startswith("/sitemap")
         or path == "/robots.txt"
     )
-    if cacheable_data or cacheable_public:
+    if cacheable_data:
+        if path.startswith("/api/build-parts/"):
+            response.headers.setdefault(
+                "Cache-Control",
+                "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600",
+            )
+        else:
+            response.headers.setdefault(
+                "Cache-Control",
+                "public, max-age=300, s-maxage=900, stale-while-revalidate=1800",
+            )
+    elif cacheable_public:
         response.headers.setdefault(
             "Cache-Control",
             "public, max-age=60, s-maxage=300, stale-while-revalidate=900",
