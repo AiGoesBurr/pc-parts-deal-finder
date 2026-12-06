@@ -167,14 +167,15 @@ address per week.
 - **Monetization:** `AMAZON_ASSOCIATE_TAG` adds an Amazon tag; `AFFILIATE_PARAMS` adds query parameters for other networks. `/api/insights/revenue` estimates revenue from aggregate outbound clicks using `AFFILIATE_EPC`. `SPONSORED_DEAL_*` renders a clearly labeled paid placement on `/deals`.
 - **Browser push:** `/notifications` enables Web Push when `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set. Generate keys with `python scripts/generate_vapid_keys.py`; `.github/workflows/push.yml` sends the weekly notification. Install `requirements-push.txt` in the Docker image.
 - **Live Newegg quote:** set `NEWEGG_LIVE_QUOTE=1` to enable an optional, non-blocking price check on `/build`. It matches the selected CPU/GPU/parts against Newegg listings, shows current prices, stock where Newegg reports it, and direct item links. Results are cached for 30 minutes, failures stay silent, and the catalog price database is never modified. Disable the variable to remove the feature.
-- **Edge cache:** `cloudflare/edge-cache-worker.js` caches anonymous HTML for 60 seconds and rewrites the CSP nonce on every response so cached pages keep working. A Cloudflare cache rule also caches static assets and region-explicit JSON. The Worker is deployed with `scripts/deploy_edge_cache_worker.py`; the zone must be proxied (orange cloud). Account pages bypass the HTML cache.
+- **Edge cache:** `cloudflare/edge-cache-worker.js` caches anonymous HTML for 5 minutes and rewrites the CSP nonce on every response so cached pages keep working. Cloudflare cache rules also cache images for 7 days, build-calculator JSON for 30 minutes, and category JSON for 15 minutes. The Worker is deployed with `scripts/deploy_edge_cache_worker.py`; the zone must be proxied (orange cloud). Account pages bypass the HTML cache.
 
 ## Tests
 
 ```bash
 py -3.11 -m pytest -q
 cd e2e && npm ci && npx playwright install chromium firefox webkit && npx playwright test --grep-invert "visual baseline"
-py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --max-urls 50
+py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --smoke
+py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --all --head
 ```
 
 Visual baselines are Windows-specific (`*-chromium-win32.png`). On Windows run

@@ -23,9 +23,9 @@ PAGES = [
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 
 
-def _get(session, url, timeout):
+def _get(session, url, timeout, method="GET"):
     try:
-        return session.get(url, timeout=timeout, allow_redirects=True)
+        return session.request(method, url, timeout=timeout, allow_redirects=True)
     except requests.RequestException as exc:
         return exc
 
@@ -90,10 +90,11 @@ def _internal_links(session, base, timeout):
     return sorted(seen), errors, skipped
 
 
-def _check_urls(session, urls, timeout, workers):
+def _check_urls(session, urls, timeout, workers, head=False):
     failures = []
     skipped = 0
     lock = __import__("threading").Lock()
+    method = "HEAD" if head else "GET"
 
     def check(url):
         nonlocal skipped
@@ -101,7 +102,7 @@ def _check_urls(session, urls, timeout, workers):
         # checker even when the listing works for a normal browser.
         if urlsplit(url).path == "/go":
             return None
-        response = _get(session, url, timeout)
+        response = _get(session, url, timeout, method)
         if _edge_challenge(response):
             with lock:
                 skipped += 1
@@ -179,9 +180,18 @@ def _deal_images(session, base, timeout, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="https://pc-parts-an-deals.onrender.com")
-    parser.add_argument("--max-urls", type=int, default=250,
-                        help="part URLs to sample (0 with --all means every URL)")
-    parser.add_argument("--all", action="store_true", help="check every sitemap URL")
+    parser.add_argument("--max-urls", type=int, default=25,
+                        help="part URLs to sample (0 means every part URL)")
+    parser.add_argument("--max-core", type=int, default=25,
+                        help="core sitemap URLs to sample (0 means every core URL)")
+    parser.add_argument("--max-links", type=int, default=25,
+                        help="internal links to sample (0 means every link)")
+    parser.add_argument("--all", action="store_true",
+                        help="check every sitemap URL and internal link")
+    parser.add_argument("--smoke", action="store_true",
+                        help="check a small fixed set of pages without downloading sitemaps")
+    parser.add_argument("--head", action="store_true",
+                        help="use HEAD for bulk status checks to avoid downloading page bodies")
     parser.add_argument("--timeout", type=float, default=20)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--deal-images", type=int, default=8)
@@ -194,23 +204,51 @@ def main():
     })
 
     print(f"base: {base}")
-    core, parts, failures = _sitemap_urls(session, base, args.timeout)
-    print(f"sitemap: {len(core)} core, {len(parts)} part URLs")
-    if not core or not parts:
-        failures.append("sitemap is missing core or part URLs")
-
-    links, link_errors, link_skipped = _internal_links(session, base, args.timeout)
-    failures.extend(link_errors)
-    print(f"internal links: {len(links)}")
-    skipped = link_skipped
-
-    if args.all or args.max_urls <= 0:
-        sampled = parts
+    failures = []
+    if args.smoke:
+        sampled_core = [base + page for page in PAGES]
+        sampled_parts, sampled_links = [], []
+        skipped = 0
+        print(f"smoke: checking {len(sampled_core)} fixed pages without sitemaps")
     else:
-        sampled = random.Random(7).sample(parts, min(args.max_urls, len(parts)))
-    print(f"checking {len(core) + len(sampled) + len(links)} URLs with {args.workers} workers")
+        core, parts, sitemap_errors = _sitemap_urls(session, base, args.timeout)
+        print(f"sitemap: {len(core)} core, {len(parts)} part URLs")
+        failures.extend(sitemap_errors)
+        if not core or not parts:
+            failures.append("sitemap is missing core or part URLs")
+
+        links, link_errors, link_skipped = _internal_links(session, base, args.timeout)
+        failures.extend(link_errors)
+        print(f"internal links: {len(links)}")
+        skipped = link_skipped
+
+        if args.all:
+            sampled_core, sampled_parts, sampled_links = core, parts, links
+        else:
+            rng = random.Random(7)
+            sampled_core = (
+                rng.sample(core, min(args.max_core, len(core)))
+                if args.max_core > 0 else core
+            )
+            sampled_parts = (
+                rng.sample(parts, min(args.max_urls, len(parts)))
+                if args.max_urls > 0 else parts
+            )
+            sampled_links = (
+                rng.sample(links, min(args.max_links, len(links)))
+                if args.max_links > 0 else links
+            )
+        print(
+            f"checking {len(sampled_core)} core + {len(sampled_parts)} parts"
+            f" + {len(sampled_links)} links"
+        )
+
     url_failures, url_skipped = _check_urls(
-        session, sorted(set(core + sampled + links)), args.timeout, args.workers
+        session,
+        sorted(set(sampled_core + sampled_parts + sampled_links)),
+        args.timeout,
+        args.workers,
+        head=args.head,
     )
     failures.extend(url_failures)
     skipped += url_skipped
