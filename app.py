@@ -595,6 +595,10 @@ def _edge_cache_headers(response):
     marked cacheable here. Static assets, RSS, sitemaps and region-explicit JSON
     data are safe to cache at the edge.
     """
+    if request.path.startswith("/api/") and response.status_code >= 400:
+        # Never let Cloudflare cache an API error such as a transient 404.
+        response.headers["Cache-Control"] = "no-store"
+        return response
     if request.method != "GET" or response.status_code != 200:
         return response
     path = request.path

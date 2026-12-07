@@ -929,6 +929,18 @@ def test_build_parts_endpoint_returns_only_build_fields(monkeypatch):
     assert "brand" not in row
 
 
+def test_api_error_responses_are_not_cacheable():
+    response = app.test_client().get("/api/build-parts/not-real?region=us")
+    assert response.status_code == 404
+    assert response.headers.get("Cache-Control") == "no-store"
+
+
+def test_build_page_versions_build_parts_requests():
+    html = app.test_client().get("/build").get_data(as_text=True)
+    assert 'const DATA_VERSION = "' in html
+    assert "&v=" in html
+
+
 def test_compare_parts_endpoint_returns_only_selected_rows(monkeypatch):
     rows = [
         {"name": "CPU A", "price": 100, "value": 1.0},

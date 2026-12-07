@@ -63,6 +63,7 @@
 <script nonce="{{ csp_nonce }}">
 const CATS = {{ cats|tojson }};
 const REGION = "{{ region }}";
+const DATA_VERSION = "{{ (data_saved_ts or 0)|int }}";
 const CAT_ORDER = ["cpu","gpu","memory","storage","psu","motherboard","case","cooler"];
 const NEWEGG_QUOTE_ENABLED = {{ 'true' if newegg_live_quote else 'false' }};
 let cache = {};
@@ -71,7 +72,7 @@ let neweggQuoteController = null;
 async function loadCat(cat){
   if (cache[cat]) return cache[cat];
   try {
-    const r = await fetch("/api/build-parts/"+cat+"?region="+encodeURIComponent(REGION));
+    const r = await fetch("/api/build-parts/"+cat+"?region="+encodeURIComponent(REGION)+"&v="+encodeURIComponent(DATA_VERSION));
     const j = await r.json();
     cache[cat] = j.rows || [];
   } catch (e) {

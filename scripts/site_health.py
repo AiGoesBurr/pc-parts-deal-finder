@@ -7,9 +7,10 @@ import argparse
 import concurrent.futures
 import json
 import random
+import re
 import time
 from defusedxml import ElementTree as ET
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
@@ -21,6 +22,9 @@ PAGES = [
     "/uk", "/uk/category/cpu", "/de/category/cpu",
 ]
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+BUILD_PART_CATS = (
+    "cpu", "gpu", "memory", "storage", "psu", "motherboard", "case", "cooler",
+)
 
 
 def _get(session, url, timeout, method="GET"):
@@ -177,6 +181,46 @@ def _deal_images(session, base, timeout, limit):
     return checked, failures, skipped
 
 
+def _build_parts(session, base, timeout):
+    """Check the same versioned endpoints the Build calculator uses."""
+    page = _get(session, base + "/build", timeout)
+    if _edge_challenge(page):
+        return 0, [], 1
+    version = ""
+    if isinstance(page, requests.Response) and page.status_code == 200:
+        match = re.search(r'const DATA_VERSION = "([^"]+)"', page.text)
+        if match:
+            version = match.group(1)
+    failures, checked, skipped = [], 0, 0
+    for cat in BUILD_PART_CATS:
+        url = f"{base}/api/build-parts/{cat}?region=us"
+        if version:
+            url += "&v=" + quote(version)
+        response = _get(session, url, timeout)
+        if _edge_challenge(response):
+            skipped += 1
+            continue
+        if not isinstance(response, requests.Response):
+            failures.append(f"build-parts {cat} request failed: {response}")
+            continue
+        if response.status_code != 200:
+            failures.append(
+                f"build-parts {cat} returned HTTP {response.status_code}"
+            )
+            continue
+        try:
+            payload = response.json()
+        except ValueError:
+            failures.append(f"build-parts {cat} returned invalid JSON")
+            continue
+        rows = payload.get("rows") if isinstance(payload, dict) else None
+        if not rows:
+            failures.append(f"build-parts {cat} returned no rows")
+            continue
+        checked += 1
+    return checked, failures, skipped
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="https://pc-parts-an-deals.onrender.com")
@@ -263,6 +307,12 @@ def main():
     failures.extend(image_errors)
     skipped += image_skipped
     print(f"deal images: {len(checked_images)}")
+    checked_build, build_errors, build_skipped = _build_parts(
+        session, base, args.timeout
+    )
+    failures.extend(build_errors)
+    skipped += build_skipped
+    print(f"build parts: {checked_build}/{len(BUILD_PART_CATS)}")
     if skipped:
         print(f"edge challenge skipped {skipped} checks")
 
