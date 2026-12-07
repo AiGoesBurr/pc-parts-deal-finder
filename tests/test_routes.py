@@ -1287,6 +1287,28 @@ def test_party_speaker_and_generic_cashback_sale_are_filtered():
     assert app_module._is_known_non_pc_deal(sale)
 
 
+def test_new_non_pc_deal_patterns_are_filtered():
+    titles = [
+        "Garmin Speed Sensor 2, Bike Sensor to Monitor Speed $39.99",
+        "WIX WL10010 Oil Filter Replacement, Compatible With Chrysler, Dodge, Jeep, Ram",
+        "Monitor Audio Silver Satin White 200 7G(pair) $1299",
+        "Energy Speakers: 2x CF-70 Floors + CC-10 Center + CB-20 Bookshelves + C10 Sub $400",
+        "Motorola Moto Edge 2022, 128GB + 6GB RAM, Unlocked",
+        "50% off Ram Connect Wi-Fi PLUS $87.94",
+        "JBL Go 5 Ultra-Portable IP68 Waterproof & Drop-Proof Speaker $39.95",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+    for title in (
+        "Creative Pebble V3 Computer Speakers",
+        'Dell UltraSharp U2723QE 27" 4K IPS Monitor',
+        "JBL Quantum 100M2 Wired Gaming Headset",
+        "Corsair Vengeance 32GB DDR5 Desktop Memory",
+    ):
+        assert not app_module._is_known_non_pc_deal(title), title
+
+
 def test_usb_wifi_adapter_is_network_not_a_prebuilt():
     title = ("$14.99: D-Link AX1800 USB WiFi 6 Adapter, Wireless Upgrade "
              "for Desktop, Laptop, PC at Amazon")
