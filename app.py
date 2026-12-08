@@ -5444,6 +5444,7 @@ def api_push_subscribe():
         data.get("subscription") if isinstance(data.get("subscription"), dict) else data,
         region=str(data.get("region") or "us"),
         topics=data.get("topics") if isinstance(data.get("topics"), list) else [],
+        client_key=_client_ip(),
     )
     if not ok:
         return jsonify({"ok": False, "error": "invalid subscription"}), 400

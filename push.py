@@ -5,19 +5,33 @@ subscription store is a tiny JSON list in Upstash, matching the rest of the
 app. Endpoints are validated before any outbound request is made.
 """
 
+import hashlib
+import ipaddress
 import json
 import logging
 import os
+import socket
 import threading
 import time
 from urllib.parse import urlsplit
 
+import url_guard
 from lib import redis as upstash
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "push_subscriptions.json")
 STORE_KEY = "pcparts:push_subscriptions"
 MAX_RECORDS = 10000
+MAX_PER_CLIENT = 10
+# Browser push services only. Subdomains are allowed (for example WNS hosts).
+PUSH_HOSTS = (
+    "fcm.googleapis.com",
+    "android.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "push.services.mozilla.com",
+    "notify.windows.com",
+    "web.push.apple.com",
+)
 _LOCK = threading.RLock()
 logger = logging.getLogger(__name__)
 
@@ -89,15 +103,62 @@ def _save(records):
         return False
 
 
+def _resolve_host(host):
+    try:
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except OSError:
+        return []
+    addresses = []
+    for info in infos:
+        address = info[4][0]
+        if address not in addresses:
+            addresses.append(address)
+    return addresses
+
+
+def _is_public_address(value):
+    try:
+        address = ipaddress.ip_address(str(value).split("%", 1)[0])
+    except ValueError:
+        return False
+    return address.is_global
+
+
+def _allowed_endpoint(value):
+    """Return an allowlisted HTTPS push endpoint without resolving DNS."""
+    endpoint = url_guard.normalize_http_url(
+        value,
+        allowed_hosts=PUSH_HOSTS,
+        allowed_ports=(443,),
+    )
+    if not endpoint:
+        return None
+    try:
+        parts = urlsplit(endpoint)
+        port = parts.port
+    except ValueError:
+        return None
+    if parts.scheme != "https" or port not in (None, 443) or parts.fragment:
+        return None
+    return endpoint
+
+
+def _validated_endpoint(value):
+    """Return an allowlisted, publicly-routed HTTPS push endpoint or None."""
+    endpoint = _allowed_endpoint(value)
+    if not endpoint:
+        return None
+    addresses = _resolve_host(urlsplit(endpoint).hostname or "")
+    if not addresses or not all(_is_public_address(address) for address in addresses):
+        return None
+    return endpoint
+
+
 def _clean_subscription(raw):
     if not isinstance(raw, dict):
         return None
-    endpoint = str(raw.get("endpoint") or "").strip()
-    try:
-        parts = urlsplit(endpoint)
-    except ValueError:
-        return None
-    if parts.scheme != "https" or not parts.netloc or len(endpoint) > 1200:
+    endpoint = _validated_endpoint(raw.get("endpoint"))
+    if not endpoint:
         return None
     keys = raw.get("keys") if isinstance(raw.get("keys"), dict) else {}
     p256dh = str(keys.get("p256dh") or "").strip()
@@ -107,7 +168,7 @@ def _clean_subscription(raw):
     return {"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}}
 
 
-def subscribe(raw, region="us", topics=None):
+def subscribe(raw, region="us", topics=None, client_key=None):
     subscription = _clean_subscription(raw)
     if not subscription:
         return False
@@ -116,6 +177,10 @@ def subscribe(raw, region="us", topics=None):
         str(item).lower()[:30] for item in (topics or [])
         if str(item).strip()
     ][:12]
+    client_hash = (
+        hashlib.sha256(str(client_key).encode("utf-8")).hexdigest()[:32]
+        if client_key else ""
+    )
     now = time.time()
     with _LOCK:
         records = _load()
@@ -123,6 +188,12 @@ def subscribe(raw, region="us", topics=None):
             (item for item in records if item.get("endpoint") == subscription["endpoint"]),
             None,
         )
+        if not existing and client_hash:
+            owned = sum(
+                1 for item in records if item.get("client") == client_hash
+            )
+            if owned >= MAX_PER_CLIENT:
+                return False
         record = existing or {"created_at": now}
         record.update({
             "endpoint": subscription["endpoint"],
@@ -131,6 +202,8 @@ def subscribe(raw, region="us", topics=None):
             "topics": topics,
             "updated_at": now,
         })
+        if client_hash:
+            record["client"] = client_hash
         if not existing:
             records.append(record)
         if not _save(records):
@@ -187,10 +260,23 @@ def send(deals, base_url):
         records = _load()
         kept = []
         for record in records:
+            endpoint = _allowed_endpoint(record.get("endpoint"))
+            if not endpoint:
+                removed += 1
+                continue
+            addresses = _resolve_host(urlsplit(endpoint).hostname or "")
+            if not addresses:
+                failed += 1
+                kept.append(dict(record, endpoint=endpoint))
+                continue
+            if not all(_is_public_address(address) for address in addresses):
+                removed += 1
+                continue
+            record = dict(record, endpoint=endpoint)
             try:
                 webpush(
                     subscription_info={
-                        "endpoint": record.get("endpoint"),
+                        "endpoint": endpoint,
                         "keys": record.get("keys") or {},
                     },
                     data=json.dumps(payload),
