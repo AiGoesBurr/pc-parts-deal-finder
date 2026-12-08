@@ -1648,10 +1648,14 @@ def test_resend_webhook_verifies_signature_and_suppresses(monkeypatch, tmp_path)
     import hmac
     import time
     import alerts
+    import accounts
+    import newsletter
 
     _configure_resend = str(tmp_path / "alerts.json")
     monkeypatch.setattr(alerts, "STORE_FILE", _configure_resend)
     monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
+    monkeypatch.setattr(newsletter, "suppress", lambda email: True)
+    monkeypatch.setattr(accounts, "suppress", lambda email: True)
     key = b"test-webhook-secret"
     monkeypatch.setenv(
         "RESEND_WEBHOOK_SECRET",
@@ -1678,6 +1682,25 @@ def test_resend_webhook_verifies_signature_and_suppresses(monkeypatch, tmp_path)
     )
     assert good.status_code == 204
     assert alerts.is_suppressed("user@example.com")
+
+
+def test_resend_webhook_retries_when_suppression_store_fails(monkeypatch):
+    import accounts
+    import alerts
+    import newsletter
+
+    monkeypatch.setenv("RESEND_WEBHOOK_SECRET", "whsec_test")
+    monkeypatch.setattr(app_module, "_resend_signature_ok", lambda raw: True)
+    monkeypatch.setattr(
+        alerts, "suppress", lambda email, reason="bounce": None
+    )
+    monkeypatch.setattr(newsletter, "suppress", lambda email: True)
+    monkeypatch.setattr(accounts, "suppress", lambda email: True)
+    response = app.test_client().post(
+        "/api/resend-webhook",
+        json={"type": "email.bounced", "data": {"to": ["x@example.com"]}},
+    )
+    assert response.status_code == 503
 
 
 def test_alert_manage_page_updates_and_unsubscribes(monkeypatch, tmp_path):

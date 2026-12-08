@@ -348,7 +348,19 @@ def send(deals, base_url):
                 endpoint = str(record.get("endpoint") or "")
                 if endpoint in removed_endpoints:
                     continue
-                merged.append(updated.get(endpoint, record))
+                candidate = updated.get(endpoint)
+                if candidate is None:
+                    merged.append(record)
+                    continue
+                try:
+                    current_ts = float(record.get("updated_at") or 0)
+                except (TypeError, ValueError):
+                    current_ts = 0.0
+                try:
+                    candidate_ts = float(candidate.get("updated_at") or 0)
+                except (TypeError, ValueError):
+                    candidate_ts = 0.0
+                merged.append(record if current_ts > candidate_ts else candidate)
             if not _save(merged):
                 return {
                     "ok": False,

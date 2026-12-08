@@ -29,6 +29,17 @@ def test_newsletter_confirm_and_unsubscribe(tmp_path, monkeypatch):
     assert newsletter._load() == []
 
 
+def test_newsletter_suppress_removes_a_subscriber(tmp_path, monkeypatch):
+    monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
+    monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
+    assert newsletter._save([{
+        "email": "bounce@example.com", "token": "t", "confirmed": True
+    }])
+    assert newsletter.suppress("Bounce@Example.com") is True
+    assert newsletter._load() == []
+    assert newsletter.suppress("absent@example.com") is True
+
+
 def test_newsletter_malformed_store_is_not_overwritten(monkeypatch):
     monkeypatch.setattr(newsletter.upstash, "configured", lambda: True)
 

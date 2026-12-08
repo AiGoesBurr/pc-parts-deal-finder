@@ -5354,12 +5354,19 @@ def resend_webhook():
         recipients = data.get("to") or []
         if isinstance(recipients, str):
             recipients = [recipients]
+        failed = False
         for email in recipients[:10]:
-            removed = alert_store.suppress(email, reason=event)
+            alert_result = alert_store.suppress(email, reason=event)
+            newsletter_ok = newsletter_store.suppress(email)
+            account_ok = account_store.suppress(email)
+            if alert_result is None or newsletter_ok is False or account_ok is False:
+                failed = True
             logger.warning(
-                "resend %s suppressed %s (%s records removed)",
-                event, str(email)[:200], removed,
+                "resend %s suppressed %s (alerts=%s newsletter=%s account=%s)",
+                event, str(email)[:200], alert_result, newsletter_ok, account_ok,
             )
+        if failed:
+            return jsonify({"error": "suppression store unavailable"}), 503
     return "", 204
 
 

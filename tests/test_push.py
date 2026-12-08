@@ -160,6 +160,41 @@ def test_push_send_preserves_subscriptions_added_during_send(monkeypatch):
     }
 
 
+def test_push_send_prefers_newer_concurrent_subscription(monkeypatch):
+    calls = []
+
+    class FakeWebPushException(Exception):
+        pass
+
+    fake = types.SimpleNamespace(
+        WebPushException=FakeWebPushException,
+        webpush=lambda **kwargs: calls.append(kwargs),
+    )
+    monkeypatch.setitem(sys.modules, "pywebpush", fake)
+    monkeypatch.setattr(push, "enabled", lambda: True)
+    endpoint = "https://fcm.googleapis.com/fcm/send/a"
+    snapshot = {
+        "endpoint": endpoint,
+        "keys": {"p256dh": "old-p", "auth": "old-a"},
+        "updated_at": 1,
+    }
+    current = {
+        "endpoint": endpoint,
+        "keys": {"p256dh": "new-p", "auth": "new-a"},
+        "updated_at": 2,
+    }
+    loads = [[snapshot], [current]]
+    monkeypatch.setattr(push, "_load_strict", lambda: loads.pop(0))
+    saved = []
+    monkeypatch.setattr(
+        push, "_save", lambda records: saved.append(records) or True
+    )
+    result = push.send([{"title": "Deal", "price": 1}], "https://example.test")
+    assert result["sent"] == 1
+    assert saved[0][0]["updated_at"] == 2
+    assert saved[0][0]["keys"]["auth"] == "new-a"
+
+
 def test_push_send_returns_503_when_store_is_unavailable(monkeypatch):
     monkeypatch.setenv("ALERT_CRON_TOKEN", "cron-secret")
     monkeypatch.setattr(push, "enabled", lambda: True)

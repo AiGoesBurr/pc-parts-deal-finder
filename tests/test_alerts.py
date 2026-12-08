@@ -256,7 +256,7 @@ def test_corrupt_suppression_store_blocks_write(tmp_path, monkeypatch):
         alerts.upstash, "set_json",
         lambda key, value: writes.append(key),
     )
-    assert alerts.suppress("audit@example.com") == 0
+    assert alerts.suppress("audit@example.com") is None
     assert writes == []
     assert alerts.is_suppressed("audit@example.com") is True
 

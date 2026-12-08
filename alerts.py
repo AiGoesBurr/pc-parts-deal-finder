@@ -172,17 +172,21 @@ def is_suppressed(email):
 
 
 def suppress(email, reason="bounce"):
-    """Stop future alert mail to an address after a bounce or complaint."""
+    """Stop future alert mail to an address after a bounce or complaint.
+
+    Return the number of removed alert records, or None when the configured
+    store cannot be read or written and the event must be retried.
+    """
     email = str(email or "").strip().lower()
     if not email:
         return 0
     with _LOCK:
         records = _load_all()
         if records is None:
-            return 0
+            return None
         suppressions = _load_suppressed()
         if suppressions is None:
-            return 0
+            return None
         kept = [record for record in records if record.get("email") != email]
         removed = len(records) - len(kept)
         suppressions = [
@@ -194,7 +198,7 @@ def suppress(email, reason="bounce"):
             "at": time.time(),
         })
         if not _save_suppressed(suppressions):
-            return 0
+            return None
         if removed:
             _save_all(kept)
         return removed

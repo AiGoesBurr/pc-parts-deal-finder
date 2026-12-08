@@ -71,6 +71,26 @@ def test_account_store_malformed_remote_fails_closed(monkeypatch):
     assert writes == []
 
 
+def test_account_suppress_marks_address_and_blocks_magic_links(tmp_path, monkeypatch):
+    monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: False)
+    monkeypatch.setattr(accounts.mailer, "enabled", lambda: True)
+    assert accounts._save([{
+        "id": "a1",
+        "email": "bounce@example.com",
+        "created_at": 1,
+        "state": accounts._empty_state(),
+        "sessions": [],
+        "magic_hash": "old",
+    }])
+    assert accounts.suppress("Bounce@Example.com") is True
+    record = accounts._load_strict()[0]
+    assert record["suppressed"] is True
+    assert "magic_hash" not in record
+    assert accounts.request_magic("bounce@example.com", "https://example.com") is False
+    assert accounts.suppress("absent@example.com") is True
+
+
 def test_account_session_cookie_is_secure_and_httponly(monkeypatch):
     monkeypatch.setattr(
         accounts, "verify_magic",

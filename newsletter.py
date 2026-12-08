@@ -231,6 +231,24 @@ def unsubscribe(token):
         return True
 
 
+def suppress(email):
+    """Remove an address from the newsletter after a bounce/complaint."""
+    email = str(email or "").strip().lower()
+    if not email:
+        return True
+    with _LOCK:
+        records = _load_strict()
+        if records is None:
+            return False
+        kept = [
+            record for record in records
+            if str(record.get("email") or "").lower() != email
+        ]
+        if len(kept) == len(records):
+            return True
+        return _save(kept)
+
+
 def _weekly_body(deals, base_url):
     root = (base_url or _base_url() or "").rstrip("/")
     items = []

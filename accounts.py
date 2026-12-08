@@ -190,6 +190,29 @@ def public_state(record):
     return {"email": record.get("email") or "", "state": state}
 
 
+def suppress(email):
+    """Mark an account address suppressed after a bounce/complaint."""
+    email = _normalise_email(email)
+    if not email:
+        return True
+    with _LOCK:
+        records = _load_strict()
+        if records is None:
+            return False
+        changed = False
+        now = _now()
+        for record in records:
+            if record.get("email") == email:
+                record["suppressed"] = True
+                record["updated_at"] = now
+                record.pop("magic_hash", None)
+                record.pop("magic_expires", None)
+                changed = True
+        if changed:
+            return _save(records)
+        return True
+
+
 def request_magic(email, base_url):
     """Create a one-time link and email it. Returns False if delivery fails."""
     email = _normalise_email(email)
@@ -202,6 +225,8 @@ def request_magic(email, base_url):
         if records is None:
             return False
         record = next((item for item in records if item.get("email") == email), None)
+        if record is not None and record.get("suppressed"):
+            return False
         if record is None:
             if len(records) >= MAX_ACCOUNTS:
                 return False
