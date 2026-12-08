@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 import analytics
 import app as app_module
 from app import app
@@ -32,6 +34,25 @@ def test_signed_go_redirect_and_affiliate_tag(monkeypatch):
     response = client.get(other)
     assert response.status_code == 302
     assert response.headers["Location"] == "https://www.newegg.com/p/N82E16819113877"
+
+
+def test_signed_go_redirect_accepts_previous_secret(monkeypatch):
+    monkeypatch.setattr(app_module.analytics, "track_async", lambda *args, **kwargs: None)
+    old_secret = b"previous-test-secret"
+    monkeypatch.setattr(app_module, "_GO_SECRET_PREVIOUS", old_secret)
+    target = "https://www.newegg.com/p/N82E16819113877"
+    signature = app_module._go_signature(target, old_secret)
+    client = app.test_client()
+    response = client.get("/go?" + urlencode({"u": target, "sig": signature}))
+    assert response.status_code == 302
+    assert response.headers["Location"] == target
+
+    assert client.get(
+        "/go?" + urlencode({"u": target, "sig": app_module._go_signature(target)})
+    ).status_code == 302
+    assert client.get(
+        "/go?" + urlencode({"u": target, "sig": "bad"})
+    ).status_code == 400
 
 
 def test_insights_endpoint_requires_token(monkeypatch):

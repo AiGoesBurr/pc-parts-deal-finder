@@ -1003,6 +1003,9 @@ def _safe_http_url(value):
 
 
 _GO_SECRET = (os.environ.get("GO_LINK_SECRET") or secrets.token_hex(32)).encode("utf-8")
+_GO_SECRET_PREVIOUS = (
+    os.environ.get("GO_LINK_SECRET_PREVIOUS") or ""
+).strip().encode("utf-8")
 AMAZON_HOST_RE = _re.compile(
     r"(^|\.)amazon\.(?:com|co\.uk|ca|com\.au|de|fr|es|it|in|ie|com\.be|"
     r"se|nl|com\.br|com\.mx|co\.jp|com\.tr|ae|sg|pl)$",
@@ -1010,8 +1013,21 @@ AMAZON_HOST_RE = _re.compile(
 )
 
 
-def _go_signature(url):
-    return hmac.new(_GO_SECRET, str(url).encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+def _go_signature(url, secret=None):
+    key = _GO_SECRET if secret is None else secret
+    return hmac.new(key, str(url).encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+def _go_signature_valid(url, signature):
+    if not signature:
+        return False
+    if hmac.compare_digest(signature, _go_signature(url)):
+        return True
+    if _GO_SECRET_PREVIOUS:
+        return hmac.compare_digest(
+            signature, _go_signature(url, _GO_SECRET_PREVIOUS)
+        )
+    return False
 
 
 def _signed_go_path(url, cat=None, price=None):
@@ -1337,7 +1353,7 @@ def go():
         return _rate_response(retry)
     target = _safe_http_url(request.args.get("u") or "")
     signature = request.args.get("sig") or ""
-    if not target or not hmac.compare_digest(signature, _go_signature(target)):
+    if not target or not _go_signature_valid(target, signature):
         abort(400)
     target = _affiliate_url(target)
     analytics.track_async("outbound", urlsplit(target).hostname or "unknown")
