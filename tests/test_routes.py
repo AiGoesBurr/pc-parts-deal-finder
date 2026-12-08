@@ -1130,6 +1130,21 @@ def test_price_parser_ignores_gift_cards_and_msrp():
     assert app_module._parse_price("$99.99 (was $129.99)") == 99.99
 
 
+def test_woot_daily_deals_roundup_is_not_ram():
+    title = (
+        "Woot! Daily Deals: Up to 65% off SanDisk Memory, Home Favorites, "
+        "Tech, Tools &amp; More"
+    )
+    assert app_module._is_known_non_pc_deal(title)
+    assert app_module._deal_category(title) == "other"
+    deal = {"title": title, "cat": "memory"}
+    app_module._correct_deal_category(deal)
+    assert deal["cat"] == "other"
+
+    specific = "Woot! Daily Deals: SanDisk 1TB Extreme Portable SSD $79.99"
+    assert not app_module._is_known_non_pc_deal(specific)
+
+
 def test_deal_accessories_are_not_pc_parts():
     assert app_module._deal_category("SanDisk Extreme 128GB microSDXC Memory Card") == "other"
     assert app_module._deal_category("Piano Keyboard 88 Keys") == "other"

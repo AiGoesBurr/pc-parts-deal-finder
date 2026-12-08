@@ -1829,6 +1829,13 @@ KNOWN_NON_PC_DEAL_RE = _re.compile(
     r"huggies|easy\s+ups|baby|infant|toddler|nursery|stroller)\b",
     _re.I,
 )
+# Multi-category retailer roundups are not a single PC part deal, even when
+# one item in the title is a memory/storage product. Match the non-PC signals
+# rather than the product keyword, so a specific Woot SSD deal still counts.
+DEAL_ROUNDUP_RE = _re.compile(
+    r"\b(?:home\s+favorites|tools?\s*(?:&(?:amp;)?|and)\s*more)\b",
+    _re.I,
+)
 DEAL_ACCESSORY_RE = _re.compile(
     r"\b(?:memory\s*cards?|micro\s*sd(?:xc)?|sd\s*card|flash\s*card|cfexpress|"
     r"piano|midi\s+keyboard|cnc|mouse\s*pads?|keyboard\s+(?:accessor(?:y|ies)|wrist)|"
@@ -1945,6 +1952,7 @@ def _is_known_non_pc_deal(title):
         or _is_home_audio(text)
         or _is_non_pc_headphones(text)
         or KNOWN_NON_PC_DEAL_RE.search(text)
+        or DEAL_ROUNDUP_RE.search(text)
         or DEAL_ACCESSORY_RE.search(text)
         or FUNKO_RE.search(text)
         or APPLE_PRODUCT_RE.search(text)
@@ -2192,6 +2200,9 @@ def _correct_deal_category(deal):
     title = deal.get("title") or ""
     low = title.lower()
     cat = deal.get("cat")
+    if DEAL_ROUNDUP_RE.search(title):
+        deal["cat"] = "other"
+        return deal
     if _is_network_adapter(title) and cat in (None, "prebuilt", "other", "router"):
         deal["cat"] = "network"
     elif _is_complete_system(title):
