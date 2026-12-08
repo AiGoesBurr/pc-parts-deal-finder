@@ -282,6 +282,14 @@ def test_deal_health_load_failure_is_not_cached(monkeypatch):
     assert len(calls) == 1
 
 
+def test_version_reads_git_when_commit_env_is_unknown(monkeypatch):
+    monkeypatch.setenv("GIT_COMMIT", "unknown")
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
+    monkeypatch.delenv("SOURCE_VERSION", raising=False)
+    version = app.test_client().get("/version").get_json()
+    assert version["commit"] != "unknown"
+
+
 def test_version_and_vitals_endpoints(monkeypatch):
     client = app.test_client()
     version = client.get("/version").get_json()

@@ -407,8 +407,31 @@ def version():
         os.environ.get("RENDER_GIT_COMMIT")
         or os.environ.get("GIT_COMMIT")
         or os.environ.get("SOURCE_VERSION")
-        or "unknown"
-    )
+        or ""
+    ).strip()
+    if not commit or commit.lower() == "unknown":
+        try:
+            git_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".git")
+            with open(os.path.join(git_dir, "HEAD"), encoding="utf-8") as handle:
+                head = handle.read().strip()
+            if head.startswith("ref: "):
+                ref = head[5:].strip()
+                if (
+                    ref
+                    and ".." not in ref
+                    and not ref.startswith(("/", "\\"))
+                    and "\\" not in ref
+                ):
+                    with open(os.path.join(git_dir, ref), encoding="utf-8") as handle:
+                        commit = handle.read().strip()[:12]
+                else:
+                    commit = ""
+            else:
+                commit = head[:12]
+        except OSError:
+            commit = ""
+    if not commit:
+        commit = "unknown"
     return jsonify({
         "version": APP_VERSION,
         "commit": commit,
