@@ -135,6 +135,22 @@ def test_api_data():
     assert isinstance(j["rows"], list)
 
 
+def test_api_data_limit_is_clamped(monkeypatch):
+    rows = [
+        {"name": f"Test CPU {index}", "price": 100 + index, "value": 1000 - index}
+        for index in range(700)
+    ]
+    monkeypatch.setattr(
+        app_module, "get_data", lambda region="us": {"cpus": rows}
+    )
+    response = app.test_client().get("/api/data/cpu?limit=100000")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["total"] == 700
+    assert app_module.MAX_DATA_LIMIT == 500
+    assert len(payload["rows"]) == 500
+
+
 def test_oversized_request_bodies_are_rejected():
     c = app.test_client()
     r = c.post(

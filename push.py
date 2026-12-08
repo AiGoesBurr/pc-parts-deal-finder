@@ -59,25 +59,37 @@ def enabled():
     return True
 
 
-def _load():
+def _load_strict():
+    """Return subscriptions, or None when the store cannot be read safely."""
     if upstash.configured():
         try:
-            data = upstash.get_json(STORE_KEY)
-            if isinstance(data, list):
-                return [item for item in data if isinstance(item, dict)]
-            if data is None:
-                return []
+            data = upstash.get_json_strict(STORE_KEY)
         except Exception as exc:
             logger.warning("push store read failed: %s", exc)
+            return None
+        if data is None:
             return []
+        if not isinstance(data, list):
+            logger.warning(
+                "push store has unexpected shape: %s", type(data).__name__
+            )
+            return None
+        return [item for item in data if isinstance(item, dict)]
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        if not isinstance(data, list):
+            logger.warning("push file has unexpected shape: %s", type(data).__name__)
+            return None
+        return [item for item in data if isinstance(item, dict)]
     except FileNotFoundError:
         return []
     except (OSError, ValueError):
-        return []
+        return None
+
+
+def _load():
+    return _load_strict() or []
 
 
 def _save(records):
@@ -120,6 +132,16 @@ def _is_public_address(value):
     try:
         address = ipaddress.ip_address(str(value).split("%", 1)[0])
     except ValueError:
+        return False
+    if address.version == 6 and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    if (
+        address.is_multicast
+        or address.is_reserved
+        or address.is_unspecified
+        or address.is_loopback
+        or address.is_link_local
+    ):
         return False
     return address.is_global
 
@@ -183,7 +205,9 @@ def subscribe(raw, region="us", topics=None, client_key=None):
     )
     now = time.time()
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return False
         existing = next(
             (item for item in records if item.get("endpoint") == subscription["endpoint"]),
             None,
@@ -216,7 +240,9 @@ def unsubscribe(endpoint):
     if not endpoint:
         return False
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return False
         kept = [item for item in records if item.get("endpoint") != endpoint]
         if len(kept) == len(records):
             return False
@@ -257,7 +283,12 @@ def send(deals, base_url):
 
     sent = failed = removed = 0
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return {
+                "ok": False, "error": "push store is unavailable",
+                "sent": 0, "failed": 0, "removed": 0,
+            }
         kept = []
         for record in records:
             endpoint = _allowed_endpoint(record.get("endpoint"))

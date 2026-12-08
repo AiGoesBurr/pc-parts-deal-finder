@@ -21,7 +21,23 @@ function money(v){ if (v===null||v===undefined) return "-"; return CURRENCY + Nu
 function slugify(v){ return String(v||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80).replace(/-+$/g,"") || "part"; }
 const watchlist = JSON.parse(localStorage.getItem("watchlist")||"[]");
 const cache = {};
-async function loadCat(cat){ if(cache[cat]) return cache[cat]; try { const r=await fetch("/api/data/"+cat+"?limit=100000&region="+encodeURIComponent(REGION)); if(!r.ok) return []; const j=await r.json(); cache[cat]=j.rows||[]; return cache[cat]; } catch(e){ return []; } }
+async function loadCat(cat){
+  if(cache[cat]) return cache[cat];
+  const rows = [];
+  try {
+    for (let offset = 0; ; ) {
+      const r = await fetch("/api/data/"+cat+"?limit=500&offset="+offset+"&region="+encodeURIComponent(REGION));
+      if (!r.ok) return [];
+      const j = await r.json();
+      const page = j.rows || [];
+      rows.push(...page);
+      offset += page.length;
+      if (!page.length || offset >= (j.total || 0)) break;
+    }
+    cache[cat] = rows;
+  } catch(e){ cache[cat] = []; }
+  return cache[cat];
+}
 async function render(){
   const tbody = document.getElementById("wbody");
   if (!watchlist.length){ document.getElementById("msg").innerHTML = 'No starred parts yet. <a href="/category/cpu">Star a part on any category page</a> to track it here.'; return; }

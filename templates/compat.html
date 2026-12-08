@@ -17,7 +17,23 @@
 <script nonce="{{ csp_nonce }}">
 const cache = {};
 const REGION = "{{ region }}";
-async function loadCat(cat){ if(cache[cat]) return cache[cat]; try { const r=await fetch("/api/data/"+cat+"?sort=value&order=desc&limit=1500&eligible=1&region="+encodeURIComponent(REGION)); const j=await r.json(); cache[cat]=j.rows||[]; } catch(e){ cache[cat]=[]; } return cache[cat]; }
+async function loadCat(cat){
+  if(cache[cat]) return cache[cat];
+  const rows = [];
+  try {
+    for (let offset = 0; ; ) {
+      const r = await fetch("/api/data/"+cat+"?sort=value&order=desc&limit=500&offset="+offset+"&eligible=1&region="+encodeURIComponent(REGION));
+      if (!r.ok) break;
+      const j = await r.json();
+      const page = j.rows || [];
+      rows.push(...page);
+      offset += page.length;
+      if (!page.length || offset >= (j.total || 0)) break;
+    }
+  } catch(e){ cache[cat] = []; return cache[cat]; }
+  cache[cat] = rows;
+  return cache[cat];
+}
 function esc(s){ if(s===null||s===undefined) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function opt(rows, placeholder){ return `<option value="">${esc(placeholder)}</option>` + rows.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join(""); }
 async function init(){

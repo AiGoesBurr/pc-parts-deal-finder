@@ -1150,6 +1150,9 @@ def _sort_key(v):
         return (0, float(v))
     return (1, str(v).lower())
 
+MAX_DATA_LIMIT = 500
+
+
 @app.route("/api/data/<cat>")
 def api_data(cat):
     retry = _rate_limited("api_data", 240)
@@ -1240,7 +1243,7 @@ def api_data(cat):
 
     try:
         offset = max(0, int(request.args.get("offset", 0)))
-        limit = max(1, min(100000, int(request.args.get("limit", 200))))
+        limit = max(1, min(MAX_DATA_LIMIT, int(request.args.get("limit", 200))))
     except ValueError:
         offset, limit = 0, 200
     page = []
@@ -5564,7 +5567,8 @@ def api_newsletter_digest():
     result = newsletter_store.send_weekly(
         fetch_deals("newest"), newsletter_store.BASE_URL or _page_origin(),
     )
-    return jsonify({"ok": True, **result})
+    ok = not result.get("error")
+    return jsonify({"ok": ok, **result}), (200 if ok else 503)
 
 
 @app.route("/api/subscribe", methods=["POST"])

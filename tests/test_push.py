@@ -51,6 +51,35 @@ def test_push_rejects_private_and_unlisted_endpoints():
     assert push._clean_subscription(_subscription()) is not None
 
 
+def test_push_rejects_multicast_and_reserved_addresses(monkeypatch):
+    for address in (
+        "224.0.0.1", "239.255.255.250", "ff02::1", "0.0.0.0",
+        "fe80::1", "::ffff:127.0.0.1",
+    ):
+        assert push._is_public_address(address) is False, address
+    assert push._is_public_address("142.250.1.1") is True
+    assert push._is_public_address("2606:4700:4700::1111") is True
+    monkeypatch.setattr(push, "_resolve_host", lambda host: ["224.0.0.1"])
+    assert push._clean_subscription(_subscription()) is None
+
+
+def test_push_malformed_store_is_not_overwritten(monkeypatch):
+    monkeypatch.setattr(push.upstash, "configured", lambda: True)
+
+    def corrupt(key):
+        raise push.upstash.StoreReadError("invalid JSON")
+
+    monkeypatch.setattr(push.upstash, "get_json_strict", corrupt)
+    writes = []
+    monkeypatch.setattr(
+        push.upstash, "set_json", lambda key, value: writes.append(value)
+    )
+    assert push._load_strict() is None
+    assert push.subscribe(_subscription()) is False
+    assert push.unsubscribe(_subscription()["endpoint"]) is False
+    assert writes == []
+
+
 def test_push_caps_subscriptions_per_client(monkeypatch, tmp_path):
     monkeypatch.setattr(push, "STORE_FILE", str(tmp_path / "push.json"))
     monkeypatch.setattr(push.upstash, "configured", lambda: False)
@@ -83,7 +112,7 @@ def test_push_send_drops_private_endpoint(monkeypatch):
     )
     monkeypatch.setitem(sys.modules, "pywebpush", fake)
     monkeypatch.setattr(push, "enabled", lambda: True)
-    monkeypatch.setattr(push, "_load", lambda: [{
+    monkeypatch.setattr(push, "_load_strict", lambda: [{
         "endpoint": "https://127.0.0.1:8443/internal-admin",
         "keys": {"p256dh": "p" * 20, "auth": "a" * 20},
     }])

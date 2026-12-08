@@ -63,21 +63,28 @@ def _valid_email(email):
 
 
 def _load_strict():
-    """Return the account list, or None when a configured store read failed."""
+    """Return the account list, or None when the store cannot be read safely."""
     if upstash.configured():
         try:
-            data = upstash.get_json(STORE_KEY)
-            if isinstance(data, list):
-                return [item for item in data if isinstance(item, dict)]
-            if data is None:
-                return []
+            data = upstash.get_json_strict(STORE_KEY)
         except Exception as exc:
             logger.warning("account store read failed: %s", exc)
             return None
+        if data is None:
+            return []
+        if not isinstance(data, list):
+            logger.warning(
+                "account store has unexpected shape: %s", type(data).__name__
+            )
+            return None
+        return [item for item in data if isinstance(item, dict)]
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        if not isinstance(data, list):
+            logger.warning("account file has unexpected shape: %s", type(data).__name__)
+            return None
+        return [item for item in data if isinstance(item, dict)]
     except FileNotFoundError:
         return []
     except (OSError, ValueError):

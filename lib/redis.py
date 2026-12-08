@@ -20,6 +20,10 @@ class RedisError(RuntimeError):
     """Raised when Upstash is not configured or returns an error."""
 
 
+class StoreReadError(RedisError):
+    """Raised when a configured store contains unreadable data."""
+
+
 def _url():
     return (os.environ.get("UPSTASH_REDIS_REST_URL") or "").rstrip("/")
 
@@ -83,6 +87,23 @@ def get_json(key):
         return json.loads(raw)
     except (TypeError, ValueError):
         return None
+
+
+def get_json_strict(key):
+    """Return parsed JSON, or None when the key is missing.
+
+    A key that exists but cannot be parsed raises StoreReadError so callers do
+    not mistake a corrupt store for an empty one and overwrite it.
+    """
+    raw = get(key)
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError) as exc:
+        raise StoreReadError(f"store {key} contains invalid JSON") from exc
 
 
 def set_json(key, value):

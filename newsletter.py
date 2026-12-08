@@ -51,24 +51,39 @@ _LOCK = threading.RLock()
 logger = __import__("logging").getLogger(__name__)
 
 
-def _load():
+def _load_strict():
+    """Return subscribers, or None when the store cannot be read safely."""
     if upstash.configured():
         try:
-            data = upstash.get_json(STORE_KEY)
-            if isinstance(data, list):
-                return [item for item in data if isinstance(item, dict)]
-            if data is None:
-                return []
+            data = upstash.get_json_strict(STORE_KEY)
         except Exception as exc:
             logger.warning("newsletter remote read failed: %s", exc)
+            return None
+        if data is None:
+            return []
+        if not isinstance(data, list):
+            logger.warning(
+                "newsletter store has unexpected shape: %s", type(data).__name__
+            )
+            return None
+        return [item for item in data if isinstance(item, dict)]
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        if not isinstance(data, list):
+            logger.warning(
+                "newsletter file has unexpected shape: %s", type(data).__name__
+            )
+            return None
+        return [item for item in data if isinstance(item, dict)]
     except FileNotFoundError:
         return []
     except (OSError, ValueError):
-        return []
+        return None
+
+
+def _load():
+    return _load_strict() or []
 
 
 def _save(records):
@@ -76,16 +91,22 @@ def _save(records):
     if upstash.configured():
         try:
             upstash.set_json(STORE_KEY, records)
-            return
+            return True
         except Exception as exc:
             logger.warning("newsletter remote write failed: %s", exc)
-    os.makedirs(os.path.dirname(STORE_FILE), exist_ok=True)
-    temporary = STORE_FILE + ".tmp"
-    with open(temporary, "w", encoding="utf-8") as handle:
-        json.dump(records, handle, ensure_ascii=False)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, STORE_FILE)
+            return False
+    try:
+        os.makedirs(os.path.dirname(STORE_FILE), exist_ok=True)
+        temporary = STORE_FILE + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(records, handle, ensure_ascii=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, STORE_FILE)
+        return True
+    except OSError as exc:
+        logger.warning("newsletter file write failed: %s", exc)
+        return False
 
 
 def _header(value, limit=150):
@@ -124,7 +145,9 @@ def subscribe(email, base_url):
     email = str(email or "").strip().lower()
     now = time.time()
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return False
         records = [
             record for record in records
             if record.get("confirmed")
@@ -140,7 +163,8 @@ def subscribe(email, base_url):
             records.append(existing)
         existing["token"] = secrets.token_urlsafe(24)
         existing["confirmed"] = False
-        _save(records)
+        if not _save(records):
+            return False
     token = existing["token"]
     confirm = f"{(base_url or _base_url() or '').rstrip('/')}/newsletter/confirm?token={token}"
     text = (
@@ -171,7 +195,9 @@ def lookup(token):
 
 def confirm(token):
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return None
         record = next(
             (r for r in records if secrets.compare_digest(
                 str(r.get("token") or ""), str(token or "")
@@ -182,13 +208,16 @@ def confirm(token):
             return None
         record["confirmed"] = True
         record["confirmed_at"] = time.time()
-        _save(records)
+        if not _save(records):
+            return None
         return record
 
 
 def unsubscribe(token):
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return False
         kept = [
             record for record in records
             if not secrets.compare_digest(
@@ -197,7 +226,8 @@ def unsubscribe(token):
         ]
         if len(kept) == len(records):
             return False
-        _save(kept)
+        if not _save(kept):
+            return False
         return True
 
 
@@ -226,7 +256,12 @@ def send_weekly(deals, base_url):
     today = date.today().isoformat()
     sent = failed = 0
     with _LOCK:
-        records = _load()
+        records = _load_strict()
+        if records is None:
+            return {
+                "sent": 0, "failed": 0, "subscribers": 0,
+                "error": "subscriber store is unavailable",
+            }
         targets = [record for record in records if record.get("confirmed")]
         for record in targets:
             if record.get("last_sent") and record["last_sent"] >= (
@@ -243,5 +278,9 @@ def send_weekly(deals, base_url):
             else:
                 failed += 1
         if sent:
-            _save(records)
+            if not _save(records):
+                return {
+                    "sent": sent, "failed": failed, "subscribers": len(targets),
+                    "error": "subscriber store write failed",
+                }
     return {"sent": sent, "failed": failed, "subscribers": len(targets)}

@@ -54,6 +54,23 @@ def test_magic_link_roundtrip_and_state_sync(tmp_path, monkeypatch):
     assert accounts.lookup_session(session) is None
 
 
+def test_account_store_malformed_remote_fails_closed(monkeypatch):
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: True)
+
+    def corrupt(key):
+        raise accounts.upstash.StoreReadError("invalid JSON")
+
+    monkeypatch.setattr(accounts.upstash, "get_json_strict", corrupt)
+    writes = []
+    monkeypatch.setattr(
+        accounts.upstash, "set_json", lambda key, value: writes.append(value)
+    )
+    monkeypatch.setattr(accounts.mailer, "enabled", lambda: True)
+    assert accounts._load_strict() is None
+    assert accounts.request_magic("x@example.com", "https://example.com") is False
+    assert writes == []
+
+
 def test_account_session_cookie_is_secure_and_httponly(monkeypatch):
     monkeypatch.setattr(
         accounts, "verify_magic",

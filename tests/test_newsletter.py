@@ -29,6 +29,24 @@ def test_newsletter_confirm_and_unsubscribe(tmp_path, monkeypatch):
     assert newsletter._load() == []
 
 
+def test_newsletter_malformed_store_is_not_overwritten(monkeypatch):
+    monkeypatch.setattr(newsletter.upstash, "configured", lambda: True)
+
+    def corrupt(key):
+        raise newsletter.upstash.StoreReadError("invalid JSON")
+
+    monkeypatch.setattr(newsletter.upstash, "get_json_strict", corrupt)
+    writes = []
+    monkeypatch.setattr(
+        newsletter.upstash, "set_json", lambda key, value: writes.append(value)
+    )
+    assert newsletter._load_strict() is None
+    assert newsletter.subscribe("x@example.com", "https://example.com") is False
+    assert newsletter.confirm("token") is None
+    assert newsletter.unsubscribe("token") is False
+    assert writes == []
+
+
 def test_newsletter_rejects_missing_consent():
     response = app.test_client().post(
         "/newsletter/subscribe",
