@@ -124,6 +124,23 @@ def test_push_send_drops_private_endpoint(monkeypatch):
     assert saved == [[]]
 
 
+def test_push_send_returns_503_when_store_is_unavailable(monkeypatch):
+    monkeypatch.setenv("ALERT_CRON_TOKEN", "cron-secret")
+    monkeypatch.setattr(push, "enabled", lambda: True)
+    monkeypatch.setattr(
+        push, "send",
+        lambda deals, base_url: {
+            "ok": False, "error": "push store is unavailable",
+            "sent": 0, "failed": 0, "removed": 0,
+        },
+    )
+    response = app.test_client().post(
+        "/api/push/send", headers={"X-Alert-Token": "cron-secret"}
+    )
+    assert response.status_code == 503
+    assert response.get_json()["ok"] is False
+
+
 def test_push_api_and_send_endpoint(tmp_path, monkeypatch):
     monkeypatch.setattr(push, "STORE_FILE", str(tmp_path / "push.json"))
     monkeypatch.setattr(push.upstash, "configured", lambda: False)

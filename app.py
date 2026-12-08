@@ -5475,7 +5475,8 @@ def api_push_send():
     if not push_store.enabled():
         return jsonify({"ok": False, "error": "push is not configured"}), 503
     base_url = os.environ.get("SITE_URL") or _page_origin()
-    return jsonify(push_store.send(fetch_deals("newest"), base_url))
+    result = push_store.send(fetch_deals("newest"), base_url)
+    return jsonify(result), (200 if result.get("ok") else 503)
 
 
 _NEWSLETTER_HEADERS = {
