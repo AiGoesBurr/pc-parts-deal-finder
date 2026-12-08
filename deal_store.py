@@ -80,9 +80,14 @@ def load(region="us", path=None, remote=None):
     use_remote = (path is None) if remote is None else bool(remote)
     if use_remote and upstash.configured():
         try:
-            payload = _deserialize(upstash.get(_remote_key(region)))
-            if payload:
-                return payload
+            raw = upstash.get(_remote_key(region))
+            if raw:
+                payload = _deserialize(raw)
+                if payload is not None:
+                    return payload
+                logger.warning(
+                    "deal snapshot remote value is unreadable; using local fallback"
+                )
         except Exception as exc:
             logger.warning("deal snapshot remote read failed: %s", exc)
     return _load_file(os.fspath(path) if path is not None else _path(region))

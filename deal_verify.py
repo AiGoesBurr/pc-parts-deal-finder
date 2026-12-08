@@ -52,24 +52,34 @@ logger = logging.getLogger(__name__)
 
 
 def _load():
+    """Return checks, or None when a configured store is unreadable."""
     if upstash_configured():
         try:
-            data = upstash_get_json(STORE_KEY)
-            if isinstance(data, dict):
-                return data
-            if data is None:
-                return {}
+            data = upstash_get_json_strict(STORE_KEY)
         except Exception as exc:
             logger.warning("price checks remote read failed: %s", exc)
+            return None
+        if data is None:
+            return {}
+        if isinstance(data, dict):
+            return data
+        logger.warning("price checks store has unexpected shape: %s", type(data).__name__)
+        return None
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-        return data if isinstance(data, dict) else {}
-    except (FileNotFoundError, OSError, ValueError):
+        if isinstance(data, dict):
+            return data
+        logger.warning("price checks file has unexpected shape: %s", type(data).__name__)
+        return None
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        return None
 
 
 def _save(checks):
+    """Persist checks. Return False when a configured write fails."""
     now = time.time()
     checks = {
         link: value for link, value in checks.items()
@@ -84,9 +94,10 @@ def _save(checks):
     if upstash_configured():
         try:
             upstash_set_json(STORE_KEY, checks)
-            return
+            return True
         except Exception as exc:
             logger.warning("price checks remote write failed: %s", exc)
+            return False
     try:
         os.makedirs(os.path.dirname(STORE_FILE), exist_ok=True)
         temporary = STORE_FILE + ".tmp"
@@ -95,8 +106,10 @@ def _save(checks):
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, STORE_FILE)
+        return True
     except OSError as exc:
         logger.warning("price checks file write failed: %s", exc)
+        return False
 
 
 # Indirection keeps tests independent of the real Upstash client.
@@ -105,9 +118,9 @@ def upstash_configured():
     return upstash.configured()
 
 
-def upstash_get_json(key):
+def upstash_get_json_strict(key):
     from lib import redis as upstash
-    return upstash.get_json(key)
+    return upstash.get_json_strict(key)
 
 
 def upstash_set_json(key, value):
@@ -121,6 +134,8 @@ def load_checks():
         if now - _CACHE["at"] < CACHE_SECONDS:
             return dict(_CACHE["checks"])
         checks = _load()
+        if checks is None:
+            return {}
         _CACHE.update(at=now, checks=checks)
         return dict(checks)
 
@@ -231,7 +246,14 @@ def _is_direct(deal):
 
 def check_deals(deals, limit=20, workers=4, now=None):
     now = time.time() if now is None else now
-    checks = load_checks()
+    with _LOCK:
+        checks = _load()
+        if checks is None:
+            logger.warning("price checks store is unreadable; skipping write")
+            return {
+                "checked": 0, "changed": 0, "statuses": {},
+                "error": "price check store is unavailable",
+            }
     candidates = [
         deal for deal in (deals or [])
         if isinstance(deal, dict) and deal.get("link") and _is_direct(deal)
@@ -268,7 +290,13 @@ def check_deals(deals, limit=20, workers=4, now=None):
                 results[link] = check
     with _LOCK:
         checks.update(results)
-        _save(checks)
+        if not _save(checks):
+            return {
+                "checked": len(results),
+                "changed": sum(1 for check in results.values() if check.get("changed")),
+                "statuses": {},
+                "error": "price check store write failed",
+            }
         _CACHE.update(at=0.0, checks=dict(checks))
     statuses = {}
     for check in results.values():

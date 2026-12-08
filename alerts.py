@@ -7,6 +7,7 @@ deployment, configure Upstash as well so alerts survive a restart.
 """
 import html
 import json
+import logging
 import os
 import re
 import secrets
@@ -17,6 +18,8 @@ from datetime import date
 import requests
 
 from lib import redis as upstash
+
+logger = logging.getLogger(__name__)
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "alerts.json")
@@ -102,23 +105,34 @@ def _save_all(records):
 
 
 def _load_suppressed():
+    """Return suppressions, or None when a configured store is unreadable."""
     if upstash.configured():
         try:
-            data = upstash.get_json(SUPPRESS_KEY)
-            if isinstance(data, list):
-                return [item for item in data if isinstance(item, dict)]
-            if data is None:
-                return []
-        except Exception:
-            pass
+            data = upstash.get_json_strict(SUPPRESS_KEY)
+        except Exception as exc:
+            logger.warning("alert suppression read failed: %s", exc)
+            return None
+        if data is None:
+            return []
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+        logger.warning(
+            "alert suppression store has unexpected shape: %s", type(data).__name__
+        )
+        return None
     try:
         with open(SUPPRESS_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+        logger.warning(
+            "alert suppression file has unexpected shape: %s", type(data).__name__
+        )
+        return None
     except FileNotFoundError:
         return []
     except (OSError, ValueError):
-        return []
+        return None
 
 
 def _save_suppressed(records):
@@ -126,25 +140,35 @@ def _save_suppressed(records):
     if upstash.configured():
         try:
             upstash.set_json(SUPPRESS_KEY, records)
-            return
-        except Exception:
-            pass
-    os.makedirs(os.path.dirname(SUPPRESS_FILE), exist_ok=True)
-    tmp = SUPPRESS_FILE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump(records, handle, ensure_ascii=False)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(tmp, SUPPRESS_FILE)
+            return True
+        except Exception as exc:
+            logger.warning("alert suppression write failed: %s", exc)
+            return False
+    try:
+        os.makedirs(os.path.dirname(SUPPRESS_FILE), exist_ok=True)
+        tmp = SUPPRESS_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as handle:
+            json.dump(records, handle, ensure_ascii=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, SUPPRESS_FILE)
+        return True
+    except OSError as exc:
+        logger.warning("alert suppression file write failed: %s", exc)
+        return False
 
 
 def is_suppressed(email):
     email = str(email or "").strip().lower()
     if not email:
         return False
-    return any(
-        item.get("email") == email for item in _load_suppressed()
-    )
+    suppressions = _load_suppressed()
+    if suppressions is None:
+        # Fail closed for delivery: do not email an address whose suppression
+        # state cannot be verified.
+        logger.warning("alert suppression store is unreadable; blocking delivery")
+        return True
+    return any(item.get("email") == email for item in suppressions)
 
 
 def suppress(email, reason="bounce"):
@@ -156,19 +180,23 @@ def suppress(email, reason="bounce"):
         records = _load_all()
         if records is None:
             return 0
+        suppressions = _load_suppressed()
+        if suppressions is None:
+            return 0
         kept = [record for record in records if record.get("email") != email]
         removed = len(records) - len(kept)
-        if removed:
-            _save_all(kept)
         suppressions = [
-            item for item in _load_suppressed() if item.get("email") != email
+            item for item in suppressions if item.get("email") != email
         ]
         suppressions.append({
             "email": email,
             "reason": str(reason)[:40],
             "at": time.time(),
         })
-        _save_suppressed(suppressions)
+        if not _save_suppressed(suppressions):
+            return 0
+        if removed:
+            _save_all(kept)
         return removed
 
 
@@ -279,11 +307,14 @@ def _send_alert(record, price, base_url):
 def subscribe(email, cat, name, target, region, slug, base_url):
     email = email.strip().lower()
     with _LOCK:
-        if is_suppressed(email):
-            return False, "this email address cannot receive alerts"
         records = _load_all()
         if records is None:
             return False, "alert storage is unavailable"
+        suppressions = _load_suppressed()
+        if suppressions is None:
+            return False, "alert storage is unavailable"
+        if any(item.get("email") == email for item in suppressions):
+            return False, "this email address cannot receive alerts"
         now = time.time()
         records = [
             record for record in records

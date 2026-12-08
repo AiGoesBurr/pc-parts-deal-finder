@@ -54,6 +54,30 @@ def test_moderation_dashboard_manages_filters_and_hidden_links(tmp_path, monkeyp
     assert app_module._is_pc_part("TALIX Laptop Power Bank") is False
 
 
+def test_corrupt_store_blocks_moderation_writes(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(deal_reports.upstash, "configured", lambda: True)
+    monkeypatch.setattr(
+        deal_reports.upstash, "get", lambda key: "not-json"
+    )
+    monkeypatch.setattr(deal_reports, "HIDDEN_FILE", str(tmp_path / "hidden.json"))
+    monkeypatch.setattr(deal_reports, "FILTER_FILE", str(tmp_path / "filters.json"))
+    writes = []
+    monkeypatch.setattr(
+        deal_reports.upstash, "set_json",
+        lambda key, value: writes.append(key),
+    )
+    deal_reports._HIDDEN_CACHE.update(at=0.0, links=set())
+    deal_reports._FILTER_CACHE.update(at=0.0, words=[])
+    assert deal_reports.add(
+        {"link": "https://example.com/x", "reason": "other"}, now=1000
+    ) is False
+    assert deal_reports.hide_link("https://example.com/x") is False
+    assert deal_reports.add_filter("test") is False
+    assert deal_reports.resolve("id") is False
+    assert writes == []
+
+
 def test_report_endpoint_validates_and_is_reviewable(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     monkeypatch.delenv("DEAL_LINK_TOKEN", raising=False)

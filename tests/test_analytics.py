@@ -16,6 +16,19 @@ def test_analytics_counts_and_summarizes(tmp_path, monkeypatch):
     assert summary["events"]["search_miss"]["threadripper"] == 1
 
 
+def test_corrupt_analytics_store_skips_write(monkeypatch):
+    monkeypatch.setattr(analytics.upstash, "configured", lambda: True)
+    monkeypatch.setattr(analytics.upstash, "get", lambda key: "not-json")
+    writes = []
+    monkeypatch.setattr(
+        analytics.upstash, "set_json",
+        lambda key, value: writes.append(key),
+    )
+    analytics.track("audit", "test", now=1000)
+    assert writes == []
+    assert analytics.summary(days=1, now=1000)["events"] == {}
+
+
 def test_signed_go_redirect_and_affiliate_tag(monkeypatch):
     monkeypatch.setenv("AMAZON_ASSOCIATE_TAG", "tag-20")
     monkeypatch.setattr(app_module.analytics, "track_async", lambda *args, **kwargs: None)

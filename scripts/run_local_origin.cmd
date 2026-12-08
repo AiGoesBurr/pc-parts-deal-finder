@@ -2,7 +2,10 @@
 setlocal
 cd /d "%~dp0.."
 set PYTHONUNBUFFERED=1
-if not defined GIT_COMMIT set GIT_COMMIT=495053f
+if not defined GIT_COMMIT (
+  for /f "delims=" %%i in ('git -C "%~dp0.." rev-parse --short HEAD 2^>nul') do set "GIT_COMMIT=%%i"
+)
+if not defined GIT_COMMIT set GIT_COMMIT=unknown
 if not defined HOST set HOST=127.0.0.1
 if not defined PORT set PORT=5000
 if not defined WAITRESS_THREADS set WAITRESS_THREADS=8

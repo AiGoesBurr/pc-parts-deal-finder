@@ -251,6 +251,37 @@ def test_deal_health_check_classifies_statuses(monkeypatch):
     assert summary["counts"]["dead"] == 1
 
 
+def test_health_degrades_when_deal_health_is_missing(monkeypatch):
+    monkeypatch.setattr(app_module, "_deal_health", {
+        "loaded": False, "entries": {}, "summary": {}, "checked_at": None,
+        "running": False, "attempted_at": 0.0, "last_error": None,
+    })
+    monkeypatch.setattr(app_module.deal_health, "load", lambda path: None)
+    client = app.test_client()
+    response = client.get("/health")
+    assert response.status_code == 503
+    body = response.get_json()
+    assert body["deal_links"]["stored"] == 0
+    assert body["deal_links"]["error"] == "unreadable"
+
+
+def test_deal_health_load_failure_is_not_cached(monkeypatch):
+    state = {
+        "loaded": False, "entries": {}, "summary": {}, "checked_at": None,
+        "running": False, "attempted_at": 0.0, "last_error": None,
+    }
+    monkeypatch.setattr(app_module, "_deal_health", state)
+    calls = []
+    monkeypatch.setattr(
+        app_module.deal_health, "load", lambda path: calls.append(path) or None
+    )
+    app_module._ensure_deal_health_loaded()
+    assert state["loaded"] is False
+    assert state["last_error"] == "unreadable"
+    app_module._ensure_deal_health_loaded()
+    assert len(calls) == 1
+
+
 def test_version_and_vitals_endpoints(monkeypatch):
     client = app.test_client()
     version = client.get("/version").get_json()

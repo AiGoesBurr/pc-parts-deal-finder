@@ -117,11 +117,47 @@ def test_push_send_drops_private_endpoint(monkeypatch):
         "keys": {"p256dh": "p" * 20, "auth": "a" * 20},
     }])
     saved = []
-    monkeypatch.setattr(push, "_save", lambda records: saved.append(records))
+    monkeypatch.setattr(
+        push, "_save", lambda records: saved.append(records) or True
+    )
     result = push.send([{"title": "Deal", "price": 1}], "https://pc-parts-an-deals.foo")
     assert result == {"ok": True, "sent": 0, "failed": 0, "removed": 1}
     assert calls == []
     assert saved == [[]]
+
+
+def test_push_send_preserves_subscriptions_added_during_send(monkeypatch):
+    calls = []
+
+    class FakeWebPushException(Exception):
+        pass
+
+    fake = types.SimpleNamespace(
+        WebPushException=FakeWebPushException,
+        webpush=lambda **kwargs: calls.append(kwargs),
+    )
+    monkeypatch.setitem(sys.modules, "pywebpush", fake)
+    monkeypatch.setattr(push, "enabled", lambda: True)
+    first = {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/a",
+        "keys": {"p256dh": "p" * 20, "auth": "a" * 20},
+    }
+    second = {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/b",
+        "keys": {"p256dh": "p" * 20, "auth": "a" * 20},
+    }
+    loads = [[first], [first, second]]
+    monkeypatch.setattr(push, "_load_strict", lambda: loads.pop(0))
+    saved = []
+    monkeypatch.setattr(
+        push, "_save", lambda records: saved.append(records) or True
+    )
+    result = push.send([{"title": "Deal", "price": 1}], "https://example.test")
+    assert result["sent"] == 1
+    assert len(saved) == 1
+    assert {item["endpoint"] for item in saved[0]} == {
+        first["endpoint"], second["endpoint"]
+    }
 
 
 def test_push_send_returns_503_when_store_is_unavailable(monkeypatch):

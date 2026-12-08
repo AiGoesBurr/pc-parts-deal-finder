@@ -241,6 +241,26 @@ def test_bounce_suppression_blocks_resubscribe(tmp_path, monkeypatch):
     assert not ok and "cannot receive" in message
 
 
+def test_corrupt_suppression_store_blocks_write(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: True)
+
+    def get(key):
+        if key == alerts.STORE_KEY:
+            return None
+        return "not-json"
+
+    monkeypatch.setattr(alerts.upstash, "get", get)
+    writes = []
+    monkeypatch.setattr(
+        alerts.upstash, "set_json",
+        lambda key, value: writes.append(key),
+    )
+    assert alerts.suppress("audit@example.com") == 0
+    assert writes == []
+    assert alerts.is_suppressed("audit@example.com") is True
+
+
 def test_weekly_digest_sends_one_email_per_address(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
     sent = []

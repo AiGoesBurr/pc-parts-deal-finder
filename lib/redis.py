@@ -92,18 +92,24 @@ def get_json(key):
 def get_json_strict(key):
     """Return parsed JSON, or None when the key is missing.
 
-    A key that exists but cannot be parsed raises StoreReadError so callers do
-    not mistake a corrupt store for an empty one and overwrite it.
+    A key that exists but cannot be parsed, is empty, or is JSON ``null``
+    raises StoreReadError so callers do not mistake a corrupt store for an
+    empty one and overwrite it.
     """
     raw = get(key)
-    if raw is None or raw == "":
+    if raw is None:
         return None
     if isinstance(raw, (dict, list)):
         return raw
+    if not isinstance(raw, str) or not raw.strip():
+        raise StoreReadError(f"store {key} contains an empty value")
     try:
-        return json.loads(raw)
+        value = json.loads(raw)
     except (TypeError, ValueError) as exc:
         raise StoreReadError(f"store {key} contains invalid JSON") from exc
+    if value is None:
+        raise StoreReadError(f"store {key} contains JSON null")
+    return value
 
 
 def set_json(key, value):

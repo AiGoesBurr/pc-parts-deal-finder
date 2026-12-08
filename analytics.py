@@ -28,34 +28,41 @@ logger = logging.getLogger(__name__)
 
 
 def _load():
+    """Return counters, or None when a configured store is unreadable."""
     if upstash.configured():
         try:
-            data = upstash.get_json(STORE_KEY)
-            if isinstance(data, dict):
-                return data
-            if data is None:
-                return {}
+            data = upstash.get_json_strict(STORE_KEY)
         except Exception as exc:
             logger.warning("analytics remote read failed: %s", exc)
+            return None
+        if data is None:
+            return {}
+        if isinstance(data, dict):
+            return data
+        logger.warning("analytics store has unexpected shape: %s", type(data).__name__)
+        return None
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
         if isinstance(data, dict):
             return data
+        logger.warning("analytics file has unexpected shape: %s", type(data).__name__)
+        return None
     except FileNotFoundError:
         return {}
     except (OSError, ValueError):
-        return {}
-    return {}
+        return None
 
 
 def _save(data):
+    """Persist counters. Return False when a configured write fails."""
     if upstash.configured():
         try:
             upstash.set_json(STORE_KEY, data)
-            return
+            return True
         except Exception as exc:
             logger.warning("analytics remote write failed: %s", exc)
+            return False
     try:
         os.makedirs(os.path.dirname(STORE_FILE), exist_ok=True)
         temporary = STORE_FILE + ".tmp"
@@ -64,8 +71,10 @@ def _save(data):
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, STORE_FILE)
+        return True
     except OSError as exc:
         logger.warning("analytics file write failed: %s", exc)
+        return False
 
 
 def track(event, key, now=None):
@@ -79,6 +88,9 @@ def track(event, key, now=None):
             return
         with _LOCK:
             data = _load()
+            if data is None:
+                logger.warning("analytics store is unreadable; skipping write")
+                return
             cutoff = (date.fromtimestamp(timestamp) - timedelta(days=RETENTION_DAYS)).isoformat()
             data = {name: value for name, value in data.items() if name >= cutoff}
             day_data = data.setdefault(day, {})
@@ -126,6 +138,9 @@ def summary(days=7, now=None):
     first = (date.fromtimestamp(timestamp) - timedelta(days=days - 1)).isoformat()
     with _LOCK:
         data = _load()
+    if data is None:
+        logger.warning("analytics store is unreadable; returning empty summary")
+        data = {}
     result = {}
     for day, day_data in data.items():
         if day < first or not isinstance(day_data, dict):

@@ -282,6 +282,8 @@ def send(deals, base_url):
     from pywebpush import WebPushException, webpush
 
     sent = failed = removed = 0
+    removed_endpoints = set()
+    updated = {}
     with _LOCK:
         records = _load_strict()
         if records is None:
@@ -289,45 +291,68 @@ def send(deals, base_url):
                 "ok": False, "error": "push store is unavailable",
                 "sent": 0, "failed": 0, "removed": 0,
             }
-        kept = []
-        for record in records:
-            endpoint = _allowed_endpoint(record.get("endpoint"))
-            if not endpoint:
+    for record in records:
+        original_endpoint = str(record.get("endpoint") or "")
+        endpoint = _allowed_endpoint(record.get("endpoint"))
+        if not endpoint:
+            removed += 1
+            removed_endpoints.add(original_endpoint)
+            continue
+        addresses = _resolve_host(urlsplit(endpoint).hostname or "")
+        if not addresses:
+            failed += 1
+            updated[endpoint] = dict(record, endpoint=endpoint)
+            continue
+        if not all(_is_public_address(address) for address in addresses):
+            removed += 1
+            removed_endpoints.update({original_endpoint, endpoint})
+            continue
+        record = dict(record, endpoint=endpoint)
+        try:
+            webpush(
+                subscription_info={
+                    "endpoint": endpoint,
+                    "keys": record.get("keys") or {},
+                },
+                data=json.dumps(payload),
+                vapid_private_key=_private_key(),
+                vapid_claims={"sub": _subject()},
+                timeout=12,
+            )
+            sent += 1
+            updated[endpoint] = record
+        except WebPushException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status in (404, 410):
                 removed += 1
-                continue
-            addresses = _resolve_host(urlsplit(endpoint).hostname or "")
-            if not addresses:
+                removed_endpoints.update({original_endpoint, endpoint})
+            else:
                 failed += 1
-                kept.append(dict(record, endpoint=endpoint))
-                continue
-            if not all(_is_public_address(address) for address in addresses):
-                removed += 1
-                continue
-            record = dict(record, endpoint=endpoint)
-            try:
-                webpush(
-                    subscription_info={
-                        "endpoint": endpoint,
-                        "keys": record.get("keys") or {},
-                    },
-                    data=json.dumps(payload),
-                    vapid_private_key=_private_key(),
-                    vapid_claims={"sub": _subject()},
-                    timeout=12,
-                )
-                sent += 1
-                kept.append(record)
-            except WebPushException as exc:
-                status = getattr(getattr(exc, "response", None), "status_code", None)
-                if status in (404, 410):
-                    removed += 1
-                else:
-                    failed += 1
-                    kept.append(record)
-            except Exception as exc:
-                failed += 1
-                kept.append(record)
-                logger.warning("push send failed: %s", exc)
-        if sent or failed or removed:
-            _save(kept)
+                updated[endpoint] = record
+        except Exception as exc:
+            failed += 1
+            updated[endpoint] = record
+            logger.warning("push send failed: %s", exc)
+
+    if sent or failed or removed:
+        with _LOCK:
+            current = _load_strict()
+            if current is None:
+                return {
+                    "ok": False,
+                    "error": "push send completed but the store is unreadable",
+                    "sent": sent, "failed": failed, "removed": removed,
+                }
+            merged = []
+            for record in current:
+                endpoint = str(record.get("endpoint") or "")
+                if endpoint in removed_endpoints:
+                    continue
+                merged.append(updated.get(endpoint, record))
+            if not _save(merged):
+                return {
+                    "ok": False,
+                    "error": "push send completed but the store write failed",
+                    "sent": sent, "failed": failed, "removed": removed,
+                }
     return {"ok": True, "sent": sent, "failed": failed, "removed": removed}

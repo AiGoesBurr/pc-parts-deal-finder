@@ -1,4 +1,4 @@
-const CACHE = "pcparts-static-v7";
+const CACHE = "pcparts-static-v8";
 const CACHE_MAX_ENTRIES = 120;
 const ASSETS = ["/", "/static/manifest.json", "/static/icons/icon-192.png", "/static/icons/icon-512.png"];
 async function cachePut(request, response) {
@@ -53,7 +53,12 @@ self.addEventListener("fetch", e => {
     return;
   }
   // Token-bearing confirmation and unsubscribe pages must not be cached.
-  if (url.pathname.startsWith("/alerts/")) {
+  if (
+    url.pathname === "/account" ||
+    url.pathname.startsWith("/newsletter/confirm") ||
+    url.pathname.startsWith("/newsletter/unsubscribe") ||
+    url.pathname.startsWith("/alerts/")
+  ) {
     e.respondWith(fetch(req));
     return;
   }

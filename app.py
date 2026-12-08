@@ -1550,7 +1550,16 @@ PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core u
 _deals_cache = {"at": 0.0, "data": [], "loading": False, "sources": {}, "loaded": False}
 _deals_lock = _threading.Lock()
 DEAL_HEALTH_PATH = os.path.join(os.path.dirname(__file__), "data", "deal_health.json")
-_deal_health = {"loaded": False, "entries": {}, "summary": {}, "checked_at": None, "running": False}
+DEAL_HEALTH_RETRY_SECONDS = 60
+_deal_health = {
+    "loaded": False,
+    "entries": {},
+    "summary": {},
+    "checked_at": None,
+    "running": False,
+    "attempted_at": 0.0,
+    "last_error": None,
+}
 _deal_health_lock = _threading.Lock()
 MAX_PLAUSIBLE_DISCOUNT = 92.0
 MAX_WAS_PRICE_MULTIPLE = 6.0
@@ -1582,14 +1591,31 @@ def _healthy_prices(price, was_price):
 def _ensure_deal_health_loaded():
     if _deal_health.get("loaded"):
         return
+    now = _time.time()
+    if now - float(_deal_health.get("attempted_at") or 0) < DEAL_HEALTH_RETRY_SECONDS:
+        return
     with _deal_health_lock:
         if _deal_health.get("loaded"):
             return
+        now = _time.time()
+        if now - float(_deal_health.get("attempted_at") or 0) < DEAL_HEALTH_RETRY_SECONDS:
+            return
+        _deal_health["attempted_at"] = now
         entries = deal_health.load(DEAL_HEALTH_PATH)
+        if not entries:
+            _deal_health["last_error"] = (
+                "unreadable" if entries is None else "empty"
+            )
+            logger.warning(
+                "deal health store is %s; will retry",
+                _deal_health["last_error"],
+            )
+            return
         _deal_health["entries"] = entries
         _deal_health["checked_at"] = max(
             (float(item.get("checked_at") or 0) for item in entries.values()), default=0
         ) or None
+        _deal_health["last_error"] = None
         _deal_health["loaded"] = True
 
 
@@ -1639,6 +1665,9 @@ def _run_deal_health_check():
             _deal_health["entries"] = entries
             _deal_health["summary"] = summary
             _deal_health["checked_at"] = summary.get("checked_at")
+            _deal_health["loaded"] = True
+            _deal_health["last_error"] = None
+            _deal_health["attempted_at"] = _time.time()
     except Exception as exc:
         logger.warning("deal link check failed: %s", exc)
     finally:
@@ -3649,13 +3678,14 @@ def api_deal_report():
     source = " ".join(str(data.get("source") or "").split())[:100]
     if not link or not title or reason not in REPORT_REASONS:
         return jsonify({"ok": False, "error": "invalid report"}), 400
-    deal_reports.add({
+    if not deal_reports.add({
         "link": link,
         "title": title,
         "source": source,
         "reason": reason,
         "details": details,
-    })
+    }):
+        return jsonify({"ok": False, "error": "report store is unavailable"}), 503
     logger.warning("deal report %s: %s | %s", reason, link, title[:120])
     return jsonify({"ok": True, "message": "Thanks — we will review this deal."})
 
@@ -3671,7 +3701,8 @@ def api_deal_prices_check():
     except (TypeError, ValueError):
         limit = 20
     result = deal_verify.check_deals(_deals_cache.get("data") or [], limit=limit)
-    return jsonify({"ok": True, **result})
+    ok = not result.get("error")
+    return jsonify({"ok": ok, **result}), (200 if ok else 503)
 
 
 @app.route("/api/deal-reports")
@@ -4671,10 +4702,16 @@ def health():
         entries = list((_deal_health.get("entries") or {}).values())
         body["deal_links"] = {
             "checked_at": _deal_health.get("checked_at"),
+            "stored": len(entries),
             "alive": sum(1 for e in entries if e.get("status") == "alive"),
             "dead": sum(1 for e in entries if e.get("status") == "dead"),
             "blocked": sum(1 for e in entries if e.get("status") == "blocked"),
         }
+        if _deal_health.get("last_error"):
+            body["deal_links"]["error"] = _deal_health["last_error"]
+    if not entries:
+        ok = False
+        body["status"] = "degraded"
     body["latency"] = _latency_summary()
     body["vitals"] = _vitals_summary()
     return jsonify(body), (200 if ok else 503)

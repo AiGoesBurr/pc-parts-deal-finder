@@ -50,12 +50,17 @@ def link_key(link):
 
 
 def load(path):
+    """Return the stored entries, or None when the file cannot be read.
+
+    A missing file and a corrupt/unreadable file are both reported as None so
+    the caller can retry instead of caching a false empty state.
+    """
     try:
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def save(path, entries):

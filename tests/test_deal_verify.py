@@ -39,6 +39,21 @@ def test_verify_marks_material_price_changes(tmp_path, monkeypatch):
     assert checks["https://www.newegg.com/p/same"]["changed"] is False
 
 
+def test_corrupt_price_check_store_skips_write(tmp_path, monkeypatch):
+    monkeypatch.setattr(deal_verify, "STORE_FILE", str(tmp_path / "checks.json"))
+    monkeypatch.setattr(deal_verify, "upstash_configured", lambda: True)
+    monkeypatch.setattr("lib.redis.get", lambda key: "not-json")
+    writes = []
+    monkeypatch.setattr(
+        deal_verify, "upstash_set_json",
+        lambda key, value: writes.append(key),
+    )
+    deal_verify._CACHE.update(at=0.0, checks={})
+    result = deal_verify.check_deals([], now=1000)
+    assert result["error"]
+    assert writes == []
+
+
 def test_price_check_endpoint_requires_token(monkeypatch):
     monkeypatch.delenv("DEAL_LINK_TOKEN", raising=False)
     monkeypatch.delenv("ALERT_CRON_TOKEN", raising=False)

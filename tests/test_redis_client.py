@@ -51,9 +51,10 @@ def test_json_helpers_roundtrip(monkeypatch):
 
 
 def test_strict_json_helper_rejects_corrupt_values(monkeypatch):
-    monkeypatch.setattr(redis_client, "get", lambda key: "{not json")
-    with pytest.raises(redis_client.StoreReadError):
-        redis_client.get_json_strict("pcparts:test")
+    for raw in ("{not json", "", "null"):
+        monkeypatch.setattr(redis_client, "get", lambda key, raw=raw: raw)
+        with pytest.raises(redis_client.StoreReadError):
+            redis_client.get_json_strict("pcparts:test")
     monkeypatch.setattr(redis_client, "get", lambda key: None)
     assert redis_client.get_json_strict("missing") is None
 
