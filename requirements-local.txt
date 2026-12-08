@@ -1,0 +1,5 @@
+# Local Windows production origin only.
+# The Docker/Render image continues to use gunicorn.
+# Install with:
+#   py -3.11 -m pip install --target "C:\Users\fil\AppData\Local\Programs\Python\Python311\Lib\site-packages" -r requirements-local.txt
+waitress==3.0.2
