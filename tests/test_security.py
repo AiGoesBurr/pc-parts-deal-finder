@@ -118,6 +118,9 @@ def test_static_assets_are_cacheable_but_service_worker_is_not():
     assert worker.status_code == 200
     assert "max-age=31536000" not in worker.headers["Cache-Control"]
     assert "no-cache" in worker.headers["Cache-Control"]
+    page = client.get("/").get_data(as_text=True)
+    assert 'pcparts-static-v8' in page
+    assert "caches.keys()" in page
 
 
 def test_csv_export_neutralises_formulas(monkeypatch):

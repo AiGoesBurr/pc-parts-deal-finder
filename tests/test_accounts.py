@@ -80,13 +80,18 @@ def test_account_suppress_marks_address_and_blocks_magic_links(tmp_path, monkeyp
         "email": "bounce@example.com",
         "created_at": 1,
         "state": accounts._empty_state(),
-        "sessions": [],
+        "sessions": [{
+            "hash": accounts._hash("session-token"),
+            "expires": accounts._now() + 3600,
+        }],
         "magic_hash": "old",
     }])
     assert accounts.suppress("Bounce@Example.com") is True
     record = accounts._load_strict()[0]
     assert record["suppressed"] is True
     assert "magic_hash" not in record
+    assert record["sessions"] == []
+    assert accounts.lookup_session("session-token") is None
     assert accounts.request_magic("bounce@example.com", "https://example.com") is False
     assert accounts.suppress("absent@example.com") is True
 

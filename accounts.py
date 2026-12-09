@@ -207,6 +207,7 @@ def suppress(email):
                 record["updated_at"] = now
                 record.pop("magic_hash", None)
                 record.pop("magic_expires", None)
+                record["sessions"] = []
                 changed = True
         if changed:
             return _save(records)

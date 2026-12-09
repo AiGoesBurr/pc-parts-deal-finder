@@ -214,6 +214,13 @@ const CURRENCY = {{ currency_symbol|tojson }};
 const CURRENT_REGION = {{ region|tojson }};
 const ADSENSE_CLIENT = {{ adsense_client|tojson }};
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(()=>{})); }
+// Dormant clients can keep an older CacheStorage generation. Clear anything
+// other than the current cache when the page next loads.
+if ("caches" in window) {
+  caches.keys().then(keys => Promise.all(
+    keys.filter(key => key !== "pcparts-static-v8").map(key => caches.delete(key))
+  )).catch(()=>{});
+}
 
 const REGION_CODES = {{ region_codes|tojson }};
 const REGION_PREFIX = {{ region_prefix|tojson }};
