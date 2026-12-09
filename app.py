@@ -1986,9 +1986,16 @@ def _is_non_pc_headphones(title):
     return not HEADPHONE_PC_CONTEXT_RE.search(text)
 
 
+def _is_tablet_deal(title):
+    """Tablets are complete mobile devices, not RAM or PC components."""
+    return bool(_re.search(r"\b(?:tablets?|ipad)\b", title or "", _re.I))
+
+
 def _is_known_non_pc_deal(title):
     """Obvious grocery/baby/power-tool/home-audio/console/workstation items."""
     text = title or ""
+    if _is_tablet_deal(text):
+        return True
     if CONSOLE_ITEM_RE.search(text) and not PC_CONTEXT_RE.search(text):
         return True
     return bool(
@@ -2245,6 +2252,9 @@ def _correct_deal_category(deal):
     low = title.lower()
     cat = deal.get("cat")
     if _is_woot_roundup(title):
+        deal["cat"] = "other"
+        return deal
+    if _is_tablet_deal(title):
         deal["cat"] = "other"
         return deal
     if _is_network_adapter(title) and cat in (None, "prebuilt", "other", "router"):

@@ -1166,6 +1166,21 @@ def test_woot_daily_deals_roundup_is_not_ram():
     assert drive["cat"] == "external_storage"
 
 
+def test_tablets_are_not_ram_deals():
+    titles = [
+        'TCL TAB A1 Plus 12.2" Android Tablet 2.4K 120Hz Display '
+        "6GB RAM 128GB Storage - Space Blue $189.98",
+        "Amazon Alexa Tablets: 64GB 11\" 2.5K 90Hz, MediaTek 8189, "
+        "8GB RAM, Android 16 $200 & More + Free S&H",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert app_module._deal_category(title) == "other", title
+        deal = {"title": title, "cat": "memory"}
+        app_module._correct_deal_category(deal)
+        assert deal["cat"] == "other", title
+
+
 def test_deal_accessories_are_not_pc_parts():
     assert app_module._deal_category("SanDisk Extreme 128GB microSDXC Memory Card") == "other"
     assert app_module._deal_category("Piano Keyboard 88 Keys") == "other"
