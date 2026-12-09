@@ -1832,10 +1832,54 @@ KNOWN_NON_PC_DEAL_RE = _re.compile(
 # Multi-category retailer roundups are not a single PC part deal, even when
 # one item in the title is a memory/storage product. Match the non-PC signals
 # rather than the product keyword, so a specific Woot SSD deal still counts.
-DEAL_ROUNDUP_RE = _re.compile(
-    r"\b(?:home\s+favorites|tools?\s*(?:&(?:amp;)?|and)\s*more)\b",
+WOOT_TITLE_RE = _re.compile(
+    r"\bwoot!?\b", _re.I
+)
+WOOT_DAILY_RE = _re.compile(r"\bdaily deals?\b", _re.I)
+WOOT_HOME_FAVORITES_RE = _re.compile(r"\bhome favorites\b", _re.I)
+WOOT_MORE_RE = _re.compile(r"(?:&(?:amp;)?|and)\s*more\b", _re.I)
+WOOT_CATEGORY_RE = _re.compile(
+    r"\b(?:home|tech|tools?|favorites|electronics|kitchen|outdoor|toys?|"
+    r"garden|apparel|beauty|sports?)\b",
     _re.I,
 )
+# A capacity, memory generation, model number or price means the title is a
+# specific product, not a category roundup.
+SPECIFIC_PRODUCT_RE = _re.compile(
+    r"\b\d+(?:\.\d+)?\s*(?:GB|TB|MB)\b|"
+    r"\b(?:DDR[45]|LPDDR[45])\b|"
+    r"\b(?:RTX|GTX|RX)\s*\d{3,4}\b|"
+    r"\b(?:core\s*i[3579]|ryzen\s*\d|ultra\s*\d)\b|"
+    r"\b[A-Z]{1,4}[- ]?\d{3,5}[A-Z0-9-]*\b|"
+    r"\$\s*\d",
+    _re.I,
+)
+
+
+def _is_woot_roundup(title):
+    """True for a multi-category Woot roundup, not a specific product.
+
+    A title such as "Home Favorites: Corsair Vengeance 32GB DDR5" is a
+    specific product even though it carries a Woot section label. A vague
+    "Daily Deals: SanDisk Memory and More" is a roundup only when it lacks a
+    capacity/model/price signal.
+    """
+    text = title or ""
+    if not WOOT_TITLE_RE.search(text):
+        return False
+    if SPECIFIC_PRODUCT_RE.search(text):
+        return False
+    low = text.lower()
+    if WOOT_DAILY_RE.search(text):
+        if WOOT_MORE_RE.search(text):
+            return True
+        parts = [part.strip() for part in low.split(",") if part.strip()]
+        if sum(1 for part in parts if WOOT_CATEGORY_RE.search(part)) >= 2:
+            return True
+    if WOOT_HOME_FAVORITES_RE.search(text):
+        parts = [part.strip() for part in low.split(",") if part.strip()]
+        return sum(1 for part in parts if WOOT_CATEGORY_RE.search(part)) >= 2
+    return False
 DEAL_ACCESSORY_RE = _re.compile(
     r"\b(?:memory\s*cards?|micro\s*sd(?:xc)?|sd\s*card|flash\s*card|cfexpress|"
     r"piano|midi\s+keyboard|cnc|mouse\s*pads?|keyboard\s+(?:accessor(?:y|ies)|wrist)|"
@@ -1952,7 +1996,7 @@ def _is_known_non_pc_deal(title):
         or _is_home_audio(text)
         or _is_non_pc_headphones(text)
         or KNOWN_NON_PC_DEAL_RE.search(text)
-        or DEAL_ROUNDUP_RE.search(text)
+        or _is_woot_roundup(text)
         or DEAL_ACCESSORY_RE.search(text)
         or FUNKO_RE.search(text)
         or APPLE_PRODUCT_RE.search(text)
@@ -2200,14 +2244,16 @@ def _correct_deal_category(deal):
     title = deal.get("title") or ""
     low = title.lower()
     cat = deal.get("cat")
-    if DEAL_ROUNDUP_RE.search(title):
+    if _is_woot_roundup(title):
         deal["cat"] = "other"
         return deal
     if _is_network_adapter(title) and cat in (None, "prebuilt", "other", "router"):
         deal["cat"] = "network"
     elif _is_complete_system(title):
         deal["cat"] = "prebuilt"
-    elif _is_portable_drive(title) and cat in (None, "storage", "external_storage"):
+    elif _is_portable_drive(title) and cat in (
+        None, "storage", "external_storage", "memory", "other"
+    ):
         deal["cat"] = "external_storage"
     elif _looks_like_motherboard_title(low) and cat in (None, "memory", "storage", "cpu", "other"):
         deal["cat"] = "motherboard"

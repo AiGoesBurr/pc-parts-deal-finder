@@ -1131,18 +1131,39 @@ def test_price_parser_ignores_gift_cards_and_msrp():
 
 
 def test_woot_daily_deals_roundup_is_not_ram():
-    title = (
+    exact = (
         "Woot! Daily Deals: Up to 65% off SanDisk Memory, Home Favorites, "
         "Tech, Tools &amp; More"
     )
-    assert app_module._is_known_non_pc_deal(title)
-    assert app_module._deal_category(title) == "other"
-    deal = {"title": title, "cat": "memory"}
-    app_module._correct_deal_category(deal)
-    assert deal["cat"] == "other"
+    for title in (
+        exact,
+        exact.replace("&amp;", "&"),
+        "Woot! Daily Deals: SanDisk Memory and More",
+        "Woot! Daily Deals: SanDisk Memory, Tech & More",
+    ):
+        assert app_module._is_known_non_pc_deal(title), title
+        assert app_module._deal_category(title) == "other", title
+        deal = {"title": title, "cat": "memory"}
+        app_module._correct_deal_category(deal)
+        assert deal["cat"] == "other", title
 
-    specific = "Woot! Daily Deals: SanDisk 1TB Extreme Portable SSD $79.99"
-    assert not app_module._is_known_non_pc_deal(specific)
+    specific_home = (
+        "Woot! Home Favorites: Corsair Vengeance 32GB DDR5 Desktop Memory $89.99"
+    )
+    assert not app_module._is_known_non_pc_deal(specific_home)
+    assert app_module._deal_category(specific_home) == "memory"
+    specific_ram = (
+        "Woot! Daily Deals: Corsair Vengeance 32GB DDR5 Desktop Memory $89.99"
+    )
+    assert not app_module._is_known_non_pc_deal(specific_ram)
+    assert app_module._deal_category(specific_ram) == "memory"
+
+    specific_ssd = "Woot! Daily Deals: SanDisk 1TB Extreme Portable SSD $79.99"
+    assert not app_module._is_known_non_pc_deal(specific_ssd)
+    assert app_module._deal_category(specific_ssd) == "external_storage"
+    drive = {"title": specific_ssd, "cat": "memory"}
+    app_module._correct_deal_category(drive)
+    assert drive["cat"] == "external_storage"
 
 
 def test_deal_accessories_are_not_pc_parts():
