@@ -1886,6 +1886,23 @@ DEAL_ACCESSORY_RE = _re.compile(
     r"monitor\s+(?:stand|mount|arm|riser)|desk\s+mount)\b",
     _re.I,
 )
+PAPER_PRODUCT_RE = _re.compile(
+    r"\b(?:moleskine|planner|journal|notepad|sketchbook|softcover|hardcover)\b",
+    _re.I,
+)
+SMART_HOME_RE = _re.compile(
+    r"\b(?:smart\s+plugs?|smart\s+home|digital\s+calendar|"
+    r"electronic\s+calendar|chore\s+chart|matter-compatible)\b",
+    _re.I,
+)
+CAR_TECH_RE = _re.compile(
+    r"\b(?:carplay|android\s+auto|car\s+adapter|dash\s*cam|vehicle)\b",
+    _re.I,
+)
+OUTDOOR_SPEAKER_RE = _re.compile(
+    r"\b(?:indoor/outdoor\s+speakers?|outdoor\s+speakers?|patio\s+speakers?)\b",
+    _re.I,
+)
 FUNKO_RE = _re.compile(
     r"\b(?:funko(?:\s*pop)?|pop!?\s*vinyl|vinyl\s+(?:figure|figurine)|"
     r"action\s+figure|collectible\s+figure)\b",
@@ -2004,6 +2021,10 @@ def _is_known_non_pc_deal(title):
         or _is_non_pc_headphones(text)
         or KNOWN_NON_PC_DEAL_RE.search(text)
         or _is_woot_roundup(text)
+        or PAPER_PRODUCT_RE.search(text)
+        or SMART_HOME_RE.search(text)
+        or CAR_TECH_RE.search(text)
+        or OUTDOOR_SPEAKER_RE.search(text)
         or DEAL_ACCESSORY_RE.search(text)
         or FUNKO_RE.search(text)
         or APPLE_PRODUCT_RE.search(text)
@@ -2251,10 +2272,7 @@ def _correct_deal_category(deal):
     title = deal.get("title") or ""
     low = title.lower()
     cat = deal.get("cat")
-    if _is_woot_roundup(title):
-        deal["cat"] = "other"
-        return deal
-    if _is_tablet_deal(title):
+    if _is_known_non_pc_deal(title):
         deal["cat"] = "other"
         return deal
     if _is_network_adapter(title) and cat in (None, "prebuilt", "other", "router"):

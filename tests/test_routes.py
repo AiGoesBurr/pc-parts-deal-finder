@@ -1181,6 +1181,30 @@ def test_tablets_are_not_ram_deals():
         assert deal["cat"] == "other", title
 
 
+def test_more_non_pc_products_are_filtered():
+    titles = [
+        'Moleskine 5"x8.25" Softcover 18-Month Weekly Planner Notebook (208-Pages) $15',
+        "Digital Calendar with Touch Screen for wall, 10.1 Inch Smart WiFi "
+        "Electronic Calendar & Chore Chart $39.99",
+        "4-Pk Amazon Basics WiFi Smart Plugs (Matter-Compatible) $17.85",
+        "Yamaha NS-AW190WH 2-Way Indoor/Outdoor Speakers (Pair, White) $81.25",
+        "MYATOTO CB4B Wireless CarPlay & Android Auto AI Box Adapter $54.99",
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert app_module._deal_category(title) == "other", title
+        deal = {"title": title, "cat": "prebuilt"}
+        app_module._correct_deal_category(deal)
+        assert deal["cat"] == "other", title
+
+    assert not app_module._is_known_non_pc_deal(
+        "Amazon Basics Stereo 2.0 Computer Speakers (Black) $14.68"
+    )
+    assert app_module._deal_category(
+        "Amazon Basics Stereo 2.0 Computer Speakers (Black) $14.68"
+    ) == "speakers"
+
+
 def test_deal_accessories_are_not_pc_parts():
     assert app_module._deal_category("SanDisk Extreme 128GB microSDXC Memory Card") == "other"
     assert app_module._deal_category("Piano Keyboard 88 Keys") == "other"
