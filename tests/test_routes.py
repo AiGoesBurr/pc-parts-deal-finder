@@ -491,6 +491,81 @@ def test_prebuilt_category_is_available():
     assert "Prebuilts" in html
 
 
+def test_sama_aio_is_a_cooler_not_a_prebuilt():
+    title = (
+        "360mm SAMA SM360 AIO Liquid CPU Cooler w/ LCD Display (Black) "
+        "$49.99 + Free Shipping"
+    )
+    assert app_module._deal_category(title) == "cooler"
+    deal = {"title": title, "cat": "prebuilt"}
+    app_module._correct_deal_category(deal)
+    assert deal["cat"] == "cooler"
+
+    prebuilt = (
+        "Skytech Gaming PC Desktop, Ryzen 7 9800X3D, RX 9070 XT, 32GB RAM, "
+        "1TB SSD, Windows 11, 360 ARGB AIO"
+    )
+    assert app_module._deal_category(prebuilt) == "prebuilt"
+
+
+def test_new_non_pc_deals_are_filtered():
+    titles = [
+        "LeapFrog 2-in-1 Laptop Touch Kids Learning Toy $17.99 + Free Shipping",
+        "Elowen Adjustable Height Rolling Laptop Desk with Wheels $35.99",
+        (
+            "GoveeLife Smart Water Leak Detector 1s with High Alarm, 3 Sensors + "
+            "Gateway1804ft Ultra-Long Range, WiFi Water Sensor with SMS/Email/APP "
+            "Push, 5Yr Battery $39.59"
+        ),
+        (
+            "Fosi Audio BT20A Pro 300W x2 Bluetooth 5.0 2-Channel Class D Stereo "
+            "Amplifier $85.49 + Free Shipping"
+        ),
+    ]
+    for title in titles:
+        assert app_module._is_known_non_pc_deal(title), title
+        assert not app_module._is_pc_part(title), title
+        assert app_module._deal_category(title) == "other", title
+        deal = {"title": title, "cat": "prebuilt"}
+        app_module._correct_deal_category(deal)
+        assert deal["cat"] == "other", title
+
+
+def test_mini_workstation_is_prebuilt_not_gpu():
+    title = (
+        "ACEMAGIC G3A Mini Workstation Intel Core i9-13900F+NVIDIA RTX 2000Ada "
+        "32GB RAM+1TB SSD $1799"
+    )
+    assert app_module._is_complete_system(title)
+    assert app_module._deal_category(title) == "prebuilt"
+    deal = {"title": title, "cat": "gpu"}
+    app_module._correct_deal_category(deal)
+    assert deal["cat"] == "prebuilt"
+
+
+def test_cpu_fan_word_order_is_cooler():
+    title = "Thermalright TL-S12R CPU Reverse Fan Black $3.39 $3.35"
+    assert app_module._deal_category(title) == "cooler"
+    deal = {"title": title, "cat": "cpu"}
+    app_module._correct_deal_category(deal)
+    assert deal["cat"] == "cooler"
+
+    prebuilt = (
+        "Skytech Gaming PC Desktop, Ryzen 7 9800X3D, RX 9070 XT, 32GB RAM, "
+        "1TB SSD, Windows 11, 360 ARGB AIO, CPU Fan"
+    )
+    assert app_module._deal_category(prebuilt) == "prebuilt"
+
+
+def test_genuine_laptop_with_battery_is_still_prebuilt():
+    title = (
+        'HP OmniBook 3 16" Laptop, Copilot+ PC, Snapdragon X (2025), '
+        "16GB RAM, 512GB SSD, +33 Hour Battery, Windows 11 Home $549.99"
+    )
+    assert not app_module._is_known_non_pc_deal(title)
+    assert app_module._deal_category(title) == "prebuilt"
+
+
 def test_deals_render_source_label(monkeypatch):
     import time
     from datetime import datetime, timedelta, timezone

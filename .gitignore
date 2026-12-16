@@ -9,9 +9,11 @@ data/
 # Local image-collector CSV drop folder
 inbox/
 
-# Runtime logs
+# Runtime logs and local audit notes
 run.log
 run.err
+logs/
+audits/
 
 # Secrets and API keys
 .env

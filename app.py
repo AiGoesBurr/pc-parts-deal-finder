@@ -1729,6 +1729,7 @@ COMPLETE_SYSTEM_RE = _re.compile(
     r"cyberpower\s*pc|ideacentre|msi\s+crosshair|omnibook|vivobook|"
     r"all-in-one|lg\s+gram|geekbook|thinkpad|ideapad|macbook|chromebook|"
     r"galaxy\s+book\d*|msi\s+(?:titan|raider|stealth)|"
+    r"mini\s+workstation|workstation\s+(?:pc|desktop)|"
     r"asus\s+(?:zephyrus|flow|rog\s+strix\s+scar|tuf\s+gaming\s+[af]\d))\b",
     _re.I,
 )
@@ -1806,7 +1807,7 @@ HOME_AUDIO_RE = _re.compile(
     r"home\s+(?:theater|cinema|audio)|hi-?fi|av\s+receiver|"
     r"stereo\s+receiver|bookshelf\s+speakers?|floorstanding\s+speakers?|"
     r"tower\s+speakers?|bluetooth\s+home\s+speaker|smart\s+speaker|"
-    r"streaming\s+amplifier|mp3\s+player)\b",
+    r"streaming\s+amplifier|amplifiers?|mp3\s+player)\b",
     _re.I,
 )
 PC_AUDIO_CONTEXT_RE = _re.compile(r"\b(?:pc|computer|desktop|laptop|gaming)\b", _re.I)
@@ -1826,7 +1827,10 @@ def _is_home_audio(title):
 
 KNOWN_NON_PC_DEAL_RE = _re.compile(
     r"\b(?:potty|pull[ -]?ups?|training\s+pants|diapers?|wipes|pampers|"
-    r"huggies|easy\s+ups|baby|infant|toddler|nursery|stroller)\b",
+    r"huggies|easy\s+ups|baby|infant|toddler|nursery|stroller|"
+    r"kids?|children'?s?|learning\s+toys?|toys?|plush|doll|leapfrog|"
+    r"desks?|office\s+chairs?|gaming\s+chairs?|chairs?|furniture|sofa|couch|"
+    r"mattress|bookcase|bookshelf|shelves|shelf|cabinet|nightstand|dresser)\b",
     _re.I,
 )
 # Multi-category retailer roundups are not a single PC part deal, even when
@@ -1892,7 +1896,10 @@ PAPER_PRODUCT_RE = _re.compile(
 )
 SMART_HOME_RE = _re.compile(
     r"\b(?:smart\s+plugs?|smart\s+home|digital\s+calendar|"
-    r"electronic\s+calendar|chore\s+chart|matter-compatible)\b",
+    r"electronic\s+calendar|chore\s+chart|matter-compatible|"
+    r"water\s+leak\s+(?:detectors?|sensors?)|leak\s+(?:detectors?|sensors?)|"
+    r"smart\s+(?:water|leak|smoke|door|motion|temperature|humidity)"
+    r"(?:\s+leak)?\s+(?:detectors?|sensors?|alarms?|monitors?))\b",
     _re.I,
 )
 CAR_TECH_RE = _re.compile(
@@ -2134,6 +2141,38 @@ def _is_cooler_with_paste(low):
     return cooler != -1 and bool(pastes) and cooler < min(pastes)
 
 
+STANDALONE_COOLER_RE = _re.compile(
+    r"\b(?:"
+    r"(?:aio|liquid|air|water)\b[^|,]{0,30}\bcooler\b|"
+    r"\bcpu\s+(?:cooler|fan)\b|"
+    r"\b(?:aio|liquid)\s+(?:cpu\s+)?cooling\b"
+    r")",
+    _re.I,
+)
+CPU_FAN_RE = _re.compile(r"\bcpu\b[^|,]{0,30}\bfan\b", _re.I)
+COOLER_SYSTEM_SPEC_RES = (
+    _re.compile(r"\b(?:ryzen|core\s*i[3579]|core\s*ultra|intel\s*ultra|ultra\s*[3579]|threadripper)\b", _re.I),
+    _re.compile(r"\b(?:rtx|gtx|geforce|radeon|rx\s*\d{3,4})\b", _re.I),
+    _re.compile(r"\b\d+\s*GB\b", _re.I),
+    _re.compile(r"\b(?:ssd|nvme|hdd|hard\s+drive)\b", _re.I),
+    _re.compile(r"\bwindows\s*1[01]\b", _re.I),
+    _re.compile(r"\b(?:gaming\s+desktop|gaming\s+pc|desktop\s+pc|desktop\s+computer|pre-?built|tower\s+pc)\b", _re.I),
+)
+
+
+def _is_standalone_cooler(title):
+    """True for an AIO/air cooler, not a complete system that lists one.
+
+    A prebuilt title can include "360mm AIO" as a spec. Require a cooler head
+    phrase and fewer than three independent system-spec categories so a
+    genuine desktop with CPU, GPU, memory, storage or Windows stays a prebuilt.
+    """
+    if not STANDALONE_COOLER_RE.search(title or ""):
+        return False
+    categories = sum(1 for rx in COOLER_SYSTEM_SPEC_RES if rx.search(title or ""))
+    return categories < 3
+
+
 def _is_pc_part(title):
     low = title.lower()
     if (_is_known_non_pc_deal(title) or VR_DEAL_RE.search(low)
@@ -2243,8 +2282,12 @@ def _deal_category(title):
         return "other"
     if _is_network_adapter(title):
         return "network"
+    if _is_standalone_cooler(title):
+        return "cooler"
     if _is_complete_system(title):
         return "prebuilt"
+    if CPU_FAN_RE.search(title or ""):
+        return "cooler"
     low = (title or "").lower()
     if _is_portable_drive(title):
         return "external_storage"
@@ -2277,8 +2320,12 @@ def _correct_deal_category(deal):
         return deal
     if _is_network_adapter(title) and cat in (None, "prebuilt", "other", "router"):
         deal["cat"] = "network"
+    elif _is_standalone_cooler(title) and cat in (None, "prebuilt", "other", "thermal_paste"):
+        deal["cat"] = "cooler"
     elif _is_complete_system(title):
         deal["cat"] = "prebuilt"
+    elif CPU_FAN_RE.search(title) and cat in (None, "cpu", "case", "other", "prebuilt"):
+        deal["cat"] = "cooler"
     elif _is_portable_drive(title) and cat in (
         None, "storage", "external_storage", "memory", "other"
     ):

@@ -4,6 +4,40 @@ import requests
 SYSTEM_WORDS = ["laptop", "notebook", "chromebook", "macbook", "tablet", "phone", "monitor", "keyboard", "mouse"]
 BRANDS = ["hp", "dell", "lenovo", "acer", "asus", "msi", "alienware", "omen", "victus", "ideacentre", "inspiron", "optiplex", "vostro", "thinkcentre", "mac mini", "msi", "corsair", "ibuypower", "cyberpower", "skytech", "clx"]
 
+# A cooler or case can mention "gaming PC" in its marketing copy without being
+# a complete system. Match the component head, then require enough independent
+# system-spec categories before treating the title as a prebuilt.
+COMPONENT_HEAD_RE = re.compile(
+    r"\b(?:"
+    r"(?:aio|liquid|air|water)\b[^|,]{0,30}\bcooler\b|"
+    r"\bcpu\s+(?:cooler|fan)\b|"
+    r"(?:gaming|desktop|computer|pc)\s+case\b|"
+    r"(?:mid|full|mini)[- ]tower\b|"
+    r"\bchassis\b|"
+    r"\b(?:atx|matx|m-atx|micro-atx|e-atx|itx)\s+case\b"
+    r")",
+    re.I,
+)
+SYSTEM_SPEC_RES = (
+    re.compile(r"\b(?:ryzen|core\s*i[3579]|core\s*ultra|intel\s*ultra|ultra\s*[3579]|threadripper)\b", re.I),
+    re.compile(r"\b(?:rtx|gtx|geforce|radeon|rx\s*\d{3,4})\b", re.I),
+    re.compile(r"\b\d+\s*GB\b", re.I),
+    re.compile(r"\b(?:ssd|nvme|hdd|hard\s+drive)\b", re.I),
+    re.compile(r"\bwindows\s*1[01]\b", re.I),
+    re.compile(r"\b(?:gaming\s+desktop|gaming\s+pc|desktop\s+pc|desktop\s+computer|pre-?built|tower\s+pc)\b", re.I),
+)
+
+
+def _system_spec_categories(title):
+    return sum(1 for rx in SYSTEM_SPEC_RES if rx.search(title or ""))
+
+
+def _is_component(title):
+    """True for a standalone cooler/case even if it mentions a gaming PC."""
+    if not COMPONENT_HEAD_RE.search(title or ""):
+        return False
+    return _system_spec_categories(title) < 3
+
 def _parse_price(title):
     for match in re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", title or ""):
         before = (title or "")[max(0, match.start() - 30):match.start()].lower()
@@ -27,6 +61,8 @@ def _parse_price(title):
 def _is_prebuilt(title):
     low = title.lower()
     if any(w in low for w in SYSTEM_WORDS):
+        return False
+    if _is_component(title):
         return False
     if "desktop" in low and any(b in low for b in BRANDS):
         return True

@@ -41,7 +41,7 @@ def test_push_rejects_private_and_unlisted_endpoints():
         "https://10.0.0.1/fcm/send/x",
         "https://192.168.1.1/fcm/send/x",
         "https://fcm.googleapis.com:8443/fcm/send/x",
-        "https://user:pass@fcm.googleapis.com/fcm/send/x",
+        "https://user:pass@fcm.googleapis.com/fcm/send/x",  # pragma: allowlist secret
         "https://fcm.googleapis.com.evil.example/fcm/send/x",
         "https://evil.example/fcm/send/x",
         "https://fcm.googleapis.com/fcm/send/x#fragment",
