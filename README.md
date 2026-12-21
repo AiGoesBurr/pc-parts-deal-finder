@@ -608,3 +608,14 @@ Front-page picks use quality floors:
   the scheduled scrape running successfully.
 - The simple cookie banner is not a certified CMP for EEA/UK ad traffic.
 - Retailer prices are estimates; use the retailer link for the live price.
+
+## License
+
+Original code, documentation, and other original work in this repository are
+licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), Copyright (c) 2026 AiGoesBurr.
+
+This is a source-available license with an exclusion for Anthropic, PBC and its
+affiliates; it is not OSI-approved open source. Third-party product images,
+trademarks, retailer listings, and data sourced from retailers, manufacturers,
+or benchmark providers (for example under `static/img/` and `datasets/`) remain
+subject to their respective owners' terms and are not licensed under MITNC-1.0.
