@@ -47,8 +47,13 @@ self.addEventListener("fetch", e => {
   // Let the browser handle cross-origin requests; caching them in the worker
   // can be blocked by the page CSP connect-src policy.
   if (url.origin !== self.location.origin) return;
-  // Never serve dynamic data (prices, status, history) from cache.
-  if (url.pathname.startsWith("/api/") || url.pathname === "/deals" || url.pathname === "/search") {
+  // Let the browser handle API requests directly. Intercepting /api/image in
+  // the worker subjects its external image redirect to the worker's connect-src
+  // CSP, which browsers report as connect-src violations. API responses are
+  // dynamic and must not be served from CacheStorage anyway.
+  if (url.pathname.startsWith("/api/")) return;
+  // Never serve dynamic pages from cache.
+  if (url.pathname === "/deals" || url.pathname === "/search") {
     e.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }

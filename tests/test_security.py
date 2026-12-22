@@ -123,6 +123,15 @@ def test_static_assets_are_cacheable_but_service_worker_is_not():
     assert "caches.keys()" in page
 
 
+def test_service_worker_does_not_intercept_api_requests():
+    sw = Path("static/sw.js").read_text(encoding="utf-8")
+    marker = 'url.pathname.startsWith("/api/")'
+    start = sw.index(marker)
+    statement = sw[start:sw.index(";", start)]
+    assert "return" in statement
+    assert "respondWith" not in statement
+
+
 def test_csv_export_neutralises_formulas(monkeypatch):
     monkeypatch.setattr(app_module, "_rows", lambda cat: [
         {"name": "=cmd|' /C calc'!A0", "price": 1},
