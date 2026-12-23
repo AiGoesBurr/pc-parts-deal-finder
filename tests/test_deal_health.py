@@ -299,7 +299,7 @@ def test_git_commit_resolution_supports_linked_worktrees(tmp_path):
         "abcdef1234567890abcdef1234567890abcdef12\n", encoding="utf-8"
     )
     (common / "packed-refs").write_text(
-        "# pack-refs\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/packed\n",
+        "# pack-refs\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/packed\n",  # pragma: allowlist secret
         encoding="utf-8",
     )
     worktree_git = common / "worktrees" / "wt"
@@ -307,9 +307,9 @@ def test_git_commit_resolution_supports_linked_worktrees(tmp_path):
     (worktree_git / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
     (worktree_git / "commondir").write_text("../..\n", encoding="utf-8")
     (root / ".git").write_text(f"gitdir: {worktree_git}\n", encoding="utf-8")
-    assert app_module._git_commit_from_files(str(root)) == "abcdef123456"
+    assert app_module._git_commit_from_files(str(root)) == "abcdef123456"  # pragma: allowlist secret
     (worktree_git / "HEAD").write_text("ref: refs/heads/packed\n", encoding="utf-8")
-    assert app_module._git_commit_from_files(str(root)) == "fedcba987654"
+    assert app_module._git_commit_from_files(str(root)) == "fedcba987654"  # pragma: allowlist secret
 
 
 def test_health_cache_freshness_uses_24_hour_threshold(monkeypatch):
