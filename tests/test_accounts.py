@@ -118,6 +118,58 @@ def test_account_magic_links_are_throttled_per_address(tmp_path, monkeypatch):
     assert len(sent) == 1
 
 
+def test_failed_magic_link_send_does_not_block_immediate_retry(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: False)
+    sent = []
+
+    def fake_send(to, subject, body, text, headers=None):
+        sent.append(text)
+        return len(sent) > 1
+
+    monkeypatch.setattr(mailer, "enabled", lambda: True)
+    monkeypatch.setattr(mailer, "send", fake_send)
+    assert accounts.request_magic("retry@example.com", "https://example.com") is False
+    assert accounts._load_strict() == []
+    assert len(sent) == 1
+    assert accounts.request_magic("retry@example.com", "https://example.com") is True
+    assert len(sent) == 2
+    token = re.search(r"token=([A-Za-z0-9_-]+)", sent[-1]).group(1)
+    record, session = accounts.verify_magic(token)
+    assert record and record["email"] == "retry@example.com" and session
+
+
+def test_account_request_magic_does_not_hold_lock_during_upstash_calls(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: True)
+    lock_checks = []
+
+    def check_lock():
+        acquired = accounts._LOCK.acquire(blocking=False)
+        lock_checks.append(acquired)
+        if acquired:
+            accounts._LOCK.release()
+
+    def get_json_strict(key):
+        if key == accounts.STORE_KEY:
+            check_lock()
+            return []
+        return []
+
+    def set_json(key, value):
+        if key == accounts.STORE_KEY:
+            check_lock()
+
+    monkeypatch.setattr(accounts.upstash, "get_json_strict", get_json_strict)
+    monkeypatch.setattr(accounts.upstash, "set_json", set_json)
+    monkeypatch.setattr(mailer, "enabled", lambda: True)
+    monkeypatch.setattr(mailer, "send", lambda *a, **k: True)
+    assert accounts.request_magic("a@example.com", "https://example.com") is True
+    assert lock_checks and all(lock_checks)
+
+
 def test_account_session_cookie_is_secure_and_httponly(monkeypatch):
     monkeypatch.setattr(
         accounts, "verify_magic",

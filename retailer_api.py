@@ -19,7 +19,7 @@ import io
 import logging
 import os
 import time
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 import requests
 
@@ -138,6 +138,20 @@ def _rows_from_payload(payload):
     return []
 
 
+def _safe_url(url):
+    try:
+        parts = urlsplit(str(url or ""))
+    except ValueError:
+        return "invalid-url"
+    host = parts.hostname or ""
+    try:
+        if parts.port:
+            host += f":{parts.port}"
+    except ValueError:
+        return "invalid-url"
+    return urlunsplit((parts.scheme, host, parts.path, "", ""))
+
+
 def _fetch_feed(name, url):
     started = time.time()
     try:
@@ -157,7 +171,10 @@ def _fetch_feed(name, url):
         ]
         return items, None, round(time.time() - started, 2)
     except Exception as exc:
-        logger.warning("retailer feed %s failed: %s", name, exc)
+        logger.warning(
+            "retailer feed %s failed: %s for %s",
+            name, type(exc).__name__, _safe_url(url),
+        )
         return [], "feed request failed", round(time.time() - started, 2)
 
 
@@ -192,7 +209,10 @@ def _fetch_bestbuy():
                     items.append(item)
         except Exception as exc:
             errors += 1
-            logger.warning("Best Buy API query %s failed: %s", query, exc)
+            logger.warning(
+                "Best Buy API query %s failed: %s",
+                query, type(exc).__name__,
+            )
     error = None
     if errors:
         error = f"{errors}/{len(BESTBUY_QUERIES)} queries failed"

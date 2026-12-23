@@ -18,7 +18,9 @@ The `Security` GitHub Actions workflow runs on pushes, pull requests and weekly:
   excluded.
 - **DAST and API/auth smoke checks:** `scripts/dast_smoke.py`, scheduled weekly
   and runnable manually against a deployed site. Set the `DAST_URL` repository
-  variable to choose the target; it defaults to the public site.
+  variable to choose the target; it defaults to the public site. The optional
+  direct-origin Host check runs only when `ORIGIN_URL` is configured and skips
+  visibly otherwise.
 
 Run the same checks locally:
 
@@ -27,7 +29,7 @@ pip install --require-hashes -r requirements.txt
 pip install --require-hashes -r requirements-push.txt
 pip install -r requirements-dev.txt
 bandit app.py accounts.py alerts.py analytics.py autobuild.py cache.py \
-  deal_health.py deal_images.py deal_reports.py deal_store.py deal_verify.py \
+  deal_health.py deal_images.py deal_reports.py deal_store.py deal_text.py deal_verify.py \
   images.py mailer.py monetization.py newsletter.py og_image.py push.py \
   ranking.py retailer_api.py url_guard.py lib/redis.py -lll
 pip-audit -r requirements.txt -r requirements-push.txt

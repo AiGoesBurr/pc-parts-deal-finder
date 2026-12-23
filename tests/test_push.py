@@ -249,3 +249,19 @@ def test_push_api_and_send_endpoint(tmp_path, monkeypatch):
     )
     assert removed.status_code == 200
     assert push.count() == 0
+
+
+def test_push_unsubscribe_write_failure_returns_non_success(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(push, "STORE_FILE", str(tmp_path / "push.json"))
+    monkeypatch.setattr(push.upstash, "configured", lambda: False)
+    assert push.subscribe(_subscription())
+    monkeypatch.setattr(push, "_save", lambda records: False)
+    endpoint = _subscription()["endpoint"]
+    assert push.unsubscribe(endpoint) is False
+    response = app.test_client().post(
+        "/api/push/unsubscribe", json={"endpoint": endpoint},
+    )
+    assert response.status_code != 200
+    assert response.get_json()["ok"] is False
+    assert push.count() == 1

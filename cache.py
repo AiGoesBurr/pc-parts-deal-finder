@@ -100,6 +100,7 @@ MEM_CACHE_MAX_REGIONS = 2
 META_CACHE_MAX_REGIONS = 64
 _cache_locks = {}
 _cache_locks_guard = threading.Lock()
+_cache_state_lock = threading.RLock()
 
 
 def _meta_from_payload(payload):
@@ -117,9 +118,21 @@ def _meta_from_payload(payload):
 
 
 def _evict_mem_cache():
-    while len(_mem_cache) > MEM_CACHE_MAX_REGIONS:
-        oldest = next(iter(_mem_cache))
-        _mem_cache.pop(oldest, None)
+    with _cache_state_lock:
+        while len(_mem_cache) > MEM_CACHE_MAX_REGIONS:
+            oldest = next(iter(_mem_cache))
+            _mem_cache.pop(oldest, None)
+
+
+def _store_meta(region, mtime, path, meta):
+    with _cache_state_lock:
+        _meta_cache.pop(region, None)
+        _meta_cache[region] = (mtime, path, meta)
+        while len(_meta_cache) > META_CACHE_MAX_REGIONS:
+            oldest = next(iter(_meta_cache))
+            if oldest == region:
+                break
+            _meta_cache.pop(oldest, None)
 
 
 def cache_metadata(region="us"):
@@ -144,14 +157,15 @@ def cache_metadata(region="us"):
                 "saved_at_iso": None, "counts": {}, "region": region}
     candidates.sort(key=lambda item: item[0], reverse=True)
     for mtime, path, is_gz in candidates:
-        entry = _mem_cache.get(region)
-        if entry and entry[0] == mtime and entry[2] == path:
-            meta = _meta_from_payload(entry[1])
-            _meta_cache[region] = (mtime, path, meta)
-            return dict(meta)
-        meta_entry = _meta_cache.get(region)
-        if meta_entry and meta_entry[0] == mtime and meta_entry[1] == path:
-            return dict(meta_entry[2])
+        with _cache_state_lock:
+            entry = _mem_cache.get(region)
+            if entry and entry[0] == mtime and entry[2] == path:
+                meta = _meta_from_payload(entry[1])
+                _store_meta(region, mtime, path, meta)
+                return dict(meta)
+            meta_entry = _meta_cache.get(region)
+            if meta_entry and meta_entry[0] == mtime and meta_entry[1] == path:
+                return dict(meta_entry[2])
         try:
             if is_gz:
                 with gzip.open(path, "rt", encoding="utf-8") as handle:
@@ -167,12 +181,7 @@ def cache_metadata(region="us"):
             logger.warning("could not read cache metadata %s: %s", path, exc)
             continue
         meta = _meta_from_payload(data)
-        _meta_cache[region] = (mtime, path, meta)
-        while len(_meta_cache) > META_CACHE_MAX_REGIONS:
-            oldest = next(iter(_meta_cache))
-            if oldest == region:
-                break
-            _meta_cache.pop(oldest, None)
+        _store_meta(region, mtime, path, meta)
         return dict(meta)
     return {"available": False, "saved_at": None,
             "saved_at_iso": None, "counts": {}, "region": region}
@@ -208,11 +217,12 @@ def _load_cache(region):
     # prices. If the newest file is unreadable, fall back to the other one.
     candidates.sort(key=lambda item: item[0], reverse=True)
     for mtime, path, is_gz in candidates:
-        entry = _mem_cache.get(region)
-        if entry and entry[0] == mtime and entry[2] == path:
-            _mem_cache.pop(region, None)
-            _mem_cache[region] = entry
-            return entry[1]
+        with _cache_state_lock:
+            entry = _mem_cache.get(region)
+            if entry and entry[0] == mtime and entry[2] == path:
+                _mem_cache.pop(region, None)
+                _mem_cache[region] = entry
+                return entry[1]
         try:
             if is_gz:
                 with gzip.open(path, "rt", encoding="utf-8") as f:
@@ -224,9 +234,10 @@ def _load_cache(region):
                 logger.warning("cache %s is not a JSON object", path)
                 continue
             data = _clean_cache(data)
-            _mem_cache[region] = (mtime, data, path)
-            _evict_mem_cache()
-            _meta_cache[region] = (mtime, path, _meta_from_payload(data))
+            with _cache_state_lock:
+                _mem_cache[region] = (mtime, data, path)
+                _evict_mem_cache()
+                _store_meta(region, mtime, path, _meta_from_payload(data))
             return data
         except Exception as exc:
             logger.warning("could not load cache %s: %s", path, exc)
@@ -253,8 +264,8 @@ def _save_cache(payload, region):
         os.fsync(f.fileno())
     os.replace(tmp, path)
     try:
-        _meta_cache[region] = (
-            os.path.getmtime(path), path, _meta_from_payload(payload),
+        _store_meta(
+            region, os.path.getmtime(path), path, _meta_from_payload(payload),
         )
     except OSError:
         pass

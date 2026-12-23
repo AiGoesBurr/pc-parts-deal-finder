@@ -39,10 +39,12 @@ import retailer_api
 import monetization
 import newegg_quote
 from ranking import (
+    USED_RE as RANKING_USED_RE,
     is_eligible, is_current_storage, is_current_psu, is_consumer_memory,
     board_ram_type, cpu_socket, cpu_model_key, gpu_model_key,
 )
 from autobuild import build_within_budget
+from deal_text import parse_price
 
 mimetypes.add_type("image/webp", ".webp")
 app = Flask(__name__)
@@ -335,8 +337,10 @@ def _clean_report_uri(value, limit=300):
         return ""
     try:
         parts = urlsplit(text)
-        if parts.scheme in ("http", "https") and parts.hostname:
-            text = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+        if parts.query or parts.fragment:
+            text = urlunsplit(
+                (parts.scheme, parts.netloc, parts.path, "", "")
+            )
     except ValueError:
         pass
     return text[:limit]
@@ -1607,7 +1611,7 @@ def status_page():
     healthy_sources = sum(1 for item in sources.values() if item.get("healthy"))
     total_sources = len(sources)
     deals_count = len(_deals_cache.get("data") or [])
-    cache_ok = bool(us_cache) and cache_age is not None and cache_age <= 7 * 24
+    cache_ok = bool(us_cache) and cache_age is not None and cache_age <= HEALTH_CACHE_MAX_AGE_HOURS
     deals_ok = deals_count > 0 and (deal_age is None or deal_age <= 24)
     okay = cache_ok and deals_ok and (not total_sources or healthy_sources > 0)
     status = {
@@ -1964,23 +1968,29 @@ def _is_woot_roundup(title):
     A title such as "Home Favorites: Corsair Vengeance 32GB DDR5" is a
     specific product even though it carries a Woot section label. A vague
     "Daily Deals: SanDisk Memory and More" is a roundup only when it lacks a
-    capacity/model/price signal.
+    capacity/model/price signal. A comma-separated set of category labels is
+    checked before that specific-product exemption so an "Up to ..." price or
+    capacity in a roundup headline does not defeat the filter.
     """
     text = title or ""
     if not WOOT_TITLE_RE.search(text):
         return False
+    low = text.lower()
+    parts = [part.strip() for part in low.split(",") if part.strip()]
+    categories = sum(1 for part in parts if WOOT_CATEGORY_RE.search(part))
+    is_daily = bool(WOOT_DAILY_RE.search(text))
+    is_home = bool(WOOT_HOME_FAVORITES_RE.search(text))
+    if (is_daily or is_home) and categories >= 2:
+        return True
     if SPECIFIC_PRODUCT_RE.search(text):
         return False
-    low = text.lower()
-    if WOOT_DAILY_RE.search(text):
+    if is_daily:
         if WOOT_MORE_RE.search(text):
             return True
-        parts = [part.strip() for part in low.split(",") if part.strip()]
-        if sum(1 for part in parts if WOOT_CATEGORY_RE.search(part)) >= 2:
+        if categories >= 2:
             return True
-    if WOOT_HOME_FAVORITES_RE.search(text):
-        parts = [part.strip() for part in low.split(",") if part.strip()]
-        return sum(1 for part in parts if WOOT_CATEGORY_RE.search(part)) >= 2
+    if is_home and categories >= 2:
+        return True
     return False
 DEAL_ACCESSORY_RE = _re.compile(
     r"\b(?:memory\s*cards?|micro\s*sd(?:xc)?|sd\s*card|flash\s*card|cfexpress|"
@@ -2340,50 +2350,7 @@ def _is_pc_part(title):
 
 def _parse_price(title):
     """Pick the actual sale price, not a 'save $X' or 'was $Y' figure."""
-    text = title or ""
-    candidates = []
-    for match in _re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", text):
-        before = text[max(0, match.start() - 40):match.start()].lower()
-        after = text[match.end():match.end() + 18].lower()
-        if _re.search(
-            r"(?:save|saves|saving|was|were|reg\.?|regular|retail|list|msrp|"
-            r"compare|worth|value of|original|originally|from|starting\s+at|"
-            r"starts?\s+at|between|before)\s*(?:price)?\s*:?\s*$",
-            before,
-        ):
-            continue
-        if _re.match(
-            r"\s*(?:off|less|savings|gift\s*card|rebate|coupon|store\s*credit)\b",
-            after,
-        ):
-            continue
-        if _re.search(r"(?:gift\s*card|coupon|rebate|store\s*credit)\s*$", before):
-            continue
-        if "gift card" in before or "rebate" in before:
-            continue
-        if _re.search(r"(?:purchase|spend|order)\s*$", before):
-            continue
-        # An explicit price range is not a single sale price.
-        if _re.match(r"\s*(?:-|–|—|\bto\b)\s*\$\s*[\d,]", after):
-            continue
-        if _re.search(r"\$\s*[\d,]+(?:\.\d{2})?\s*(?:-|–|—|\bto\b)\s*$", before):
-            continue
-        try:
-            value = float(match.group(1).replace(",", ""))
-        except ValueError:
-            continue
-        preferred = bool(_re.search(
-            r"(?:now|sale|deal|only|after\s+coupon|with\s+coupon|price)"
-            r"\s*:?\s*$",
-            before,
-        ))
-        candidates.append((preferred, value))
-    if not candidates:
-        return None
-    for preferred, value in candidates:
-        if preferred:
-            return value
-    return candidates[0][1]
+    return parse_price(title)
 
 DEAL_CAT_RULES = [
     ("thermal_paste", ["thermal paste", "thermal compound", "thermal grease", "thermal putty"]),
@@ -3600,7 +3567,7 @@ def _ensure_deals_loaded():
     with _deals_lock:
         if _deals_cache.get("loaded") or _deals_cache.get("data"):
             return
-        snapshot = deal_store.load()
+        snapshot, remote_load_failed = deal_store.load_with_status()
         stored = snapshot.get("deals") if isinstance(snapshot.get("deals"), list) else []
         deals = []
         for deal in stored:
@@ -3628,6 +3595,7 @@ def _ensure_deals_loaded():
             "loading": False,
             "sources": snapshot.get("sources") if isinstance(snapshot.get("sources"), dict) else {},
             "loaded": True,
+            "remote_load_failed": remote_load_failed,
         }
 
 
@@ -3657,6 +3625,7 @@ def _merge_source_state(state, previous):
 def _refresh_deals_inner():
     global _deals_cache
     _ensure_deals_loaded()
+    remote_load_failed = bool(_deals_cache.get("remote_load_failed"))
     previous = list(_deals_cache.get("data") or [])
     previous_at = _deals_cache.get("at")
     previous_sources = dict(_deals_cache.get("sources") or {})
@@ -3783,11 +3752,13 @@ def _refresh_deals_inner():
     cache_iso = (now_iso if cache_at == now
                  else datetime.fromtimestamp(cache_at, tz=timezone.utc).isoformat())
     _deals_cache = {"at": cache_at, "data": deals, "loading": False,
-                    "sources": state, "loaded": True}
+                    "sources": state, "loaded": True,
+                    "remote_load_failed": False}
     try:
         deal_store.save({"_saved_at": cache_at, "_saved_at_iso": cache_iso,
                          "deals": deals, "sources": state},
-                        remote=not used_previous)
+                        remote=(not used_previous and bool(deals)
+                                and not remote_load_failed))
     except Exception as exc:
         logger.warning("could not save deal snapshot: %s", exc)
 
@@ -4032,6 +4003,12 @@ def _moderation_authorised():
     )
 
 
+_ADMIN_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+}
+
+
 _ADMIN_CSRF_SECRET = secrets.token_bytes(32)
 
 
@@ -4053,15 +4030,15 @@ def admin_deal_reports():
     retry = _rate_limited("admin_reports", 60)
     if retry:
         return ("Too many requests. Try again shortly.", 429,
-                {"Retry-After": str(retry)})
+                {**_ADMIN_HEADERS, "Retry-After": str(retry)})
     if not _moderation_authorised():
         return Response(
             "Authentication required", 401,
-            {"WWW-Authenticate": 'Basic realm="moderation"'},
+            {**_ADMIN_HEADERS, "WWW-Authenticate": 'Basic realm="moderation"'},
         )
     if request.method == "POST":
         if not _admin_csrf_valid():
-            return "Invalid CSRF token", 403
+            return Response("Invalid CSRF token", status=403, headers=_ADMIN_HEADERS)
         action = request.form.get("action") or ""
         if action == "resolve":
             deal_reports.resolve(request.form.get("id") or "")
@@ -4073,14 +4050,17 @@ def admin_deal_reports():
             deal_reports.add_filter(request.form.get("word") or "")
         elif action == "remove_filter":
             deal_reports.remove_filter(request.form.get("word") or "")
-        return redirect(url_for("admin_deal_reports"))
+        response = redirect(url_for("admin_deal_reports"))
+        for name, value in _ADMIN_HEADERS.items():
+            response.headers[name] = value
+        return response
     return render_template(
         "admin_reports.html", cats=CATS,
         reports=deal_reports.recent(100),
         hidden=sorted(deal_reports.hidden_links()),
         filters=deal_reports.custom_filters(),
         csrf_token=_admin_csrf_token(),
-    )
+    ), 200, _ADMIN_HEADERS
 
 @app.route("/api/deal-links/check", methods=["POST"])
 def api_deal_links_check():
@@ -5320,6 +5300,35 @@ def _part_sitemap_sets(region):
     return sets
 
 
+# Only strong current-desktop model families are indexed when they fail the
+# full ranking eligibility check for a missing spec field (for example the
+# base Corsair RM850x row with no efficiency value). Everything else must pass
+# is_eligible(), so used/server/laptop rows stay noindex.
+INDEXABLE_DEMAND_RE = _re.compile(
+    r"\b(?:Corsair\s+RM(?:850x|750x|1000x|850e|750e|1000e)|"
+    r"Samsung\s+990\s*PRO|Samsung\s+9100\s*PRO|"
+    r"WD_BLACK\s+SN850X|Crucial\s+T705|SK\s+hynix\s+Platinum\s+P41)\b",
+    _re.I,
+)
+
+
+def _part_row_indexable(cat, row):
+    if not (isinstance(row, dict) and row.get("name")):
+        return False
+    if is_eligible(cat, row):
+        return True
+    try:
+        priced = float(row.get("price") or 0) > 0
+    except (TypeError, ValueError):
+        priced = False
+    if not priced:
+        return False
+    name = str(row.get("name") or "")
+    if RANKING_USED_RE.search(name):
+        return False
+    return bool(INDEXABLE_DEMAND_RE.search(name))
+
+
 def _part_indexable_sets(region):
     """Part slugs with usable data per category, independent of the sitemap cap."""
     version = cache_metadata(region).get("saved_at")
@@ -5336,15 +5345,8 @@ def _part_indexable_sets(region):
     for cat, meta in CATS.items():
         slugs = set()
         for row in data.get(meta["key"], []) or []:
-            if not (isinstance(row, dict) and row.get("name")):
+            if not _part_row_indexable(cat, row):
                 continue
-            if not is_eligible(cat, row):
-                try:
-                    priced = float(row.get("price") or 0) > 0
-                except (TypeError, ValueError):
-                    priced = False
-                if not priced:
-                    continue
             slug = part_slug(row["name"])
             if slug:
                 slugs.add(slug)
@@ -5539,7 +5541,7 @@ def api_alerts():
     if not ok:
         logger.warning("alert subscribe failed: %s", message)
         return jsonify({"ok": False, "message": "Could not send the confirmation email. Try again later."}), 502
-    return jsonify({"ok": True, "message": "Check your inbox to confirm the alert."})
+    return jsonify({"ok": True, "message": message or "Check your inbox to confirm the alert."})
 
 
 _ALERT_HEADERS = {
@@ -5595,6 +5597,7 @@ def alerts_manage():
         return render_template(
             "alert_result.html", cats=CATS, ok=ok, action="manage",
             part=record.get("name"), message=message,
+            throttled=bool(ok and "recently" in message),
         ), (200 if ok else 502), _ALERT_HEADERS
     return render_template("alert_manage.html", cats=CATS, record=record,
                            token=token, error="Unknown action."), 400, _ALERT_HEADERS
@@ -5920,7 +5923,9 @@ def api_push_unsubscribe():
         return _rate_response(retry)
     data = request.get_json(silent=True) or {}
     endpoint = str((data.get("endpoint") if isinstance(data, dict) else "") or "")
-    return jsonify({"ok": bool(push_store.unsubscribe(endpoint))})
+    if not push_store.unsubscribe(endpoint):
+        return jsonify({"ok": False}), 503
+    return jsonify({"ok": True})
 
 
 @app.route("/api/push/send", methods=["POST"])
@@ -5971,8 +5976,11 @@ def newsletter_subscribe():
     if not newsletter_store.enabled():
         return render_template("newsletter_result.html", action="error",
                                message="Email delivery is not configured."), 503, _NEWSLETTER_HEADERS
-    ok = newsletter_store.subscribe(email, base_url)
-    if not ok:
+    result = newsletter_store.subscribe(email, base_url)
+    if result == "throttled":
+        return render_template("newsletter_result.html", action="throttled",
+                               email=email), 429, _NEWSLETTER_HEADERS
+    if not result:
         return render_template(
             "newsletter_result.html", action="error",
             message="Could not send the confirmation email. Try again later.",

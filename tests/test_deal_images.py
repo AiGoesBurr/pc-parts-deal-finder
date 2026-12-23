@@ -108,6 +108,19 @@ def test_fetch_does_not_follow_redirects_off_the_allowlist(tmp_path, monkeypatch
     assert calls == [url]
 
 
+def test_fetch_handles_body_read_errors(tmp_path, monkeypatch):
+    class BrokenResponse(FakeResponse):
+        def iter_content(self, _size):
+            raise pinned_http.PinnedFetchError("connection reset")
+
+    monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        deal_images, "_open_pinned",
+        lambda *a, **k: BrokenResponse(_png()),
+    )
+    assert deal_images.fetch("https://www.techbargains.com/reset.png", 160) is None
+
+
 def test_fetch_rejects_decompression_bombs(tmp_path, monkeypatch):
     monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(deal_images, "MAX_PIXELS", 1000)

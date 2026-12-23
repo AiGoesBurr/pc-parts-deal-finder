@@ -31,7 +31,7 @@ jobs:
       - name: SAST (Bandit, high severity)
         run: |
           bandit app.py accounts.py alerts.py analytics.py autobuild.py cache.py \
-            deal_health.py deal_images.py deal_reports.py deal_store.py deal_verify.py \
+            deal_health.py deal_images.py deal_reports.py deal_store.py deal_text.py deal_verify.py \
             images.py mailer.py monetization.py newsletter.py og_image.py push.py \
             ranking.py retailer_api.py url_guard.py lib/redis.py \
             -lll -f json -o bandit.json
@@ -75,5 +75,5 @@ jobs:
       - name: DAST and API/auth smoke checks
         env:
           SITE_URL: ${{ vars.DAST_URL || vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
-          ORIGIN_URL: ${{ vars.ORIGIN_URL || 'https://pc-parts-an-deals.onrender.com' }}
+          ORIGIN_URL: ${{ vars.ORIGIN_URL || '' }}
         run: python scripts/dast_smoke.py

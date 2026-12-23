@@ -134,6 +134,44 @@ def test_csp_reports_strip_queries_and_control_characters(monkeypatch, caplog):
     assert "script-src FAKE" in caplog.text
 
 
+def test_csp_reports_strip_queries_from_relative_and_protocol_relative_uris(
+        monkeypatch, caplog):
+    import logging
+    caplog.set_level(logging.WARNING, logger="pcparts.app")
+    monkeypatch.setenv("CSP_REPORT_TOKEN", "csp-secret")
+    app_module._RATE_BUCKETS.clear()
+    app_module._CSP_REPORTS.clear()
+    app_module._CSP_STATS.update(count=0, last=None)
+    client = app.test_client()
+    for blocked, document in (
+        ("/account/verify?token=relative-secret", "//evil.example/x?token=proto-secret"),
+        ("./reset?token=dot-secret", "inline"),
+    ):
+        response = client.post(
+            "/api/csp-report",
+            json={"csp-report": {
+                "violated-directive": "script-src-elem",
+                "blocked-uri": blocked,
+                "document-uri": document,
+            }},
+            content_type="application/csp-report",
+        )
+        assert response.status_code == 204
+    summary = client.get(
+        "/api/csp-summary", headers={"X-CSP-Token": "csp-secret"}
+    ).get_json()
+    recent = summary["recent"]
+    assert recent[0]["blocked"] == "/account/verify"
+    assert recent[0]["document"] == "//evil.example/x"
+    assert recent[1]["blocked"] == "./reset"
+    assert recent[1]["document"] == "inline"
+    assert "relative-secret" not in caplog.text
+    assert "proto-secret" not in caplog.text
+    assert "dot-secret" not in caplog.text
+    assert app_module._clean_report_uri("self") == "self"
+    assert app_module._clean_report_uri("eval") == "eval"
+
+
 def test_static_assets_are_cacheable_but_service_worker_is_not():
     client = app.test_client()
     icon = client.get("/static/icons/icon-192.png")

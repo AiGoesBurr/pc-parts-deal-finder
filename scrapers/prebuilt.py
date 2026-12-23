@@ -1,5 +1,8 @@
 import re
 import requests
+from defusedxml import ElementTree as ET
+
+from deal_text import parse_price
 
 SYSTEM_WORDS = ["laptop", "notebook", "chromebook", "macbook", "tablet", "phone", "monitor", "keyboard", "mouse"]
 BRANDS = ["hp", "dell", "lenovo", "acer", "asus", "msi", "alienware", "omen", "victus", "ideacentre", "inspiron", "optiplex", "vostro", "thinkcentre", "mac mini", "msi", "corsair", "ibuypower", "cyberpower", "skytech", "clx"]
@@ -39,24 +42,7 @@ def _is_component(title):
     return _system_spec_categories(title) < 3
 
 def _parse_price(title):
-    for match in re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", title or ""):
-        before = (title or "")[max(0, match.start() - 30):match.start()].lower()
-        after = (title or "")[match.end():match.end() + 14].lower()
-        if re.search(r"(?:save|saves|was|reg\.?|regular|list|msrp|compare)\s*$", before):
-            continue
-        if re.match(r"\s*(?:off|less|savings|gift\s*card|rebate|coupon)\b", after):
-            continue
-        if re.search(r"(?:gift\s*card|coupon|rebate)\s*$", before):
-            continue
-        if "gift card" in before or "coupon" in before or "rebate" in before:
-            continue
-        try:
-            price = float(match.group(1).replace(",", ""))
-        except ValueError:
-            continue
-        if price >= 100:
-            return price
-    return None
+    return parse_price(title)
 
 def _is_prebuilt(title):
     low = title.lower()
@@ -79,7 +65,6 @@ def scrape_prebuilts():
         try:
             r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=20)
             r.raise_for_status()
-            import xml.etree.ElementTree as ET
             root = ET.fromstring(r.content)
         except Exception:
             continue

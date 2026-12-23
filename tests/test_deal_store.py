@@ -50,12 +50,13 @@ def test_deal_store_remote_roundtrip_and_fallbacks(tmp_path, monkeypatch):
     assert stored["pcparts:deals:us"].startswith("gz:")
     assert deal_store.load(path=path, remote=True) == payload
 
-    # A broken remote read must fall back to the local snapshot.
+    # A broken remote read must fall back to the local snapshot and flag the failure.
     def broken_get(key):
         raise RuntimeError("upstash unavailable")
 
     monkeypatch.setattr(deal_store.upstash, "get", broken_get)
-    assert deal_store.load(path=path, remote=True) == payload
+    loaded, remote_failed = deal_store.load_with_status(path=path, remote=True)
+    assert loaded == payload and remote_failed is True
 
     # A failed remote write must not prevent the local snapshot from working.
     monkeypatch.setattr(

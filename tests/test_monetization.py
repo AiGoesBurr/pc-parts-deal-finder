@@ -1,3 +1,4 @@
+import logging
 import monetization
 import retailer_api
 
@@ -42,6 +43,49 @@ def test_generic_feed_normalizes_json(monkeypatch):
     assert candidates[0]["price"] == 479.99
     assert sources["Example Feed"]["count"] == 1
     assert sources["Example Feed"]["error"] is None
+
+
+def test_feed_failure_log_omits_query_credentials(monkeypatch, caplog):
+    import requests
+    caplog.set_level(logging.WARNING, logger=retailer_api.__name__)
+    response = requests.Response()
+    response.status_code = 401
+    response.url = "https://feeds.example.test/pc.json?token=FEEDSECRET"
+    response.request = requests.Request("GET", response.url).prepare()
+
+    def fail(*args, **kwargs):
+        response.raise_for_status()
+
+    monkeypatch.setattr(retailer_api.requests, "get", fail)
+    items, error, _duration = retailer_api._fetch_feed(
+        "Example",
+        "https://user:password@feeds.example.test/pc.json?token=FEEDSECRET",  # pragma: allowlist secret
+    )
+    assert items == [] and error
+    assert "FEEDSECRET" not in caplog.text
+    assert "password" not in caplog.text
+    assert "HTTPError" in caplog.text
+    assert "feeds.example.test/pc.json" in caplog.text
+
+
+def test_bestbuy_failure_log_omits_api_key(monkeypatch, caplog):
+    import requests
+    caplog.set_level(logging.WARNING, logger=retailer_api.__name__)
+    monkeypatch.setenv("BESTBUY_API_KEY", "BBSECRETKEY")
+    monkeypatch.setattr(retailer_api, "BESTBUY_QUERIES", ("cpu",))
+
+    def fail(url, headers=None, timeout=None):
+        response = requests.Response()
+        response.status_code = 401
+        response.url = url
+        response.request = requests.Request("GET", url).prepare()
+        response.raise_for_status()
+
+    monkeypatch.setattr(retailer_api.requests, "get", fail)
+    items, error, _duration, configured = retailer_api._fetch_bestbuy()
+    assert items == [] and error and configured is True
+    assert "BBSECRETKEY" not in caplog.text
+    assert "apiKey" not in caplog.text
 
 
 def test_affiliate_params_and_revenue_estimate(monkeypatch):

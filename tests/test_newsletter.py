@@ -87,9 +87,144 @@ def test_newsletter_confirmation_is_throttled_per_address(tmp_path, monkeypatch)
     assert newsletter.subscribe("a@example.com", "https://example.com") is True
     assert len(sent) == 2
     token = newsletter._load()[0]["token"]
-    assert newsletter.subscribe("a@example.com", "https://example.com") is True
+    assert newsletter.subscribe(
+        "a@example.com", "https://example.com"
+    ) == "throttled"
     assert len(sent) == 2
     assert newsletter._load()[0]["token"] == token
+
+
+def test_failed_newsletter_send_does_not_consume_cooldown(tmp_path, monkeypatch):
+    monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
+    monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
+    sent = []
+    outcome = [False, True]
+
+    def fake_send(to, subject, body, text, token, base_url=None):
+        sent.append(token)
+        return outcome.pop(0)
+
+    monkeypatch.setattr(newsletter, "_send_email", fake_send)
+    assert newsletter.subscribe("retry@example.com", "https://example.com") is False
+    assert newsletter._load() == []
+    assert len(sent) == 1
+    assert newsletter.subscribe("retry@example.com", "https://example.com") is True
+    assert len(sent) == 2
+    records = newsletter._load()
+    assert len(records) == 1
+    assert records[0]["token"] == sent[-1]
+
+
+def test_newsletter_route_reports_throttle_distinctly(tmp_path, monkeypatch):
+    import app as app_module
+    app_module._RATE_BUCKETS.clear()
+    monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
+    monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
+    monkeypatch.setattr(newsletter, "enabled", lambda: True)
+    sent = []
+    monkeypatch.setattr(
+        newsletter, "_send_email",
+        lambda to, subject, body, text, token, base_url=None: sent.append(token) or True,
+    )
+    client = app.test_client()
+    data = {"email": "wait@example.com", "consent": "1"}
+    first = client.post("/newsletter/subscribe", data=data)
+    assert first.status_code == 200
+    assert "Check your inbox" in first.get_data(as_text=True)
+    second = client.post("/newsletter/subscribe", data=data)
+    assert second.status_code == 429
+    html = second.get_data(as_text=True)
+    assert "Please wait" in html and "wait a few minutes" in html
+    assert "Check your inbox" not in html
+    assert len(sent) == 1
+
+
+def test_weekly_newsletter_includes_unsubscribe_and_postal_address(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
+    monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
+    monkeypatch.setenv("NEWSLETTER_POSTAL_ADDRESS", "123 Test Street, Testville")
+    assert newsletter._save([
+        {"email": "a@example.com", "token": "t1", "confirmed": True},
+        {"email": "b@example.com", "token": "t2", "confirmed": True},
+    ])
+    captured = []
+
+    def fake_send(to, subject, body, text, token, base_url=None):
+        captured.append({
+            "to": to, "body": body, "text": text, "token": token,
+        })
+        return True
+
+    monkeypatch.setattr(newsletter, "_send_email", fake_send)
+    result = newsletter.send_weekly(
+        [{"title": "Deal", "link": "https://example.com/d", "price": 10}],
+        "https://example.com",
+    )
+    assert result["sent"] == 2 and result["failed"] == 0
+    assert len(captured) == 2
+    for message in captured:
+        url = (
+            "https://example.com/newsletter/unsubscribe?token="
+            + message["token"]
+        )
+        assert url in message["body"]
+        assert url in message["text"]
+        assert "123 Test Street, Testville" in message["body"]
+        assert "123 Test Street, Testville" in message["text"]
+        assert ">Unsubscribe</a>" in message["body"]
+        assert "Unsubscribe:" in message["text"]
+
+
+def test_newsletter_send_keeps_list_unsubscribe_header(monkeypatch):
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("ALERT_FROM_EMAIL", "deals@example.com")
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        captured.update(json)
+        return FakeResponse()
+
+    monkeypatch.setattr(newsletter.requests, "post", fake_post)
+    assert newsletter._send_email(
+        "a@example.com", "Subject", "<p>Body</p>", "Body", "tok",
+        "https://example.com",
+    )
+    assert captured["headers"]["List-Unsubscribe"] == (
+        "<https://example.com/newsletter/unsubscribe?token=tok>"
+    )
+    assert "List-Unsubscribe-Post" in captured["headers"]
+
+
+def test_newsletter_subscribe_does_not_hold_lock_during_upstash_calls(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
+    monkeypatch.setattr(newsletter.upstash, "configured", lambda: True)
+    lock_checks = []
+
+    def check_lock():
+        acquired = newsletter._LOCK.acquire(blocking=False)
+        lock_checks.append(acquired)
+        if acquired:
+            newsletter._LOCK.release()
+
+    def get_json_strict(key):
+        return []
+
+    def set_json(key, value):
+        check_lock()
+
+    monkeypatch.setattr(newsletter.upstash, "get_json_strict", get_json_strict)
+    monkeypatch.setattr(newsletter.upstash, "set_json", set_json)
+    monkeypatch.setattr(
+        newsletter, "_send_email",
+        lambda to, subject, body, text, token, base_url=None: True,
+    )
+    assert newsletter.subscribe("a@example.com", "https://example.com") is True
+    assert lock_checks and all(lock_checks)
 
 
 def test_newsletter_empty_tokens_are_rejected(tmp_path, monkeypatch):

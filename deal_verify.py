@@ -232,7 +232,11 @@ def fetch_price(url):
                 return "blocked", None
             if response.status_code != 200:
                 return "unavailable", None
-            return "ok", extract_price(response.text)
+            try:
+                text = response.text
+            except pinned_http.PinnedFetchError:
+                return "error", None
+            return "ok", extract_price(text)
         finally:
             close = getattr(response, "close", None)
             if close:

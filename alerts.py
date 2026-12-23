@@ -13,6 +13,7 @@ import re
 import secrets
 import threading
 import time
+from contextlib import nullcontext
 from datetime import date
 
 import requests
@@ -44,6 +45,12 @@ _RUN_LOCK = threading.Lock()
 SUPPRESS_FILE = os.path.join(DATA_DIR, "alert_suppressions.json")
 SUPPRESS_KEY = "pcparts:alert_suppressions"
 MAX_SUPPRESSED = 5000
+
+
+def _store_lock():
+    # Upstash calls must not run under the module lock; local-file tests/development
+    # keep the serialization lock because those operations are fast.
+    return nullcontext() if upstash.configured() else _LOCK
 
 
 def enabled():
@@ -192,7 +199,7 @@ def suppress(email, reason="bounce"):
     email = str(email or "").strip().lower()
     if not email:
         return 0
-    with _LOCK:
+    with _store_lock():
         records = _load_all()
         if records is None:
             return None
@@ -326,7 +333,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
     send_record = None
     previous = None
     was_new = False
-    with _LOCK:
+    with _store_lock():
         records = _load_all()
         if records is None:
             return False, "alert storage is unavailable"
@@ -359,9 +366,10 @@ def subscribe(email, cat, name, target, region, slug, base_url):
         if existing:
             last_sent_at = float(existing.get("confirmation_sent_at") or 0)
             send_now = email_allowed and now - last_sent_at >= CONFIRMATION_COOLDOWN
-            if existing.get("confirmed") and not send_now:
-                # Do not silently deactivate a confirmed alert when no
-                # confirmation email can be sent right now.
+            if not send_now:
+                # Do not mutate an existing alert (confirmed or unconfirmed)
+                # when no confirmation email can be sent right now; keep the
+                # previously emailed token valid.
                 return True, "confirmation email already sent recently; try again later"
             previous = dict(existing)
             if existing.get("confirmed"):
@@ -410,10 +418,12 @@ def subscribe(email, cat, name, target, region, slug, base_url):
         if send_now:
             send_record = dict(record)
     if send_record is None:
+        if not send_now:
+            return True, "confirmation email already sent recently; try again later"
         return True, "check your inbox for the confirmation email"
     success, error = _send_confirmation(send_record, base_url)
     if not success:
-        with _LOCK:
+        with _store_lock():
             current = _load_all()
             if current is not None:
                 token = send_record["token"]
@@ -435,7 +445,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
 
 def lookup(token):
     """Return the matching record without changing anything."""
-    with _LOCK:
+    with _store_lock():
         records = _load_all()
         if records is None:
             return STORAGE_ERROR
@@ -445,7 +455,7 @@ def lookup(token):
 
 
 def confirm(token):
-    with _LOCK:
+    with _store_lock():
         records = _load_all()
         if records is None:
             return STORAGE_ERROR
@@ -464,7 +474,7 @@ def confirm(token):
 
 
 def unsubscribe(token):
-    with _LOCK:
+    with _store_lock():
         records = _load_all()
         if records is None:
             return None
@@ -517,7 +527,7 @@ def digest(price_lookup, base_url, now=None):
         return {"checked": 0, "sent": 0, "failed": 0,
                 "storage": storage_label(), "error": "alert digest already running"}
     try:
-        with _LOCK:
+        with _store_lock():
             records = _load_all()
             if records is None:
                 return {"checked": 0, "sent": 0, "failed": 0,
@@ -552,7 +562,7 @@ def digest(price_lookup, base_url, now=None):
                 failed += 1
                 continue
             sent += 1
-            with _LOCK:
+            with _store_lock():
                 current = _load_all()
                 if current is None:
                     failed += 1
@@ -581,7 +591,7 @@ def run(price_lookup, base_url):
         return {"checked": 0, "sent": 0, "failed": 0,
                 "storage": storage_label(), "error": "alert run already in progress"}
     try:
-        with _LOCK:
+        with _store_lock():
             records = _load_all()
             if records is None:
                 return {"checked": 0, "sent": 0, "failed": 0,
@@ -616,7 +626,7 @@ def run(price_lookup, base_url):
             else:
                 failed += 1
         if updates:
-            with _LOCK:
+            with _store_lock():
                 current = _load_all()
                 if current is None:
                     return {"checked": checked, "sent": sent,

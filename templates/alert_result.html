@@ -23,6 +23,9 @@
     <input type="hidden" name="token" value="{{ token }}">
     <button class="btn btn-outline-danger" type="submit">Unsubscribe</button>
   </form>
+  {% elif action == "manage" and ok and throttled %}
+  <h1 class="h3">Please wait before requesting another email</h1>
+  <p class="muted">{{ message or "A confirmation email was sent recently. Please try again later." }}</p>
   {% elif action == "manage" and ok %}
   <h1 class="h3">Check your inbox</h1>
   <p>We sent a new confirmation link for <strong>{{ part }}</strong>. The new target is active after you confirm it.</p>

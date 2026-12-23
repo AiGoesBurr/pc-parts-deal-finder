@@ -227,6 +227,46 @@ def test_cache_metadata_and_bounded_region_cache(tmp_path, monkeypatch):
     assert "ca" in cache._mem_cache
 
 
+def test_concurrent_region_loads_do_not_race_during_eviction(tmp_path, monkeypatch):
+    import threading
+    monkeypatch.setattr(cache, "_mem_cache", {})
+    monkeypatch.setattr(cache, "_meta_cache", {})
+    regions = ("us", "uk", "ca", "au", "de", "fr")
+    paths = {}
+    for region in regions:
+        path = tmp_path / f"cache_{region}.json"
+        path.write_text(json.dumps({
+            "cpus": [{"name": f"{region} cpu", "price": 1}],
+            "_saved_at": 100,
+            "_saved_at_iso": "2026-12-22T00:00:00",
+            "_region": region,
+        }), encoding="utf-8")
+        paths[region] = str(path)
+    monkeypatch.setattr(cache, "_cache_path", lambda region="us": paths[region])
+    barrier = threading.Barrier(len(regions))
+    errors = []
+
+    def worker(region):
+        try:
+            barrier.wait(timeout=5)
+            for _ in range(80):
+                assert cache.load_cache(region)["cpus"][0]["name"].startswith(region)
+        except Exception as exc:  # pragma: no cover - asserted below
+            errors.append(exc)
+
+    threads = [
+        threading.Thread(target=worker, args=(region,))
+        for region in regions
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    assert all(not thread.is_alive() for thread in threads)
+    assert errors == []
+    assert len(cache._mem_cache) <= cache.MEM_CACHE_MAX_REGIONS
+
+
 def test_cpu_price_override_updates_value():
     name = "AMD Ryzen 7 9800X3D"
     payload = {"cpus": [{"name": name, "price": 500, "mark": 1000}], "gpus": []}

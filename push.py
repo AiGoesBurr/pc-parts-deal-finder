@@ -246,8 +246,7 @@ def unsubscribe(endpoint):
         kept = [item for item in records if item.get("endpoint") != endpoint]
         if len(kept) == len(records):
             return False
-        _save(kept)
-        return True
+        return bool(_save(kept))
 
 
 def count():

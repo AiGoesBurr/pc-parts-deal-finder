@@ -337,6 +337,39 @@ def test_health_cache_freshness_uses_24_hour_threshold(monkeypatch):
     assert body["cache"]["age_hours"] == 25.0
 
 
+def test_status_uses_the_same_24_hour_cache_threshold_as_health(monkeypatch):
+    now = time.time()
+    old = now - 48 * 3600
+    monkeypatch.setattr(
+        app_module, "cache_metadata",
+        lambda region="us": {
+            "available": True, "saved_at": old,
+            "saved_at_iso": "old", "counts": {"cpus": 1},
+        },
+    )
+    monkeypatch.setattr(
+        app_module, "get_data",
+        lambda region="us": {"_saved_at": old, "cpus": [{"name": "CPU"}]},
+    )
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": now,
+        "data": [{"title": "Deal", "link": "https://example.com/deal",
+                  "price": 10}],
+        "loading": False, "sources": {}, "loaded": True,
+    })
+    monkeypatch.setattr(app_module, "_deal_health", {
+        "loaded": True,
+        "entries": {"x": {"status": "alive"}},
+        "summary": {}, "checked_at": now, "running": False,
+        "attempted_at": now, "last_error": None,
+    })
+    client = app.test_client()
+    status_html = client.get("/status").get_data(as_text=True)
+    assert "Degraded" in status_html
+    assert "Needs attention" in status_html
+    assert client.get("/health").status_code == 503
+
+
 def test_version_and_vitals_endpoints(monkeypatch):
     client = app.test_client()
     version = client.get("/version").get_json()

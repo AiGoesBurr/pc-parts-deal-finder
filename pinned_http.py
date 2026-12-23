@@ -37,15 +37,21 @@ class PinnedResponse:
         self._pool = pool
 
     def iter_content(self, chunk_size=64 * 1024):
-        while True:
-            chunk = self._response.read(int(chunk_size), decode_content=True)
-            if not chunk:
-                break
-            yield chunk
+        try:
+            while True:
+                chunk = self._response.read(int(chunk_size), decode_content=True)
+                if not chunk:
+                    break
+                yield chunk
+        except (urllib3.exceptions.HTTPError, OSError) as exc:
+            raise PinnedFetchError(str(exc)) from exc
 
     @property
     def text(self):
-        raw = self._response.read(decode_content=True)
+        try:
+            raw = self._response.read(decode_content=True)
+        except (urllib3.exceptions.HTTPError, OSError) as exc:
+            raise PinnedFetchError(str(exc)) from exc
         charset = None
         try:
             charset = self.headers.get_content_charset()
@@ -77,7 +83,18 @@ def resolve_public_ips(host, port=443):
     for info in infos:
         address = str(info[4][0]).split("%", 1)[0]
         try:
-            if not ipaddress.ip_address(address).is_global:
+            parsed = ipaddress.ip_address(address)
+            if parsed.version == 6 and parsed.ipv4_mapped:
+                parsed = parsed.ipv4_mapped
+            if (
+                parsed.is_multicast
+                or parsed.is_reserved
+                or parsed.is_unspecified
+                or parsed.is_loopback
+                or parsed.is_link_local
+                or parsed.is_private
+                or not parsed.is_global
+            ):
                 raise UnsafeTarget()
         except ValueError as exc:
             raise UnsafeTarget() from exc

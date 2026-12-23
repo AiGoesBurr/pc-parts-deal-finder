@@ -1102,7 +1102,10 @@ def test_ensure_deals_loaded_from_snapshot(monkeypatch):
                    "price": 499.99, "was_price": 599.99}],
         "sources": {"Newegg": {"count": 1, "error": None}},
     }
-    monkeypatch.setattr(app_module.deal_store, "load", lambda: snapshot)
+    monkeypatch.setattr(
+        app_module.deal_store, "load_with_status",
+        lambda: (snapshot, False),
+    )
     monkeypatch.setattr(app_module, "_deals_cache", {
         "at": 0, "data": [], "loading": False, "sources": {}, "loaded": False,
     })
@@ -1188,13 +1191,24 @@ def test_low_value_eligible_part_remains_indexable(monkeypatch):
     ]
     rows.append({"name": "Index Part Missing Spec", "price": 50, "value": 1})
     rows.append({"name": "Index Part No Price", "price": None, "value": 1})
-    fake = {"_saved_at": 456, "cpus": rows}
+    psus = [
+        {"name": "Corsair RM850x", "price": 129.99},
+        {"name": "Refurbished Corsair RM850x", "price": 100},
+        {"name": "Unbranded PSU", "price": 50},
+    ]
+    storage = [
+        {"name": "Samsung 990 PRO 2TB", "price": 199.99},
+        {"name": "Refurbished Samsung 990 PRO 2TB", "price": 149.99},
+        {"name": "Intel Xeon Gold 6148", "price": 500},
+    ]
+    fake = {
+        "_saved_at": 456, "cpus": rows, "psu": psus, "storage": storage,
+    }
+    eligible_names = {f"Index Part {i}" for i in range(1, 6)}
     monkeypatch.setattr(app_module, "get_data", lambda region=None: fake)
     monkeypatch.setattr(
         app_module, "is_eligible",
-        lambda cat, row: row["name"] not in (
-            "Index Part Missing Spec", "Index Part No Price",
-        ),
+        lambda cat, row: row["name"] in eligible_names,
     )
     monkeypatch.setattr(app_module, "PART_SITEMAP_LIMIT", 2)
     monkeypatch.setattr(app_module, "_PART_SITEMAP_SET_CACHE", {})
@@ -1205,12 +1219,67 @@ def test_low_value_eligible_part_remains_indexable(monkeypatch):
         app_module.part_slug("Index Part 4"),
     }
     assert app_module._part_is_indexable("cpu", "Index Part 1", "zz") is True
+    # Priced rows that fail is_eligible are only indexable when they are on the
+    # demand whitelist, not simply because they have a price.
     assert app_module._part_is_indexable(
         "cpu", "Index Part Missing Spec", "zz"
+    ) is False
+    assert app_module._part_is_indexable("psu", "Corsair RM850x", "zz") is True
+    assert app_module._part_is_indexable(
+        "storage", "Samsung 990 PRO 2TB", "zz"
     ) is True
     assert app_module._part_is_indexable(
-        "cpu", "Index Part No Price", "zz"
+        "psu", "Refurbished Corsair RM850x", "zz"
     ) is False
+    assert app_module._part_is_indexable(
+        "storage", "Refurbished Samsung 990 PRO 2TB", "zz"
+    ) is False
+    assert app_module._part_is_indexable("psu", "Unbranded PSU", "zz") is False
+    assert app_module._part_is_indexable(
+        "storage", "Intel Xeon Gold 6148", "zz"
+    ) is False
+    assert app_module._part_is_indexable("cpu", "Index Part No Price", "zz") is False
+
+
+def test_deal_refresh_after_failed_remote_load_does_not_mirror_empty_snapshot(
+        monkeypatch):
+    import requests
+    monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+    monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
+    monkeypatch.setattr(
+        app_module.deal_store, "load_with_status", lambda: ({}, True)
+    )
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": 0, "data": [], "loading": False, "sources": {}, "loaded": False,
+    })
+    monkeypatch.setattr(
+        app_module, "_fetch_newegg_deals",
+        lambda deals, seen: (0, "offline", None),
+    )
+    monkeypatch.setattr(
+        app_module, "_fetch_microcenter_deals",
+        lambda deals, seen: (0, "offline", None),
+    )
+    monkeypatch.setattr(
+        app_module.retailer_api, "fetch_all", lambda: ([], {})
+    )
+    monkeypatch.setattr(
+        requests, "get",
+        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("offline")),
+    )
+    monkeypatch.setattr(
+        app_module, "_fetch_rss_deals",
+        lambda source, url, deals, seen: (0, "offline"),
+    )
+    saves = {}
+    monkeypatch.setattr(
+        app_module.deal_store, "save",
+        lambda payload, **kwargs: saves.update(payload=payload, **kwargs),
+    )
+    app_module._refresh_deals_inner()
+    assert saves["payload"]["deals"] == []
+    assert saves["remote"] is False
+    assert app_module._deals_cache["data"] == []
 
 
 def test_seo_sitemap_is_memoized(monkeypatch):
@@ -1310,11 +1379,21 @@ def test_woot_daily_deals_roundup_is_not_ram():
         "Woot! Daily Deals: Up to 65% off SanDisk Memory, Home Favorites, "
         "Tech, Tools &amp; More"
     )
+    priced = (
+        "Woot! Daily Deals: Up to 65% off SanDisk Memory, Home Favorites, "
+        "Tech, Tools & More - from $19.99"
+    )
+    capacity = (
+        "Woot! Daily Deals: Up to 1TB SanDisk Memory, Home Favorites, "
+        "Tech, Tools & More"
+    )
     for title in (
         exact,
         exact.replace("&amp;", "&"),
         "Woot! Daily Deals: SanDisk Memory and More",
         "Woot! Daily Deals: SanDisk Memory, Tech & More",
+        priced,
+        capacity,
     ):
         assert app_module._is_known_non_pc_deal(title), title
         assert app_module._deal_category(title) == "other", title
@@ -1974,6 +2053,8 @@ def test_alert_manage_page_updates_and_unsubscribes(monkeypatch, tmp_path):
     app_module._RATE_BUCKETS.clear()
     monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
     monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
+    monkeypatch.setattr(alerts, "CONFIRMATION_COOLDOWN", 0)
+    monkeypatch.setattr(alerts, "EMAIL_CONFIRMATION_COOLDOWN", 0)
     monkeypatch.setattr(
         alerts, "_send_confirmation", lambda record, base_url: (True, "")
     )

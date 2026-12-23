@@ -24,8 +24,7 @@ def main():
     )
     parser.add_argument(
         "--origin-url",
-        default=os.environ.get("ORIGIN_URL")
-        or "https://pc-parts-an-deals.onrender.com",
+        default=os.environ.get("ORIGIN_URL") or "",
     )
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
@@ -100,15 +99,18 @@ def main():
     )
     check("forged session rejected", fake.status_code == 401, str(fake.status_code))
 
-    try:
-        origin_response = requests.get(
-            origin + "/", headers={"Host": "evil.example"}, timeout=30,
-        )
-        check("untrusted Host rejected",
-              origin_response.status_code in (400, 403, 404, 421),
-              str(origin_response.status_code))
-    except requests.RequestException as exc:
-        check("untrusted Host rejected", False, str(exc))
+    if not origin:
+        print("SKIP untrusted Host rejected: ORIGIN_URL is not configured")
+    else:
+        try:
+            origin_response = requests.get(
+                origin + "/", headers={"Host": "evil.example"}, timeout=30,
+            )
+            check("untrusted Host rejected",
+                  origin_response.status_code in (400, 403, 404, 421),
+                  str(origin_response.status_code))
+        except requests.RequestException as exc:
+            check("untrusted Host rejected", False, str(exc))
 
     deals = session.get(base + "/deals?stale=1", timeout=30).text
     match = re.search(r'href="(/go\?u=[^"]+)"', deals)

@@ -12,6 +12,9 @@
   {% elif action == "sent" %}
   <h1 class="h3">Check your inbox</h1>
   <p>We sent a confirmation link to <strong>{{ email }}</strong>. The weekly email starts after you confirm it.</p>
+  {% elif action == "throttled" %}
+  <h1 class="h3">Please wait before requesting another email</h1>
+  <p>A confirmation email was sent to <strong>{{ email }}</strong> recently. Please wait a few minutes before trying again.</p>
   {% elif action == "confirm" and ok %}
   <h1 class="h3">You're subscribed</h1>
   <p>The next weekly PC deals email will arrive at <strong>{{ email }}</strong>. You can unsubscribe from the link in every email.</p>
@@ -27,7 +30,7 @@
   <p>You will no longer receive the weekly PC deals email.</p>
   {% elif action == "error" %}
   <h1 class="h3">Newsletter temporarily unavailable</h1>
-  <p class="muted">We could not reach the newsletter store. Your subscription was not changed. Please try again in a few minutes.</p>
+  <p class="muted">{{ message or "We could not reach the newsletter store. Your subscription was not changed. Please try again in a few minutes." }}</p>
   {% else %}
   <h1 class="h3">Link not found</h1>
   <p class="muted">This link may have expired or already been used. You can request a new one from the newsletter page.</p>

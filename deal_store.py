@@ -75,22 +75,30 @@ def _load_file(path):
     return {}
 
 
-def load(region="us", path=None, remote=None):
-    """Return the stored snapshot, or an empty dict when none is readable."""
+def load_with_status(region="us", path=None, remote=None):
+    """Return (payload, remote_failed) with local fallback on remote failure."""
     use_remote = (path is None) if remote is None else bool(remote)
+    remote_failed = False
     if use_remote and upstash.configured():
         try:
             raw = upstash.get(_remote_key(region))
             if raw:
                 payload = _deserialize(raw)
                 if payload is not None:
-                    return payload
+                    return payload, False
                 logger.warning(
                     "deal snapshot remote value is unreadable; using local fallback"
                 )
+                remote_failed = True
         except Exception as exc:
             logger.warning("deal snapshot remote read failed: %s", exc)
-    return _load_file(os.fspath(path) if path is not None else _path(region))
+            remote_failed = True
+    return _load_file(os.fspath(path) if path is not None else _path(region)), remote_failed
+
+
+def load(region="us", path=None, remote=None):
+    """Return the stored snapshot, or an empty dict when none is readable."""
+    return load_with_status(region=region, path=path, remote=remote)[0]
 
 
 def save(payload, region="us", path=None, remote=None):

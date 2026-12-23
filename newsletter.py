@@ -12,6 +12,7 @@ import re
 import secrets
 import threading
 import time
+from contextlib import nullcontext
 from datetime import date, timedelta
 
 import requests
@@ -51,8 +52,22 @@ UNCONFIRMED_TTL = 14 * 86400
 EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
 EMAIL_CONFIRMATIONS_PER_DAY = 20
 MAX_CONFIRMATION_SENDS = 20
+NEWSLETTER_POSTAL_ADDRESS = os.environ.get("NEWSLETTER_POSTAL_ADDRESS", "")
 _LOCK = threading.RLock()
 logger = __import__("logging").getLogger(__name__)
+
+
+def _postal_address():
+    return " ".join((
+        os.environ.get("NEWSLETTER_POSTAL_ADDRESS")
+        or NEWSLETTER_POSTAL_ADDRESS
+        or "PC Parts Deal Finder (postal address not configured)"
+    ).split())[:300]
+
+
+def _store_lock():
+    # Do not hold the module lock across Upstash HTTP calls.
+    return nullcontext() if upstash.configured() else _LOCK
 
 
 def _load_strict():
@@ -150,7 +165,9 @@ def subscribe(email, base_url):
     if alert_suppression.is_suppressed(email):
         return False
     now = time.time()
-    with _LOCK:
+    previous = None
+    token = ""
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return False
@@ -186,13 +203,14 @@ def subscribe(email, base_url):
             and (not sends or now - max(sends) >= EMAIL_CONFIRMATION_COOLDOWN)
         )
         if not email_allowed:
-            # Keep the existing token/record intact when we cannot send now.
-            return True
+            return "throttled"
         if existing is None:
             if len(records) >= MAX_RECORDS:
                 return False
             existing = {"email": email, "created_at": now}
             records.append(existing)
+        else:
+            previous = dict(existing)
         existing["token"] = secrets.token_urlsafe(24)
         existing["confirmed"] = False
         existing["confirmation_sent_at"] = now
@@ -211,14 +229,40 @@ def subscribe(email, base_url):
         f"<p><a href=\"{html.escape(confirm)}\">Confirm the newsletter</a></p>"
         "<p class=\"small\">If you did not request this, ignore this email.</p>"
     )
-    return _send_email(email, "Confirm the weekly PC deals email", body, text, token, base_url)
+    try:
+        sent = bool(
+            _send_email(
+                email, "Confirm the weekly PC deals email",
+                body, text, token, base_url,
+            )
+        )
+    except Exception:
+        sent = False
+    if not sent:
+        with _store_lock():
+            try:
+                current = _load_strict()
+                if current is not None:
+                    restored = []
+                    for record in current:
+                        if (record.get("email") == email
+                                and record.get("token") == token):
+                            if previous is not None:
+                                restored.append(previous)
+                        else:
+                            restored.append(record)
+                    _save(restored)
+            except Exception:
+                pass
+        return False
+    return True
 
 
 def lookup(token):
     token = str(token or "")
     if not token:
         return None
-    with _LOCK:
+    with _store_lock():
         return next(
             (record for record in _load() if secrets.compare_digest(
                 str(record.get("token") or ""), token
@@ -231,7 +275,7 @@ def confirm(token):
     token = str(token or "")
     if not token:
         return None
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return None
@@ -254,7 +298,7 @@ def unsubscribe(token):
     token = str(token or "")
     if not token:
         return False
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return False
@@ -278,7 +322,7 @@ def suppress(email, persist=True):
         return True
     if persist and alert_suppression.suppress(email, reason="newsletter") is None:
         return False
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return False
@@ -291,8 +335,13 @@ def suppress(email, persist=True):
         return _save(kept)
 
 
-def _weekly_body(deals, base_url):
+def _weekly_body(deals, base_url, token=None):
     root = (base_url or _base_url() or "").rstrip("/")
+    postal = _postal_address()
+    unsub = (
+        f"{root}/newsletter/unsubscribe?token={token}"
+        if token else root + "/newsletter"
+    )
     items = []
     text = []
     for deal in deals[:12]:
@@ -308,14 +357,18 @@ def _weekly_body(deals, base_url):
     body = (
         "<h1>This week's PC deals</h1><ul>" + "".join(items) + "</ul>"
         f"<p><a href=\"{html.escape(root + '/deals')}\">See all deals</a></p>"
+        f"<p class=\"small\"><a href=\"{html.escape(unsub)}\">Unsubscribe</a>"
+        " from the weekly PC deals email.</p>"
+        f"<p class=\"small muted\">{html.escape(postal)}</p>"
     )
-    return body, "\n\n".join(text)
+    footer = f"Unsubscribe: {unsub}\n\n{postal}"
+    return body, "\n\n".join(text) + "\n\n" + footer
 
 
 def send_weekly(deals, base_url):
     today = date.today().isoformat()
     cutoff = (date.today() - timedelta(days=6)).isoformat()
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return {
@@ -331,17 +384,17 @@ def send_weekly(deals, base_url):
                 and record["last_sent"] >= cutoff
             )
         ]
-    body, text = _weekly_body(deals, base_url)
     sent = failed = 0
     updates = {}
     for email, token in targets:
+        body, text = _weekly_body(deals, base_url, token=token)
         if _send_email(email, "This week's PC deals", body, text, token, base_url):
             sent += 1
             updates[email] = today
         else:
             failed += 1
     if updates:
-        with _LOCK:
+        with _store_lock():
             current = _load_strict()
             if current is None:
                 return {

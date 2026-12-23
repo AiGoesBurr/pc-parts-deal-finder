@@ -39,7 +39,7 @@ def _regions(args):
     return seen or ["us"]
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--region", action="append",
                         help="Region code to refresh (repeatable). Defaults to REGIONS or us.")
@@ -47,7 +47,7 @@ def main():
         "--publish", action="store_true",
         help="Write tracked gzip snapshots and the CPU core dataset (used by CI).",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     failed = []
     for region in _regions(args):
@@ -86,7 +86,8 @@ def main():
                 print("wrote", out_path)
         except Exception as e:
             print("cpu cores refresh skipped:", e)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -48,11 +48,16 @@ def test_moderation_dashboard_manages_filters_and_hidden_links(tmp_path, monkeyp
     monkeypatch.setenv("MODERATION_USER", "moderator")
     monkeypatch.setenv("MODERATION_PASSWORD", "secret")
     client = app.test_client()
-    assert client.get("/admin/deal-reports").status_code == 401
+    denied = client.get("/admin/deal-reports")
+    assert denied.status_code == 401
+    assert denied.headers["Cache-Control"] == "no-store"
+    assert denied.headers["X-Robots-Tag"] == "noindex"
 
     auth = {"Authorization": "Basic bW9kZXJhdG9yOnNlY3JldA=="}
     page = client.get("/admin/deal-reports", headers=auth)
     assert page.status_code == 200
+    assert page.headers["Cache-Control"] == "no-store"
+    assert page.headers["X-Robots-Tag"] == "noindex"
     html = page.get_data(as_text=True)
     assert "Deal moderation" in html
     token = _re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
@@ -63,12 +68,14 @@ def test_moderation_dashboard_manages_filters_and_hidden_links(tmp_path, monkeyp
         data={"action": "filter", "word": "Power Bank"},
     )
     assert no_token.status_code == 403
+    assert no_token.headers["Cache-Control"] == "no-store"
     bad_token = client.post(
         "/admin/deal-reports",
         headers=auth,
         data={"action": "filter", "word": "Power Bank", "csrf_token": "wrong"},
     )
     assert bad_token.status_code == 403
+    assert bad_token.headers["Cache-Control"] == "no-store"
 
     added = client.post(
         "/admin/deal-reports",
@@ -76,6 +83,8 @@ def test_moderation_dashboard_manages_filters_and_hidden_links(tmp_path, monkeyp
         data={"action": "filter", "word": "Power Bank", "csrf_token": token},
     )
     assert added.status_code == 302
+    assert added.headers["Cache-Control"] == "no-store"
+    assert added.headers["X-Robots-Tag"] == "noindex"
     assert deal_reports.matches_custom("TALIX Laptop Power Bank")
     assert "power bank" in deal_reports.custom_filters()
 

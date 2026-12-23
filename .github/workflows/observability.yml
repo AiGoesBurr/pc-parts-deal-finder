@@ -20,6 +20,7 @@ jobs:
           python-version: "3.11"
       - run: pip install requests==2.34.2
       - name: Check server latency and Core Web Vitals
+        id: check
         env:
           RUM_TOKEN: ${{ secrets.RUM_TOKEN }}
           CSP_REPORT_TOKEN: ${{ secrets.CSP_REPORT_TOKEN }}
@@ -29,6 +30,12 @@ jobs:
           import os
           import sys
           import requests
+
+          def set_verified(value):
+              path = os.environ.get("GITHUB_OUTPUT")
+              if path:
+                  with open(path, "a", encoding="utf-8") as handle:
+                      handle.write(f"verified={'true' if value else 'false'}\n")
 
           base = os.environ["SITE_URL"].rstrip("/")
           health = requests.get(base + "/health", timeout=30)
@@ -42,27 +49,24 @@ jobs:
           print("vitals:", vitals)
 
           breaches = []
-          # Ignore cold-start samples; a fresh Render instance needs a few
-          # requests before its p95 is meaningful.
-          if (latency.get("samples") or 0) >= 50 and (latency.get("p95_ms") or 0) > 3500:
-              breaches.append(f"server p95 {latency['p95_ms']}ms > 3500ms")
+          latency_ok = (latency.get("samples") or 0) >= 50
           lcp_row = vitals.get("LCP") or {}
-          lcp = lcp_row.get("p75")
-          if (
+          cls_row = vitals.get("CLS") or {}
+          lcp_ok = (
               lcp_row.get("samples", 0) >= 20
               and lcp_row.get("clients", 0) >= 5
-              and lcp
-              and lcp > 4000
-          ):
-              breaches.append(f"LCP p75 {lcp}ms > 4000ms ({lcp_row.get('clients', 0)} clients)")
-          cls_row = vitals.get("CLS") or {}
-          cls = cls_row.get("p75")
-          if (
+          )
+          cls_ok = (
               cls_row.get("samples", 0) >= 20
               and cls_row.get("clients", 0) >= 5
-              and cls
-              and cls > 0.25
-          ):
+          )
+          if latency_ok and (latency.get("p95_ms") or 0) > 3500:
+              breaches.append(f"server p95 {latency['p95_ms']}ms > 3500ms")
+          lcp = lcp_row.get("p75")
+          if lcp_ok and lcp and lcp > 4000:
+              breaches.append(f"LCP p75 {lcp}ms > 4000ms ({lcp_row.get('clients', 0)} clients)")
+          cls = cls_row.get("p75")
+          if cls_ok and cls and cls > 0.25:
               breaches.append(f"CLS p75 {cls} > 0.25 ({cls_row.get('clients', 0)} clients)")
 
           token = os.environ.get("RUM_TOKEN") or os.environ.get("CSP_REPORT_TOKEN")
@@ -74,10 +78,22 @@ jobs:
               )
               summary.raise_for_status()
               print("summary:", summary.json())
+          else:
+              print("RUM summary check skipped: RUM_TOKEN/CSP_REPORT_TOKEN is not configured")
 
           if breaches:
               print("BREACH:", "; ".join(breaches))
               sys.exit(2)
+          if not (latency_ok and lcp_ok and cls_ok):
+              print(
+                  "insufficient samples for a verified pass: "
+                  f"latency={latency.get('samples', 0)}, "
+                  f"LCP={lcp_row.get('samples', 0)}/{lcp_row.get('clients', 0)} clients, "
+                  f"CLS={cls_row.get('samples', 0)}/{cls_row.get('clients', 0)} clients"
+              )
+              set_verified(False)
+              sys.exit(0)
+          set_verified(True)
           PY
       - name: Open an issue on regression
         if: failure()
@@ -107,7 +123,7 @@ jobs:
               });
             }
       - name: Close resolved observability issue
-        if: success()
+        if: success() && steps.check.outputs.verified == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |

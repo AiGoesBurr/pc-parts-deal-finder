@@ -58,6 +58,8 @@ def test_subscribe_confirm_unsubscribe_roundtrip(tmp_path, monkeypatch):
 
 def test_subscribe_updates_existing_record(tmp_path, monkeypatch):
     _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts, "CONFIRMATION_COOLDOWN", 0)
+    monkeypatch.setattr(alerts, "EMAIL_CONFIRMATION_COOLDOWN", 0)
     monkeypatch.setattr(alerts, "_send", lambda *args, **kwargs: (True, ""))
     kwargs = dict(email="a@example.com", cat="gpu", name="RTX 5070",
                   region="us", slug="rtx-5070", base_url="https://example.com")
@@ -66,6 +68,71 @@ def test_subscribe_updates_existing_record(tmp_path, monkeypatch):
     records = alerts._load_all()
     assert len(records) == 1
     assert records[0]["target"] == 450
+
+
+def test_unconfirmed_alert_resubmit_inside_cooldown_keeps_target_and_token(
+        tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    sent = []
+    monkeypatch.setattr(
+        alerts, "_send",
+        lambda *args, **kwargs: (sent.append(args), (True, ""))[1],
+    )
+    kwargs = dict(email="a@example.com", cat="gpu", name="RTX 5070",
+                  region="us", slug="rtx-5070", base_url="https://example.com")
+    assert alerts.subscribe(target=500, **kwargs)[0]
+    before = alerts._load_all()[0]
+    ok, message = alerts.subscribe(target=450, **kwargs)
+    assert ok and "recently" in message
+    after = alerts._load_all()[0]
+    assert after["target"] == 500
+    assert after["token"] == before["token"]
+    assert after["confirmed"] is False
+    assert len(sent) == 1
+
+
+def test_alert_subscribe_does_not_hold_lock_during_upstash_calls(
+        tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(alerts.upstash, "configured", lambda: True)
+    store = {}
+    lock_checks = []
+
+    def check_lock():
+        acquired = alerts._LOCK.acquire(blocking=False)
+        lock_checks.append(acquired)
+        if acquired:
+            alerts._LOCK.release()
+
+    def get(key):
+        check_lock()
+        return store.get(key)
+
+    def get_json_strict(key):
+        check_lock()
+        return [] if key == alerts.SUPPRESS_KEY else None
+
+    def put(key, value):
+        check_lock()
+        store[key] = value
+
+    def put_json(key, value):
+        check_lock()
+        store[key] = json.dumps(value)
+
+    monkeypatch.setattr(alerts.upstash, "get", get)
+    monkeypatch.setattr(alerts.upstash, "get_json_strict", get_json_strict)
+    monkeypatch.setattr(alerts.upstash, "set", put)
+    monkeypatch.setattr(alerts.upstash, "set_json", put_json)
+    monkeypatch.setattr(
+        alerts, "_send_confirmation", lambda record, base_url: (True, "")
+    )
+    ok, message = alerts.subscribe(
+        "a@example.com", "gpu", "RTX 5070", 500, "us", "rtx-5070",
+        "https://example.com",
+    )
+    assert ok
+    assert lock_checks and all(lock_checks)
 
 
 def test_confirmed_alert_update_requires_reconfirmation(tmp_path, monkeypatch):

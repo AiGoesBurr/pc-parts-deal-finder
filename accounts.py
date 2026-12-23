@@ -13,6 +13,7 @@ import os
 import secrets
 import threading
 import time
+from contextlib import nullcontext
 from datetime import datetime, timezone
 
 from lib import redis as upstash
@@ -42,6 +43,11 @@ CATEGORY_CODES = {
 }
 _LOCK = threading.RLock()
 logger = logging.getLogger(__name__)
+
+
+def _store_lock():
+    # Do not hold the module lock while Upstash HTTP calls are in flight.
+    return nullcontext() if upstash.configured() else _LOCK
 
 
 def _now():
@@ -201,7 +207,7 @@ def suppress(email, persist=True):
         return True
     if persist and alert_suppression.suppress(email, reason="account") is None:
         return False
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return False
@@ -228,8 +234,10 @@ def request_magic(email, base_url):
     if alert_suppression.is_suppressed(email):
         return False
     token = secrets.token_urlsafe(32)
+    reserved_hash = _hash(token)
     now = _now()
-    with _LOCK:
+    previous = None
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return False
@@ -272,7 +280,9 @@ def request_magic(email, base_url):
                 "sessions": [],
             }
             records.append(record)
-        record["magic_hash"] = _hash(token)
+        else:
+            previous = dict(record)
+        record["magic_hash"] = reserved_hash
         record["magic_expires"] = now + MAGIC_TTL
         record["magic_sent_at"] = now
         record["magic_sends"] = (sends + [now])[-MAX_MAGIC_SENDS:]
@@ -293,7 +303,32 @@ def request_magic(email, base_url):
         "<p class=\"small\">The link expires in 20 minutes and can be used once. "
         "If you did not request it, ignore this email.</p>"
     )
-    return mailer.send(email, "Your PC Parts Deal Finder sign-in link", body, text)
+    try:
+        sent = bool(
+            mailer.send(email, "Your PC Parts Deal Finder sign-in link", body, text)
+        )
+    except Exception:
+        sent = False
+    if not sent:
+        # A provider failure must not reserve the per-address cooldown or leave
+        # an unusable one-time hash attached to the account.
+        with _store_lock():
+            try:
+                current = _load_strict()
+                if current is not None:
+                    restored = []
+                    for item in current:
+                        if (item.get("email") == email
+                                and item.get("magic_hash") == reserved_hash):
+                            if previous is not None:
+                                restored.append(previous)
+                        else:
+                            restored.append(item)
+                    _save(restored)
+            except Exception:
+                pass
+        return False
+    return True
 
 
 def verify_magic(token):
@@ -303,7 +338,7 @@ def verify_magic(token):
         return None, None
     digest = _hash(token)
     now = _now()
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return None, None
@@ -334,7 +369,7 @@ def lookup_session(token):
         return None
     digest = _hash(token)
     now = _now()
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if not records:
             return None
@@ -353,7 +388,7 @@ def save_state(token, raw_state):
     record = lookup_session(token)
     if not record:
         return None
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if records is None:
             return None
@@ -369,7 +404,7 @@ def save_state(token, raw_state):
 
 def logout(token):
     digest = _hash(token)
-    with _LOCK:
+    with _store_lock():
         records = _load_strict()
         if not records:
             return False

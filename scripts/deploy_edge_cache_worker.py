@@ -66,12 +66,27 @@ def upload(token, account):
     )
 
 
-def create_route(token, zone, host, test=False):
+def upsert_route(token, zone, host, test=False):
+    """Create the route, or update it in place when the pattern already exists."""
     pattern = f"{host}/edge-worker-test/*" if test else f"{host}/*"
-    return _request("POST", f"/zones/{zone}/workers/routes", token, json.dumps({
+    payload = json.dumps({
         "pattern": pattern,
         "script": SCRIPT_NAME,
-    }).encode())
+    }).encode()
+    routes = list_routes(token, zone).get("result") or []
+    existing = next(
+        (route for route in routes if route.get("pattern") == pattern), None,
+    )
+    if existing and existing.get("id"):
+        return _request(
+            "PUT", f"/zones/{zone}/workers/routes/{existing['id']}",
+            token, payload,
+        )
+    return _request("POST", f"/zones/{zone}/workers/routes", token, payload)
+
+
+def create_route(token, zone, host, test=False):
+    return upsert_route(token, zone, host, test=test)
 
 
 def list_routes(token, zone):
@@ -104,7 +119,7 @@ def main():
         return 0
     result = upload(token, account)
     print("Uploaded", SCRIPT_NAME, "success=", result.get("success"))
-    result = create_route(token, zone, host, test=args.test_route)
+    result = upsert_route(token, zone, host, test=args.test_route)
     print(json.dumps(result, indent=2)[:2000])
     return 0
 
