@@ -21,7 +21,7 @@ from functools import lru_cache
 from urllib.parse import parse_qsl, urlsplit, quote, urlencode, urlunsplit
 from flask import Flask, g, render_template, request, jsonify, Response, redirect, url_for, has_request_context, abort
 
-from cache import get_data, load_cache, cache_info, get_price_history, is_scraping, REGION_CURRENCY
+from cache import get_data, cache_metadata, cache_info, get_price_history, is_scraping, REGION_CURRENCY
 from images import find_photo, verified_image_url, verified_image_info
 import og_image as og_render
 import alerts as alert_store
@@ -208,6 +208,7 @@ PART_BUILD_CATS = {"cpu", "gpu", "memory", "storage", "psu", "motherboard", "cas
 _RATE_LOCK = _threading.Lock()
 _RATE_BUCKETS = OrderedDict()
 RATE_BUCKETS_MAX = 5000
+HEALTH_CACHE_MAX_AGE_HOURS = 24
 _CSP_LOCK = _threading.Lock()
 _CSP_REPORTS = deque(maxlen=200)
 _CSP_STATS = {"count": 0, "last": None}
@@ -247,11 +248,20 @@ def _latency_summary():
 def _vitals_summary():
     summary = {}
     with _VITALS_LOCK:
-        for name, values in _VITALS.items():
-            samples = list(values)
+        for name, entries in _VITALS.items():
+            values = []
+            clients = set()
+            for entry in list(entries):
+                if isinstance(entry, tuple) and len(entry) == 2:
+                    value, client = entry
+                else:
+                    value, client = entry, ""
+                values.append(value)
+                clients.add(client)
             summary[name] = {
-                "samples": len(samples),
-                "p75": _percentile(samples, 75),
+                "samples": len(values),
+                "p75": _percentile(values, 75),
+                "clients": len(clients),
             }
     return summary
 
@@ -311,6 +321,27 @@ def _rate_response(retry):
     return jsonify({"error": "rate limited", "retry_after": retry}), 429, {"Retry-After": str(retry)}
 
 
+_CSP_CONTROL_RE = _re.compile(r"[\x00-\x1f\x7f]+")
+
+
+def _clean_report_text(value, limit):
+    text = _CSP_CONTROL_RE.sub(" ", str(value or "")).strip()
+    return text[:limit]
+
+
+def _clean_report_uri(value, limit=300):
+    text = _clean_report_text(value, 2000)
+    if not text:
+        return ""
+    try:
+        parts = urlsplit(text)
+        if parts.scheme in ("http", "https") and parts.hostname:
+            text = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+    except ValueError:
+        pass
+    return text[:limit]
+
+
 @app.route("/api/csp-report", methods=["POST"])
 def csp_report():
     """Collect browser CSP violations without letting the log grow unbounded."""
@@ -326,18 +357,23 @@ def csp_report():
         if not isinstance(report, dict):
             return "", 204
         entry.update({
-            "directive": str(report.get("violated-directive") or report.get("effective-directive") or "")[:120],
-            "blocked": str(report.get("blocked-uri") or "")[:300],
-            "document": str(report.get("document-uri") or "")[:300],
+            "directive": _clean_report_text(
+                report.get("violated-directive")
+                or report.get("effective-directive") or "", 120),
+            "blocked": _clean_report_uri(report.get("blocked-uri") or "", 300),
+            "document": _clean_report_uri(report.get("document-uri") or "", 300),
         })
     except (TypeError, ValueError):
-        entry["blocked"] = raw[:300]
+        entry["blocked"] = _clean_report_text(raw, 300)
     with _CSP_LOCK:
         _CSP_STATS["count"] += 1
         _CSP_STATS["last"] = entry["at"]
         _CSP_REPORTS.append(entry)
     if raw:
-        logger.warning("csp report: %s", raw.replace("\n", " ")[:500])
+        logger.warning(
+            "csp report: directive=%s blocked=%s document=%s",
+            entry["directive"], entry["blocked"], entry["document"],
+        )
     return "", 204
 
 
@@ -386,8 +422,11 @@ def api_vitals():
         return "", 204
     if not (0 <= value <= 600_000):
         return "", 204
+    client_key = hashlib.sha256(
+        (_client_ip() or "unknown").encode("utf-8")
+    ).hexdigest()[:16]
     with _VITALS_LOCK:
-        _VITALS[name].append(value)
+        _VITALS[name].append((value, client_key))
     return "", 204
 
 
@@ -401,6 +440,75 @@ def api_vitals_summary():
     })
 
 
+def _git_commit_from_files(repo_dir):
+    """Best-effort commit lookup for normal checkouts and linked worktrees."""
+    git_path = os.path.join(repo_dir, ".git")
+    try:
+        if os.path.isfile(git_path):
+            with open(git_path, encoding="utf-8") as handle:
+                first = handle.readline().strip()
+            if not first.startswith("gitdir:"):
+                return ""
+            git_dir = first[len("gitdir:"):].strip()
+            if not git_dir:
+                return ""
+            if not os.path.isabs(git_dir):
+                git_dir = os.path.join(repo_dir, git_dir)
+        else:
+            git_dir = git_path
+        git_dir = os.path.abspath(git_dir)
+        common_dir = git_dir
+        commondir_file = os.path.join(git_dir, "commondir")
+        if os.path.isfile(commondir_file):
+            with open(commondir_file, encoding="utf-8") as handle:
+                common = handle.read().strip()
+            if common:
+                common_dir = (
+                    os.path.abspath(common) if os.path.isabs(common)
+                    else os.path.abspath(os.path.join(git_dir, common))
+                )
+        head_file = os.path.join(git_dir, "HEAD")
+        if not os.path.isfile(head_file):
+            head_file = os.path.join(common_dir, "HEAD")
+        with open(head_file, encoding="utf-8") as handle:
+            head = handle.read().strip()
+        if not head.startswith("ref: "):
+            return head[:12] if _re.fullmatch(r"[0-9a-fA-F]{7,40}", head) else ""
+        ref = head[5:].strip()
+        if (
+            not ref
+            or ".." in ref
+            or ref.startswith(("/", "\\"))
+            or "\\" in ref
+            or not _re.fullmatch(r"[A-Za-z0-9._/-]+", ref)
+        ):
+            return ""
+        for base in (git_dir, common_dir):
+            ref_path = os.path.join(base, *ref.split("/"))
+            if os.path.isfile(ref_path):
+                with open(ref_path, encoding="utf-8") as handle:
+                    value = handle.read().strip()
+                if _re.fullmatch(r"[0-9a-fA-F]{7,40}", value):
+                    return value[:12]
+        packed = os.path.join(common_dir, "packed-refs")
+        if os.path.isfile(packed):
+            with open(packed, encoding="utf-8") as handle:
+                for line in handle:
+                    line = line.strip()
+                    if not line or line.startswith(("#", "^")):
+                        continue
+                    parts = line.split(None, 1)
+                    if (
+                        len(parts) == 2
+                        and parts[1] == ref
+                        and _re.fullmatch(r"[0-9a-fA-F]{7,40}", parts[0])
+                    ):
+                        return parts[0][:12]
+    except OSError:
+        pass
+    return ""
+
+
 @app.route("/version")
 def version():
     commit = (
@@ -410,26 +518,9 @@ def version():
         or ""
     ).strip()
     if not commit or commit.lower() == "unknown":
-        try:
-            git_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".git")
-            with open(os.path.join(git_dir, "HEAD"), encoding="utf-8") as handle:
-                head = handle.read().strip()
-            if head.startswith("ref: "):
-                ref = head[5:].strip()
-                if (
-                    ref
-                    and ".." not in ref
-                    and not ref.startswith(("/", "\\"))
-                    and "\\" not in ref
-                ):
-                    with open(os.path.join(git_dir, ref), encoding="utf-8") as handle:
-                        commit = handle.read().strip()[:12]
-                else:
-                    commit = ""
-            else:
-                commit = head[:12]
-        except OSError:
-            commit = ""
+        commit = _git_commit_from_files(
+            os.path.dirname(os.path.abspath(__file__))
+        )
     if not commit:
         commit = "unknown"
     return jsonify({
@@ -618,6 +709,9 @@ def _edge_cache_headers(response):
     marked cacheable here. Static assets, RSS, sitemaps and region-explicit JSON
     data are safe to cache at the edge.
     """
+    if (request.method == "GET" and response.status_code == 200
+            and request.path == "/static/manifest.json"):
+        response.headers["Cache-Control"] = "public, max-age=300, must-revalidate"
     if request.path.startswith("/api/") and response.status_code >= 400:
         # Never let Cloudflare cache an API error such as a transient 404.
         response.headers["Cache-Control"] = "no-store"
@@ -841,15 +935,20 @@ _PART_SLUG_CACHE = {}
 
 
 def _part_slug_sets(region):
-    cache = get_data(region=region) or {}
-    key = (region, cache.get("_saved_at") or id(cache))
+    version = cache_metadata(region).get("saved_at")
+    if version is not None:
+        cached = _PART_SLUG_CACHE.get((region, version))
+        if cached is not None:
+            return cached
+    data = get_data(region=region) or {}
+    key = (region, data.get("_saved_at") or version or id(data))
     cached = _PART_SLUG_CACHE.get(key)
     if cached is not None:
         return cached
     sets = {}
     for cat, meta in CATS.items():
         slugs = set()
-        for row in cache.get(meta["key"], []) or []:
+        for row in data.get(meta["key"], []) or []:
             if isinstance(row, dict) and row.get("name"):
                 slugs.add(part_slug(row["name"]))
         sets[cat] = slugs
@@ -1189,7 +1288,10 @@ def _sort_key(v):
         return (0, float(v))
     return (1, str(v).lower())
 
-MAX_DATA_LIMIT = 500
+# Keep each /api/data response comfortably below the ~250 KB payload bound
+# for the widest categories (storage rows are ~600 bytes each). The category
+# UI requests 100 rows per page; 350 leaves headroom for other clients.
+MAX_DATA_LIMIT = 350
 
 
 @app.route("/api/data/<cat>")
@@ -1423,16 +1525,12 @@ def api_meta(cat):
     return jsonify(meta)
 
 def _authorized(request):
-    """Fail closed: require the configured token, or explicit local opt-in."""
+    """Fail closed: always require the configured scrape token."""
     expected = os.environ.get("SCRAPE_TOKEN")
-    if expected:
-        token = request.headers.get("X-Scrape-Token") or request.form.get("token")
-        return bool(token) and secrets.compare_digest(str(token), str(expected))
-    # No token configured. Never trust a proxied 127.0.0.1 address on a public
-    # host; require an explicit local opt-in instead.
-    if os.environ.get("ENABLE_REFRESH") != "1":
+    if not expected:
         return False
-    return request.remote_addr in ("127.0.0.1", "::1", "localhost")
+    token = request.headers.get("X-Scrape-Token") or request.form.get("token")
+    return bool(token) and secrets.compare_digest(str(token), str(expected))
 
 @app.route("/api/scrape", methods=["POST"])
 def api_scrape():
@@ -1568,7 +1666,7 @@ def export_csv(cat):
     return Response(buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={cat}.csv"})
 
-PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core ultra", "processor", "cpu", "graphics card", "gpu", "geforce", "radeon", "rtx", "gtx", "rx 6", "rx 7", "rx 9", "motherboard", "ddr4", "ddr5", "ssd", "nvme", "hard drive", "hdd", "power supply", "psu", "cpu cooler", "aio cooler", "liquid cooler", "thermal paste", "pc case", "monitor", "keyboard", "mouse", "headphones", "headset", "speaker", "webcam", "network adapter", "wifi", "bluetooth", "ups", "battery backup", "sound card", "external storage", "external drive", "ram", "memory", "router", "mesh wifi", "surge protector"]
+PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core ultra", "processor", "cpu", "graphics card", "gpu", "geforce", "radeon", "rtx", "gtx", "rx 6", "rx 7", "rx 9", "motherboard", "ddr4", "ddr5", "ssd", "nvme", "hard drive", "hdd", "power supply", "psu", "cpu cooler", "aio cooler", "liquid cooler", "thermal paste", "pc case", "monitor", "keyboard", "mouse", "graphics tablet", "drawing tablet", "pen tablet", "headphones", "headset", "speaker", "webcam", "network adapter", "wifi", "bluetooth", "ups", "battery backup", "sound card", "external storage", "external drive", "ram", "memory", "router", "mesh wifi", "surge protector"]
 
 _deals_cache = {"at": 0.0, "data": [], "loading": False, "sources": {}, "loaded": False}
 _deals_lock = _threading.Lock()
@@ -1704,7 +1802,7 @@ def _deal_link_authorised():
         return False
     token = request.headers.get("X-Deal-Link-Token") or ""
     return bool(token) and secrets.compare_digest(str(token), str(expected))
-SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "potty", "pull-up", "pull-ups", "pull ups", "training pants", "diaper", "diapers", "wipes", "pampers", "huggies", "easy ups", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "nitro", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "tablet", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
+SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "potty", "pull-up", "pull-ups", "pull ups", "training pants", "diaper", "diapers", "wipes", "pampers", "huggies", "easy ups", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
 
 POWER_TOOL_ROUTER_RE = _re.compile(
     r"\b(?:milwaukee|dewalt|de\s*walt|makita|ryobi|bosch|ridgid|"
@@ -2010,8 +2108,20 @@ def _is_non_pc_headphones(title):
     return not HEADPHONE_PC_CONTEXT_RE.search(text)
 
 
+def _is_graphics_tablet(title):
+    """Drawing/graphics tablets are PC input peripherals, not mobile devices."""
+    return bool(_re.search(
+        r"\b(?:graphics?|drawing|pen|artist|sketch|design|signature)\s+"
+        r"tablets?\b",
+        title or "",
+        _re.I,
+    ))
+
+
 def _is_tablet_deal(title):
     """Tablets are complete mobile devices, not RAM or PC components."""
+    if _is_graphics_tablet(title):
+        return False
     return bool(_re.search(r"\b(?:tablets?|ipad)\b", title or "", _re.I))
 
 
@@ -2041,6 +2151,12 @@ def _is_known_non_pc_deal(title):
     )
 
 
+NITRO_SYSTEM_RE = _re.compile(
+    r"\b(?:acer\s+nitro\b(?!\+)|\bnitro\s+(?:v\s*)?\d)",
+    _re.I,
+)
+
+
 def _has_negative_keyword(low):
     """Match negative keywords on word boundaries.
 
@@ -2048,6 +2164,8 @@ def _has_negative_keyword(low):
     "3d", and "headphones" because it contains "phone". Boundaries keep the
     filters precise without losing the broad phrases.
     """
+    if NITRO_SYSTEM_RE.search(low):
+        return True
     for word in SYSTEM_KEYWORDS:
         if _re.search(r"(?<![a-z0-9])" + _re.escape(word) + r"(?![a-z0-9])", low):
             return True
@@ -2223,26 +2341,49 @@ def _is_pc_part(title):
 def _parse_price(title):
     """Pick the actual sale price, not a 'save $X' or 'was $Y' figure."""
     text = title or ""
+    candidates = []
     for match in _re.finditer(r"\$\s*([\d,]+(?:\.\d{2})?)", text):
-        before = text[max(0, match.start() - 30):match.start()].lower()
-        after = text[match.end():match.end() + 14].lower()
-        if _re.search(r"(?:save|saves|was|reg\.?|regular|list|msrp|compare|worth|value of)\s*$", before):
+        before = text[max(0, match.start() - 40):match.start()].lower()
+        after = text[match.end():match.end() + 18].lower()
+        if _re.search(
+            r"(?:save|saves|saving|was|were|reg\.?|regular|retail|list|msrp|"
+            r"compare|worth|value of|original|originally|from|starting\s+at|"
+            r"starts?\s+at|between|before)\s*(?:price)?\s*:?\s*$",
+            before,
+        ):
             continue
-        if _re.match(r"\s*(?:off|less|savings)\b", after):
+        if _re.match(
+            r"\s*(?:off|less|savings|gift\s*card|rebate|coupon|store\s*credit)\b",
+            after,
+        ):
             continue
-        if _re.match(r"\s*(?:gift\s*card|rebate|coupon|store\s*credit)\b", after):
+        if _re.search(r"(?:gift\s*card|coupon|rebate|store\s*credit)\s*$", before):
             continue
-        if _re.search(r"(?:gift\s*card|coupon|rebate)\s*$", before):
-            continue
-        if "gift card" in before or "coupon" in before or "rebate" in before:
+        if "gift card" in before or "rebate" in before:
             continue
         if _re.search(r"(?:purchase|spend|order)\s*$", before):
             continue
+        # An explicit price range is not a single sale price.
+        if _re.match(r"\s*(?:-|–|—|\bto\b)\s*\$\s*[\d,]", after):
+            continue
+        if _re.search(r"\$\s*[\d,]+(?:\.\d{2})?\s*(?:-|–|—|\bto\b)\s*$", before):
+            continue
         try:
-            return float(match.group(1).replace(",", ""))
+            value = float(match.group(1).replace(",", ""))
         except ValueError:
             continue
-    return None
+        preferred = bool(_re.search(
+            r"(?:now|sale|deal|only|after\s+coupon|with\s+coupon|price)"
+            r"\s*:?\s*$",
+            before,
+        ))
+        candidates.append((preferred, value))
+    if not candidates:
+        return None
+    for preferred, value in candidates:
+        if preferred:
+            return value
+    return candidates[0][1]
 
 DEAL_CAT_RULES = [
     ("thermal_paste", ["thermal paste", "thermal compound", "thermal grease", "thermal putty"]),
@@ -2278,6 +2419,8 @@ def _deal_category(title):
     tag_cat = _reddit_tag(title)
     if tag_cat:
         return tag_cat
+    if _is_graphics_tablet(title):
+        return "mouse"
     if _is_known_non_pc_deal(title):
         return "other"
     if _is_network_adapter(title):
@@ -3643,7 +3786,8 @@ def _refresh_deals_inner():
                     "sources": state, "loaded": True}
     try:
         deal_store.save({"_saved_at": cache_at, "_saved_at_iso": cache_iso,
-                         "deals": deals, "sources": state})
+                         "deals": deals, "sources": state},
+                        remote=not used_previous)
     except Exception as exc:
         logger.warning("could not save deal snapshot: %s", exc)
 
@@ -3670,10 +3814,12 @@ def fetch_deals(sort="newest", cat=None, q=None, direct=False, min_off=None):
                 _threading.Thread(target=_refresh_deals, daemon=True).start()
     healthy = []
     hidden_links = deal_reports.hidden_links()
+    hidden_keys = {_canonical_deal_key(link) for link in hidden_links}
     for item in _deals_cache["data"]:
         if not isinstance(item, dict) or _is_known_non_pc_deal(item.get("title")):
             continue
-        if str(item.get("link") or "").strip() in hidden_links:
+        link = str(item.get("link") or "").strip()
+        if link in hidden_links or _canonical_deal_key(link) in hidden_keys:
             continue
         item = _correct_deal_category(item)
         _annotate_deal_health(item)
@@ -3833,14 +3979,20 @@ def api_deal_report():
     source = " ".join(str(data.get("source") or "").split())[:100]
     if not link or not title or reason not in REPORT_REASONS:
         return jsonify({"ok": False, "error": "invalid report"}), 400
-    if not deal_reports.add({
+    result = deal_reports.add({
         "link": link,
         "title": title,
         "source": source,
         "reason": reason,
         "details": details,
-    }):
+    })
+    if result == "unavailable":
         return jsonify({"ok": False, "error": "report store is unavailable"}), 503
+    if result == "duplicate":
+        return jsonify({
+            "ok": True,
+            "message": "This deal was already reported — thanks.",
+        })
     logger.warning("deal report %s: %s | %s", reason, link, title[:120])
     return jsonify({"ok": True, "message": "Thanks — we will review this deal."})
 
@@ -3880,6 +4032,22 @@ def _moderation_authorised():
     )
 
 
+_ADMIN_CSRF_SECRET = secrets.token_bytes(32)
+
+
+def _admin_csrf_token():
+    username = os.environ.get("MODERATION_USER") or ""
+    return hmac.new(
+        _ADMIN_CSRF_SECRET, username.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+
+def _admin_csrf_valid():
+    supplied = request.form.get("csrf_token") or ""
+    expected = _admin_csrf_token()
+    return bool(supplied) and secrets.compare_digest(str(supplied), expected)
+
+
 @app.route("/admin/deal-reports", methods=["GET", "POST"])
 def admin_deal_reports():
     retry = _rate_limited("admin_reports", 60)
@@ -3892,6 +4060,8 @@ def admin_deal_reports():
             {"WWW-Authenticate": 'Basic realm="moderation"'},
         )
     if request.method == "POST":
+        if not _admin_csrf_valid():
+            return "Invalid CSRF token", 403
         action = request.form.get("action") or ""
         if action == "resolve":
             deal_reports.resolve(request.form.get("id") or "")
@@ -3909,6 +4079,7 @@ def admin_deal_reports():
         reports=deal_reports.recent(100),
         hidden=sorted(deal_reports.hidden_links()),
         filters=deal_reports.custom_filters(),
+        csrf_token=_admin_csrf_token(),
     )
 
 @app.route("/api/deal-links/check", methods=["POST"])
@@ -4813,38 +4984,41 @@ def health():
     data_dir = os.path.join(os.path.dirname(__file__), "data")
     regions = []
     region_status = {}
+    now = _time.time()
     for region in REGION_CURRENCY:
         has_file = (os.path.exists(os.path.join(data_dir, f"cache_{region}.json"))
                     or os.path.exists(os.path.join(data_dir, f"cache_{region}.json.gz")))
         if not has_file:
             continue
         regions.append(region)
-        region_cache = load_cache(region)
-        saved = region_cache.get("_saved_at") if region_cache else None
-        age = (_time.time() - float(saved)) / 3600 if saved else None
+        meta = cache_metadata(region)
+        saved = meta.get("saved_at")
+        age = (now - float(saved)) / 3600 if saved else None
         region_status[region] = {
-            "available": bool(region_cache),
+            "available": bool(meta.get("available")),
             "age_hours": round(age, 1) if age is not None else None,
-            "fresh": age is not None and age <= 7 * 24,
+            "fresh": age is not None and age <= HEALTH_CACHE_MAX_AGE_HOURS,
         }
-    us_cache = load_cache("us")
-    us_saved = us_cache.get("_saved_at") if us_cache else None
-    us_age = (_time.time() - float(us_saved)) / 3600 if us_saved else None
-    ok = (bool(us_cache) and us_age is not None and us_age <= 7 * 24
+    us_meta = cache_metadata("us")
+    us_saved = us_meta.get("saved_at")
+    us_age = (now - float(us_saved)) / 3600 if us_saved else None
+    us_available = bool(us_meta.get("available"))
+    ok = (us_available and us_age is not None
+          and us_age <= HEALTH_CACHE_MAX_AGE_HOURS
           and all(status["fresh"] for status in region_status.values()))
     body = {
         "status": "ok" if ok else "degraded",
         "cache": {
-            "available": bool(us_cache),
-            "saved_at": us_cache.get("_saved_at_iso") if us_cache else None,
+            "available": us_available,
+            "saved_at": us_meta.get("saved_at_iso"),
             "age_hours": round(us_age, 1) if us_age is not None else None,
-            "counts": cache_info(us_cache)["counts"] if us_cache else {},
+            "max_age_hours": HEALTH_CACHE_MAX_AGE_HOURS,
+            "counts": us_meta.get("counts") or {},
         },
         "regions": regions,
         "region_status": region_status,
         "scraping": is_scraping(),
     }
-    now = _time.time()
     with _CSP_LOCK:
         recent_csp = [r for r in _CSP_REPORTS if now - r["at"] <= 3600]
         body["csp"] = {
@@ -5059,13 +5233,17 @@ def _sitemap_base():
     return _page_origin()
 
 
-def _sitemap_xml(urls):
+def _sitemap_xml_text(urls):
     base = _sitemap_base()
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for url in urls:
         body.append("  <url><loc>%s</loc></url>" % xml_escape(base + url))
     body.append("</urlset>")
-    return Response("\n".join(body), mimetype="application/xml")
+    return "\n".join(body)
+
+
+def _sitemap_xml(urls):
+    return Response(_sitemap_xml_text(urls), mimetype="application/xml")
 
 
 def _core_sitemap_urls():
@@ -5092,8 +5270,10 @@ def _core_sitemap_urls():
 
 _PART_SITEMAP_CACHE = {}
 _PART_SITEMAP_SET_CACHE = {}
-# Keep the crawlable part surface bounded. Long-tail rows stay reachable but
-# are marked noindex, so bots do not spend the daily crawl budget on them.
+_PART_INDEXABLE_SET_CACHE = {}
+_SEO_SITEMAP_CACHE = {}
+# Keep the sitemap crawl surface bounded; indexability is tracked separately so
+# popular long-tail parts are not noindexed just because they rank outside 100.
 PART_SITEMAP_LIMIT = 100
 
 
@@ -5106,8 +5286,13 @@ def _part_value_key(row):
 
 def _part_sitemap_sets(region):
     """Eligible, useful part slugs per category, capped for crawl budget."""
+    version = cache_metadata(region).get("saved_at")
+    if version is not None:
+        cached = _PART_SITEMAP_SET_CACHE.get((region, version))
+        if cached is not None:
+            return cached
     cache = get_data(region=region) or {}
-    key = (region, cache.get("_saved_at") or id(cache))
+    key = (region, cache.get("_saved_at") or version or id(cache))
     cached = _PART_SITEMAP_SET_CACHE.get(key)
     if cached is not None:
         return cached
@@ -5135,11 +5320,39 @@ def _part_sitemap_sets(region):
     return sets
 
 
+def _part_indexable_sets(region):
+    """Eligible part slugs per category, independent of the sitemap cap."""
+    version = cache_metadata(region).get("saved_at")
+    if version is not None:
+        cached = _PART_INDEXABLE_SET_CACHE.get((region, version))
+        if cached is not None:
+            return cached
+    data = get_data(region=region) or {}
+    key = (region, data.get("_saved_at") or version or id(data))
+    cached = _PART_INDEXABLE_SET_CACHE.get(key)
+    if cached is not None:
+        return cached
+    sets = {}
+    for cat, meta in CATS.items():
+        slugs = set()
+        for row in data.get(meta["key"], []) or []:
+            if (isinstance(row, dict) and row.get("name")
+                    and is_eligible(cat, row)):
+                slug = part_slug(row["name"])
+                if slug:
+                    slugs.add(slug)
+        sets[cat] = slugs
+    if len(_PART_INDEXABLE_SET_CACHE) > 10:
+        _PART_INDEXABLE_SET_CACHE.clear()
+    _PART_INDEXABLE_SET_CACHE[key] = sets
+    return sets
+
+
 def _part_is_indexable(cat, name, region):
     slug = part_slug(name or "")
-    if not slug:
+    if not slug or cat not in CATS:
         return False
-    return slug in _part_sitemap_sets(region).get(cat, set())
+    return slug in _part_indexable_sets(region).get(cat, set())
 
 
 def _seo_sitemap_urls():
@@ -5178,7 +5391,7 @@ def _seo_sitemap_urls():
 def _part_sitemap_urls():
     regions = _available_regions()
     key = tuple(
-        (region, (get_data(region=region) or {}).get("_saved_at"))
+        (region, cache_metadata(region).get("saved_at"))
         for region in regions
     )
     cached = _PART_SITEMAP_CACHE.get(key)
@@ -5222,9 +5435,31 @@ def sitemap_core():
     return _sitemap_xml(_core_sitemap_urls())
 
 
+def _seo_sitemap_xml():
+    regions = _available_regions()
+    key = (
+        _sitemap_base(),
+        tuple(
+            (region, cache_metadata(region).get("saved_at"))
+            for region in regions
+        ),
+    )
+    cached = _SEO_SITEMAP_CACHE.get(key)
+    if cached is not None:
+        return cached
+    body = _sitemap_xml_text(_seo_sitemap_urls())
+    if len(_SEO_SITEMAP_CACHE) > 4:
+        _SEO_SITEMAP_CACHE.clear()
+    _SEO_SITEMAP_CACHE[key] = body
+    return body
+
+
 @app.route("/sitemap-seo.xml")
 def sitemap_seo():
-    return _sitemap_xml(_seo_sitemap_urls())
+    retry = _rate_limited("sitemap_seo", 120)
+    if retry:
+        return ("Too many requests", 429, {"Retry-After": str(retry)})
+    return Response(_seo_sitemap_xml(), mimetype="application/xml")
 
 
 @app.route("/sitemap-parts.xml")
@@ -5488,14 +5723,16 @@ def resend_webhook():
             recipients = [recipients]
         failed = False
         for email in recipients[:10]:
-            alert_result = alert_store.suppress(email, reason=event)
-            newsletter_ok = newsletter_store.suppress(email)
-            account_ok = account_store.suppress(email)
+            email_key = str(email or "").strip().lower()
+            alert_result = alert_store.suppress(email_key, reason=event)
+            newsletter_ok = newsletter_store.suppress(email_key, persist=False)
+            account_ok = account_store.suppress(email_key, persist=False)
             if alert_result is None or newsletter_ok is False or account_ok is False:
                 failed = True
             logger.warning(
-                "resend %s suppressed %s (alerts=%s newsletter=%s account=%s)",
-                event, str(email)[:200], alert_result, newsletter_ok, account_ok,
+                "resend %s suppressed address=%s (alerts=%s newsletter=%s account=%s)",
+                event, hashlib.sha256(email_key.encode("utf-8")).hexdigest()[:12],
+                alert_result, newsletter_ok, account_ok,
             )
         if failed:
             return jsonify({"error": "suppression store unavailable"}), 503

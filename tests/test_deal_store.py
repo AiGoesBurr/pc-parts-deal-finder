@@ -66,6 +66,21 @@ def test_deal_store_remote_roundtrip_and_fallbacks(tmp_path, monkeypatch):
     assert deal_store.load(path=path) == payload
 
 
+def test_deal_store_remote_write_can_be_disabled_for_fallback_snapshots(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(deal_store.upstash, "configured", lambda: True)
+    monkeypatch.setattr(
+        deal_store.upstash, "set",
+        lambda key, value: calls.append(key),
+    )
+    path = tmp_path / "deals_us.json.gz"
+    payload = {"_saved_at": 1.0, "deals": [{"title": "Fallback"}], "sources": {}}
+    deal_store.save(payload, path=path, remote=False)
+    assert path.exists()
+    assert calls == []
+    assert deal_store.load(path=path) == payload
+
+
 def test_deal_store_rejects_corrupt_remote_payload(tmp_path, monkeypatch):
     monkeypatch.setattr(deal_store.upstash, "configured", lambda: True)
     monkeypatch.setattr(deal_store.upstash, "get", lambda key: "not-json")

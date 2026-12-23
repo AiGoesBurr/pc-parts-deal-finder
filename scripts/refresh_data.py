@@ -43,14 +43,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--region", action="append",
                         help="Region code to refresh (repeatable). Defaults to REGIONS or us.")
+    parser.add_argument(
+        "--publish", action="store_true",
+        help="Write tracked gzip snapshots and the CPU core dataset (used by CI).",
+    )
     args = parser.parse_args()
 
     failed = []
     for region in _regions(args):
         try:
             cache._do_scrape(region)
-            print("wrote", _gzip(cache._cache_path(region)))
-            print("wrote", _gzip(cache._history_path(region)))
+            if args.publish:
+                print("wrote", _gzip(cache._cache_path(region)))
+                print("wrote", _gzip(cache._history_path(region)))
+            else:
+                print("refreshed", cache._cache_path(region))
         except Exception as exc:
             failed.append(region)
             print(f"refresh failed for {region}: {exc}")
@@ -59,25 +66,26 @@ def main():
 
     # Refresh the bundled TechPowerUp CPU core snapshot once per run. If the
     # source is blocked from CI, keep the existing snapshot rather than failing.
-    try:
-        from scrapers.techpowerup import scrape_cpu_cores
-        data = scrape_cpu_cores()
-        if data:
-            out_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "datasets", "cpu_cores.json")
-            mapped = {
-                item["name"]: {
-                    "cores": item.get("cores"),
-                    "threads": item.get("threads"),
-                    "socket": item.get("socket"),
-                    "tdp": item.get("tdp"),
+    if args.publish:
+        try:
+            from scrapers.techpowerup import scrape_cpu_cores
+            data = scrape_cpu_cores()
+            if data:
+                out_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "datasets", "cpu_cores.json")
+                mapped = {
+                    item["name"]: {
+                        "cores": item.get("cores"),
+                        "threads": item.get("threads"),
+                        "socket": item.get("socket"),
+                        "tdp": item.get("tdp"),
+                    }
+                    for item in data
                 }
-                for item in data
-            }
-            with open(out_path, "w", encoding="utf-8") as f:
-                json.dump(mapped, f, ensure_ascii=False, indent=2)
-            print("wrote", out_path)
-    except Exception as e:
-        print("cpu cores refresh skipped:", e)
+                with open(out_path, "w", encoding="utf-8") as f:
+                    json.dump(mapped, f, ensure_ascii=False, indent=2)
+                print("wrote", out_path)
+        except Exception as e:
+            print("cpu cores refresh skipped:", e)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,5 @@
+import threading
+
 from ranking import (
     is_eligible, is_current_storage, is_current_psu, is_desktop_memory,
     cpu_socket, board_ram_type, board_form_ok, case_fits_board, psu_required_watts,
@@ -11,6 +13,7 @@ DATA_NOTES = [
     "Prices come from PassMark and PCPartPicker snapshots and may be out of date. Check the Buy links before you buy.",
 ]
 _results = {}
+_results_lock = threading.Lock()
 
 
 def _context(cache, budget):
@@ -291,7 +294,12 @@ def _build(cache, budget):
 def build_within_budget(cache, budget):
     key = (round(float(budget), 2), (cache or {}).get("_saved_at"),
            (cache or {}).get("_region"))
-    if key not in _results:
+    with _results_lock:
+        cached = _results.get(key)
+        if cached is not None:
+            return cached
+    result = _build(cache, budget)
+    with _results_lock:
         _results.clear()
-        _results[key] = _build(cache, budget)
-    return _results[key]
+        _results[key] = result
+    return result

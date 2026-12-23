@@ -20,27 +20,39 @@ jobs:
           python-version: "3.11"
       - run: pip install requests==2.34.2
       - name: Check recent CSP reports
+        id: check
         env:
           CSP_REPORT_TOKEN: ${{ secrets.CSP_REPORT_TOKEN }}
           SITE_URL: ${{ vars.SITE_URL || 'https://pc-parts-an-deals.foo' }}
+          CSP_ALERT_THRESHOLD: ${{ vars.CSP_ALERT_THRESHOLD || '5' }}
         run: |
+          if [ -z "${CSP_REPORT_TOKEN:-}" ]; then
+            echo "CSP_REPORT_TOKEN is not set; skipping"
+            echo "verified=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python - <<'PY'
           import os
           import sys
           import requests
 
-          token = os.environ.get("CSP_REPORT_TOKEN")
-          if not token:
-              print("CSP_REPORT_TOKEN is not set; skipping")
-              sys.exit(0)
           url = os.environ["SITE_URL"].rstrip("/") + "/api/csp-summary"
-          response = requests.get(url, headers={"X-CSP-Token": token}, timeout=30)
+          response = requests.get(
+              url,
+              headers={"X-CSP-Token": os.environ["CSP_REPORT_TOKEN"]},
+              timeout=30,
+          )
           response.raise_for_status()
           summary = response.json()
           print(summary)
-          if summary.get("reports_1h", 0) > 0:
+          threshold = max(1, int(os.environ.get("CSP_ALERT_THRESHOLD", "5")))
+          reports = int(summary.get("reports_1h", 0) or 0)
+          if reports >= threshold:
+              print(f"CSP reports in last hour: {reports} (threshold {threshold})")
               sys.exit(2)
+          print(f"CSP reports in last hour: {reports} (below threshold {threshold})")
           PY
+          echo "verified=true" >> "$GITHUB_OUTPUT"
       - name: Open an issue on CSP reports
         if: failure()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -71,7 +83,7 @@ jobs:
               });
             }
       - name: Close resolved CSP issue
-        if: success()
+        if: success() && steps.check.outputs.verified == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |

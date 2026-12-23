@@ -88,6 +88,9 @@ def hidden_links():
             return set(_HIDDEN_CACHE["links"])
         links = _load_list(HIDDEN_KEY, HIDDEN_FILE)
         if links is None:
+            # Negative-cache the outage for the cache window so per-deal
+            # filtering does not retry a down store for every row.
+            _HIDDEN_CACHE["at"] = now
             return set(_HIDDEN_CACHE["links"])
         links = {str(link) for link in links if link}
         _HIDDEN_CACHE.update(at=now, links=links)
@@ -131,6 +134,7 @@ def custom_filters():
             return list(_FILTER_CACHE["words"])
         words = _load_list(FILTER_KEY, FILTER_FILE)
         if words is None:
+            _FILTER_CACHE["at"] = now
             return list(_FILTER_CACHE["words"])
         words = [
             " ".join(str(word).lower().split())[:80]
@@ -239,12 +243,15 @@ def _save(records):
 
 
 def add(report, now=None):
-    """Add a report, de-duplicating the same reason/link for 24 hours."""
+    """Add a report, de-duplicating the same reason/link for 24 hours.
+
+    Returns "added", "duplicate", or "unavailable" (store unreadable/write failed).
+    """
     now = time.time() if now is None else now
     with _LOCK:
         records = _load()
         if records is None:
-            return False
+            return "unavailable"
         cutoff = now - TTL
         records = [
             item for item in records
@@ -256,16 +263,17 @@ def add(report, now=None):
             and now - float(item.get("at") or 0) < DEDUPE_WINDOW
             for item in records
         )
-        if not duplicate:
-            records.append({
-                **report,
-                "id": secrets.token_hex(8),
-                "status": "open",
-                "at": now,
-            })
-            if not _save(records[-MAX_RECORDS:]):
-                return False
-        return not duplicate
+        if duplicate:
+            return "duplicate"
+        records.append({
+            **report,
+            "id": secrets.token_hex(8),
+            "status": "open",
+            "at": now,
+        })
+        if not _save(records[-MAX_RECORDS:]):
+            return "unavailable"
+        return "added"
 
 
 def resolve(report_id):

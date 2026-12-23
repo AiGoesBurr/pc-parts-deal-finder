@@ -95,8 +95,87 @@ def _clean_cache(data):
 
 
 _mem_cache = {}
+_meta_cache = {}
+MEM_CACHE_MAX_REGIONS = 2
+META_CACHE_MAX_REGIONS = 64
 _cache_locks = {}
 _cache_locks_guard = threading.Lock()
+
+
+def _meta_from_payload(payload):
+    counts = {}
+    for key in DATA_KEYS:
+        value = payload.get(key)
+        counts[key] = len(value) if isinstance(value, list) else 0
+    return {
+        "available": bool(payload),
+        "saved_at": payload.get("_saved_at"),
+        "saved_at_iso": payload.get("_saved_at_iso"),
+        "counts": counts,
+        "region": payload.get("_region"),
+    }
+
+
+def _evict_mem_cache():
+    while len(_mem_cache) > MEM_CACHE_MAX_REGIONS:
+        oldest = next(iter(_mem_cache))
+        _mem_cache.pop(oldest, None)
+
+
+def cache_metadata(region="us"):
+    """Return small metadata for a region without retaining its full cache.
+
+    Used by /health so one poll does not decode and keep every regional
+    snapshot in memory. A full cache is read transiently only when no matching
+    in-memory entry or metadata is available (for example after a new gz file
+    was written by the scheduled refresh).
+    """
+    region = _valid_region(region)
+    base = _cache_path(region)
+    candidates = []
+    for path, is_gz in ((base, False), (base + ".gz", True)):
+        try:
+            if os.path.exists(path):
+                candidates.append((os.path.getmtime(path), path, is_gz))
+        except OSError:
+            continue
+    if not candidates:
+        return {"available": False, "saved_at": None,
+                "saved_at_iso": None, "counts": {}, "region": region}
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    for mtime, path, is_gz in candidates:
+        entry = _mem_cache.get(region)
+        if entry and entry[0] == mtime and entry[2] == path:
+            meta = _meta_from_payload(entry[1])
+            _meta_cache[region] = (mtime, path, meta)
+            return dict(meta)
+        meta_entry = _meta_cache.get(region)
+        if meta_entry and meta_entry[0] == mtime and meta_entry[1] == path:
+            return dict(meta_entry[2])
+        try:
+            if is_gz:
+                with gzip.open(path, "rt", encoding="utf-8") as handle:
+                    data = json.load(handle)
+            else:
+                with open(path, encoding="utf-8") as handle:
+                    data = json.load(handle)
+            if not isinstance(data, dict):
+                logger.warning("cache %s is not a JSON object", path)
+                continue
+            data = _clean_cache(data)
+        except Exception as exc:
+            logger.warning("could not read cache metadata %s: %s", path, exc)
+            continue
+        meta = _meta_from_payload(data)
+        _meta_cache[region] = (mtime, path, meta)
+        while len(_meta_cache) > META_CACHE_MAX_REGIONS:
+            oldest = next(iter(_meta_cache))
+            if oldest == region:
+                break
+            _meta_cache.pop(oldest, None)
+        return dict(meta)
+    return {"available": False, "saved_at": None,
+            "saved_at_iso": None, "counts": {}, "region": region}
 
 
 def _region_lock(region):
@@ -131,6 +210,8 @@ def _load_cache(region):
     for mtime, path, is_gz in candidates:
         entry = _mem_cache.get(region)
         if entry and entry[0] == mtime and entry[2] == path:
+            _mem_cache.pop(region, None)
+            _mem_cache[region] = entry
             return entry[1]
         try:
             if is_gz:
@@ -144,6 +225,8 @@ def _load_cache(region):
                 continue
             data = _clean_cache(data)
             _mem_cache[region] = (mtime, data, path)
+            _evict_mem_cache()
+            _meta_cache[region] = (mtime, path, _meta_from_payload(data))
             return data
         except Exception as exc:
             logger.warning("could not load cache %s: %s", path, exc)
@@ -169,6 +252,12 @@ def _save_cache(payload, region):
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, path)
+    try:
+        _meta_cache[region] = (
+            os.path.getmtime(path), path, _meta_from_payload(payload),
+        )
+    except OSError:
+        pass
 
 def is_stale(cache):
     if not cache:
@@ -543,30 +632,54 @@ def _do_scrape(region="us"):
         payload["_currency_symbol"] = CURRENCY_SYMBOL.get(cur, "$")
         payload["_fx_ok"] = rate is not None
         usd_keys = {"cpus", "gpus", "prebuilts"}
+        fx_kept = []
         for key in DATA_KEYS:
-            for row in payload.get(key) or []:
-                if not isinstance(row, dict):
+            rows = payload.get(key) or []
+            has_usd = key in usd_keys or any(
+                isinstance(row, dict) and row.get("_usd") for row in rows
+            )
+            if not has_usd:
+                continue
+            if rate is None:
+                old_rows = (cache or {}).get(key) or []
+                if old_rows:
+                    # Keep already-converted previous rows instead of nulling
+                    # every USD-native price during an FX outage.
+                    payload[key] = old_rows
+                    fx_kept.append(key)
                     continue
-                if key not in usd_keys and not row.get("_usd"):
-                    continue
-                if rate is None:
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    if key not in usd_keys and not row.get("_usd"):
+                        continue
                     row["price"] = None
                     row["value"] = None
                     if "price_per_gb" in row:
                         row["price_per_gb"] = None
                     if "price_per_watt" in row:
                         row["price_per_watt"] = None
-                elif rate != 1.0:
-                    _convert_row_price(key, row, rate)
-                row.pop("_usd", None)
+                    row.pop("_usd", None)
+            else:
+                if rate != 1.0:
+                    for row in rows:
+                        if not isinstance(row, dict):
+                            continue
+                        if key not in usd_keys and not row.get("_usd"):
+                            continue
+                        _convert_row_price(key, row, rate)
+                for row in rows:
+                    if isinstance(row, dict):
+                        row.pop("_usd", None)
         # keep the last good data for any source that failed or came back much smaller
-        kept = []
+        kept = list(fx_kept)
         for k in DATA_KEYS:
             new_rows = payload.get(k) or []
             old_rows = (cache or {}).get(k) or []
             if old_rows and len(new_rows) < 0.5 * len(old_rows):
                 payload[k] = old_rows
-                kept.append(k)
+                if k not in kept:
+                    kept.append(k)
         payload["_kept_previous"] = kept
         # annotate price change vs previous scrape
         for k, rows in payload.items():

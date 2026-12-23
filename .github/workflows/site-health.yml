@@ -25,17 +25,44 @@ jobs:
           python-version: "3.11"
       - run: pip install requests==2.34.2 beautifulsoup4==4.15.0 defusedxml==0.7.1
       - name: Check live site
+        id: site_check
         env:
           # Use the public, Cloudflare-fronted host for the daily smoke check.
           # The full crawl is manual and should run against the local origin:
           #   py -3.11 scripts/site_health.py --base-url http://127.0.0.1:5000 --all --head
           BASE_URL: ${{ vars.SITE_URL || vars.HEALTH_URL || vars.DAST_URL || 'https://pc-parts-an-deals.foo' }}
+          SITE_HEALTH_SUMMARY: ${{ runner.temp }}/site-health-summary.json
         run: |
           if [ "${{ github.event.inputs.full }}" = "true" ]; then
-            python scripts/site_health.py --base-url "$BASE_URL" --all --head
+            python scripts/site_health.py --base-url "$BASE_URL" --all --head --summary-file "$SITE_HEALTH_SUMMARY"
           else
-            python scripts/site_health.py --base-url "$BASE_URL" --smoke
+            python scripts/site_health.py --base-url "$BASE_URL" --smoke --summary-file "$SITE_HEALTH_SUMMARY"
           fi
+      - name: Verify check coverage
+        id: verify
+        if: success()
+        env:
+          SITE_HEALTH_SUMMARY: ${{ runner.temp }}/site-health-summary.json
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          path = os.environ["SITE_HEALTH_SUMMARY"]
+          try:
+              with open(path, encoding="utf-8") as handle:
+                  data = json.load(handle)
+          except (OSError, ValueError):
+              print("No valid site health summary; not treating run as verified")
+              verified = False
+          else:
+              failures = int(data.get("failures", 1))
+              skipped = int(data.get("skipped", 1))
+              verified = failures == 0 and skipped == 0
+              print(f"failures={failures} skipped={skipped} verified={verified}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"verified={'true' if verified else 'false'}\n")
+          PY
       - name: Open an issue on failure
         if: failure()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -65,7 +92,7 @@ jobs:
               });
             }
       - name: Close resolved site health issue
-        if: success()
+        if: success() && steps.verify.outputs.verified == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |

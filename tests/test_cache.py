@@ -121,6 +121,25 @@ def test_convert_row_price_refreshes_derived_values():
     assert psu["value"] == 2.5
 
 
+def test_scratch_resistant_case_is_not_treated_as_used():
+    import ranking
+    scratch = {
+        "name": "Fractal Design North ATX Case Scratch-Resistant Glass",
+        "price": 100, "form_factor": "ATX",
+    }
+    assert ranking.is_eligible("case", scratch) is True
+    scratched = {
+        "name": "Fractal Design North ATX Case Scratched Glass",
+        "price": 100, "form_factor": "ATX",
+    }
+    assert ranking.is_eligible("case", scratched) is False
+    scratch_dent = {
+        "name": "Fractal Design North ATX Case Scratch and Dent",
+        "price": 100, "form_factor": "ATX",
+    }
+    assert ranking.is_eligible("case", scratch_dent) is False
+
+
 def test_failed_cpu_scrape_does_not_double_convert_retained_prices(monkeypatch):
     import scrapers.passmark as passmark
     import scrapers.pcpp as pcpp
@@ -148,6 +167,64 @@ def test_failed_cpu_scrape_does_not_double_convert_retained_prices(monkeypatch):
     assert saved["cpus"][0]["price"] == 400
     assert saved["_currency"] == "GBP"
     assert "cpus" in saved["_kept_previous"]
+
+
+def test_fx_failure_keeps_previous_prices(monkeypatch):
+    import scrapers.passmark as passmark
+    import scrapers.pcpp as pcpp
+    import scrapers.prebuilt as prebuilt
+
+    old = {
+        "cpus": [{"name": "Test CPU 9999X", "price": 400, "mark": 1000}],
+        "_saved_at": 123,
+    }
+    monkeypatch.setattr(cache, "load_cache", lambda region="us": old)
+    monkeypatch.setattr(cache, "_fx_rate", lambda region: None)
+    monkeypatch.setattr(cache, "_load_history", lambda region="us": [])
+    monkeypatch.setattr(cache, "_save_history", lambda history, region="us": None)
+    monkeypatch.setattr(passmark, "scrape_cpus", lambda: [
+        {"name": "Test CPU 9999X", "price": 100, "mark": 1000},
+    ])
+    monkeypatch.setattr(passmark, "scrape_gpus", lambda: [])
+    monkeypatch.setattr(pcpp, "scrape_parts", lambda region="us": {})
+    monkeypatch.setattr(pcpp, "scrape_cpu_cores", lambda region="us": [])
+    monkeypatch.setattr(pcpp, "scrape_gpu_specs", lambda region="us": [])
+    monkeypatch.setattr(prebuilt, "scrape_prebuilts", lambda: [])
+
+    saved = {}
+    monkeypatch.setattr(cache, "save_cache", lambda payload, region="us": saved.update(payload))
+    cache._do_scrape("uk")
+
+    assert saved["_fx_ok"] is False
+    assert saved["cpus"][0]["price"] == 400
+    assert "cpus" in saved["_kept_previous"]
+
+
+def test_cache_metadata_and_bounded_region_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "_mem_cache", {})
+    monkeypatch.setattr(cache, "_meta_cache", {})
+    paths = {}
+    for region in ("us", "uk", "ca"):
+        path = tmp_path / f"cache_{region}.json"
+        path.write_text(json.dumps({
+            "cpus": [{"name": f"{region} cpu", "price": 1}],
+            "_saved_at": 100,
+            "_saved_at_iso": "2026-12-22T00:00:00",
+            "_region": region,
+        }), encoding="utf-8")
+        paths[region] = str(path)
+    monkeypatch.setattr(cache, "_cache_path", lambda region="us": paths[region])
+
+    meta = cache.cache_metadata("us")
+    assert meta["available"] is True
+    assert meta["saved_at"] == 100
+    assert meta["counts"]["cpus"] == 1
+    assert cache._mem_cache == {}
+
+    for region in ("us", "uk", "ca"):
+        cache.load_cache(region)
+    assert len(cache._mem_cache) == cache.MEM_CACHE_MAX_REGIONS
+    assert "ca" in cache._mem_cache
 
 
 def test_cpu_price_override_updates_value():

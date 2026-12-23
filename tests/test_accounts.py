@@ -94,6 +94,28 @@ def test_account_suppress_marks_address_and_blocks_magic_links(tmp_path, monkeyp
     assert accounts.lookup_session("session-token") is None
     assert accounts.request_magic("bounce@example.com", "https://example.com") is False
     assert accounts.suppress("absent@example.com") is True
+    assert accounts.request_magic("absent@example.com", "https://example.com") is False
+
+
+def test_account_magic_links_are_throttled_per_address(tmp_path, monkeypatch):
+    monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
+    monkeypatch.setattr(accounts.upstash, "configured", lambda: False)
+    monkeypatch.setattr(accounts, "MAGIC_EMAIL_COOLDOWN", 0)
+    monkeypatch.setattr(accounts, "MAGIC_EMAILS_PER_DAY", 2)
+    sent = []
+    _capture_email(monkeypatch, sent)
+    assert accounts.request_magic("a@example.com", "https://example.com") is True
+    assert accounts.request_magic("a@example.com", "https://example.com") is True
+    assert len(sent) == 2
+    assert accounts.request_magic("a@example.com", "https://example.com") is False
+    assert len(sent) == 2
+
+    sent.clear()
+    monkeypatch.setattr(accounts, "MAGIC_EMAIL_COOLDOWN", 300)
+    monkeypatch.setattr(accounts, "MAGIC_EMAILS_PER_DAY", 20)
+    assert accounts.request_magic("b@example.com", "https://example.com") is True
+    assert accounts.request_magic("b@example.com", "https://example.com") is False
+    assert len(sent) == 1
 
 
 def test_account_session_cookie_is_secure_and_httponly(monkeypatch):

@@ -47,6 +47,39 @@ def test_build_returns_closest_when_budget_is_too_low():
     assert fit["total"] <= 500
 
 
+def test_concurrent_autobuild_budgets_do_not_race(monkeypatch):
+    import threading
+    import time
+
+    cache = {"_saved_at": 1, "_region": "us"}
+    results = []
+    errors = []
+
+    def fake_build(cache_data, budget):
+        time.sleep(0.01)
+        return {"ok": True, "budget": budget}
+
+    def worker(budget):
+        try:
+            results.append(autobuild.build_within_budget(cache, budget))
+        except Exception as exc:
+            errors.append(exc)
+
+    monkeypatch.setattr(autobuild, "_build", fake_build)
+    monkeypatch.setattr(autobuild, "_results", {})
+    threads = [
+        threading.Thread(target=worker, args=(budget,))
+        for budget in (500, 600, 700, 800)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5)
+    assert not [t for t in threads if t.is_alive()]
+    assert not errors
+    assert sorted(item["budget"] for item in results) == [500, 600, 700, 800]
+
+
 def test_attempt_picks_a_cheaper_gpu_that_fits_the_total_budget():
     cpu = _row("AMD Ryzen 5 7600", 290, mark=20000, tdp=65, socket="AM5")
     board = _row("Test B650", 120, socket="AM5", form_factor="ATX", max_ram_gb=128)

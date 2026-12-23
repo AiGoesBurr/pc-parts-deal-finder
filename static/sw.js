@@ -70,7 +70,7 @@ self.addEventListener("fetch", e => {
   // The manifest changes rarely, but an immutable HTTP cache would hide icon
   // or name updates forever. Prefer the network and fall back to cache.
   if (url.pathname === "/static/manifest.json") {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, {cache: "no-cache"}).then(res => {
       if (res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(req, copy));

@@ -15,9 +15,9 @@ import threading
 import time
 from urllib.parse import urljoin, urlsplit
 
-import requests
 from bs4 import BeautifulSoup
 
+import pinned_http
 import url_guard
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
@@ -135,7 +135,8 @@ def load_checks():
             return dict(_CACHE["checks"])
         checks = _load()
         if checks is None:
-            return {}
+            _CACHE["at"] = now
+            return dict(_CACHE["checks"])
         _CACHE.update(at=now, checks=checks)
         return dict(checks)
 
@@ -203,6 +204,10 @@ def extract_price(html):
     return _number(match.group(1)) if match else None
 
 
+def _open_pinned(url):
+    return pinned_http.open_pinned(url, headers=HEADERS, timeout=TIMEOUT)
+
+
 def fetch_price(url):
     """Return (status, price) for a direct retailer URL."""
     current = url
@@ -211,26 +216,27 @@ def fetch_price(url):
         if not normalized:
             return "blocked", None
         try:
-            response = requests.get(
-                normalized, headers=HEADERS, timeout=TIMEOUT,
-                allow_redirects=False,
-            )
-            try:
-                if response.status_code in (301, 302, 303, 307, 308):
-                    location = response.headers.get("Location")
-                    if not location:
-                        return "blocked", None
-                    current = urljoin(normalized, location)
-                    continue
-                if response.status_code in (401, 403, 405, 429):
-                    return "blocked", None
-                if response.status_code != 200:
-                    return "unavailable", None
-                return "ok", extract_price(response.text)
-            finally:
-                response.close()
-        except requests.RequestException:
+            response = _open_pinned(normalized)
+        except pinned_http.UnsafeTarget:
+            return "blocked", None
+        except pinned_http.PinnedFetchError:
             return "error", None
+        try:
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                if not location:
+                    return "blocked", None
+                current = urljoin(normalized, location)
+                continue
+            if response.status_code in (401, 403, 405, 429):
+                return "blocked", None
+            if response.status_code != 200:
+                return "unavailable", None
+            return "ok", extract_price(response.text)
+        finally:
+            close = getattr(response, "close", None)
+            if close:
+                close()
     return "blocked", None
 
 

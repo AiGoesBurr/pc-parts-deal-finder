@@ -336,7 +336,8 @@ def case_fits_board(board, case):
 
 
 USED_RE = re.compile(
-    r"\b(?:refurbished|used|renewed|open\s*box|pre-?owned|returned|2nd\s*hand|scratch)\b",
+    r"\b(?:refurbished|used|renewed|open\s*box|pre-?owned|returned|2nd\s*hand|"
+    r"scratched|scratch\s*(?:and|&)\s*dent)\b",
     re.I,
 )
 

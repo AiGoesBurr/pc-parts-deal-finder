@@ -6,6 +6,7 @@ data freshness. Prints a compact report and exits non-zero on regressions.
 import argparse
 import concurrent.futures
 import json
+import os
 import random
 import re
 import time
@@ -239,6 +240,7 @@ def main():
     parser.add_argument("--timeout", type=float, default=20)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--deal-images", type=int, default=8)
+    parser.add_argument("--summary-file", default=os.environ.get("SITE_HEALTH_SUMMARY", ""))
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
     session = requests.Session()
@@ -316,6 +318,12 @@ def main():
     if skipped:
         print(f"edge challenge skipped {skipped} checks")
 
+    if args.summary_file:
+        try:
+            with open(args.summary_file, "w", encoding="utf-8") as handle:
+                json.dump({"failures": len(failures), "skipped": skipped}, handle)
+        except OSError as exc:
+            print(f"could not write summary file: {exc}")
     if failures:
         print(f"FAIL: {len(failures)} issue(s)")
         for failure in failures[:100]:

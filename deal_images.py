@@ -6,9 +6,9 @@ import threading
 import time
 from urllib.parse import urljoin
 
-import requests
 from PIL import Image, ImageOps
 
+import pinned_http
 import url_guard
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -111,13 +111,17 @@ def _prune_cache():
         total -= size
 
 
+def _open_pinned(url, headers, timeout):
+    return pinned_http.open_pinned(url, headers=headers, timeout=timeout)
+
+
 def _download(url):
     """Fetch an allowlisted image without following redirects off the list."""
     for _ in range(MAX_REDIRECTS + 1):
-        response = requests.get(
-            url, headers=HEADERS, timeout=TIMEOUT, stream=True,
-            allow_redirects=False,
-        )
+        try:
+            response = _open_pinned(url, HEADERS, TIMEOUT)
+        except (pinned_http.UnsafeTarget, pinned_http.PinnedFetchError):
+            return None
         try:
             if response.status_code in (301, 302, 303, 307, 308):
                 location = response.headers.get("Location")
@@ -129,7 +133,8 @@ def _download(url):
                 if not url:
                     return None
                 continue
-            response.raise_for_status()
+            if response.status_code >= 400:
+                return None
             content_type = (
                 response.headers.get("Content-Type") or ""
             ).split(";")[0].strip().lower()
@@ -188,8 +193,8 @@ def fetch(url, width=160):
             out = io.BytesIO()
             image.save(out, "WEBP", quality=82, method=6)
             payload = out.getvalue()
-    except (OSError, ValueError, requests.RequestException,
-            Image.DecompressionBombError):
+    except (OSError, ValueError, pinned_http.UnsafeTarget,
+            pinned_http.PinnedFetchError, Image.DecompressionBombError):
         return None
     try:
         _save_cached(path, payload)

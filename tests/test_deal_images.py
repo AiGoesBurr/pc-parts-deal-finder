@@ -1,6 +1,7 @@
 import io
+import socket
 
-import requests
+import pinned_http
 from PIL import Image
 
 import app as app_module
@@ -18,10 +19,13 @@ class FakeResponse:
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            raise requests.HTTPError(f"status {self.status_code}")
+            raise RuntimeError(f"status {self.status_code}")
 
     def iter_content(self, _size):
         yield self.payload
+
+    def close(self):
+        pass
 
 
 def _png():
@@ -62,15 +66,24 @@ def test_fetch_resizes_and_caches(tmp_path, monkeypatch):
 def test_fetch_rejects_oversize_and_non_image(tmp_path, monkeypatch):
     monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(
-        deal_images.requests, "get",
+        deal_images, "_open_pinned",
         lambda *a, **k: FakeResponse(b"x" * (deal_images.MAX_BYTES + 1)),
     )
     assert deal_images.fetch("https://www.techbargains.com/big.png", 160) is None
     monkeypatch.setattr(
-        deal_images.requests, "get",
+        deal_images, "_open_pinned",
         lambda *a, **k: FakeResponse(b"<html>", content_type="text/html"),
     )
     assert deal_images.fetch("https://www.techbargains.com/bad.png", 160) is None
+
+
+def test_fetch_rejects_private_resolved_addresses(tmp_path, monkeypatch):
+    monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
+    for address in ("127.0.0.1", "10.0.0.5", "169.254.169.254"):
+        def fake_getaddrinfo(host, port, *args, _address=address, **kwargs):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (_address, port))]
+        monkeypatch.setattr(pinned_http.socket, "getaddrinfo", fake_getaddrinfo)
+        assert deal_images.fetch("https://www.techbargains.com/x.png", 160) is None
 
 
 class RedirectResponse:
@@ -85,11 +98,11 @@ def test_fetch_does_not_follow_redirects_off_the_allowlist(tmp_path, monkeypatch
     monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
     calls = []
 
-    def fake_get(url, **kwargs):
+    def fake_get(url, headers=None, timeout=None):
         calls.append(url)
         return RedirectResponse()
 
-    monkeypatch.setattr(deal_images.requests, "get", fake_get)
+    monkeypatch.setattr(deal_images, "_open_pinned", fake_get)
     url = "https://www.techbargains.com/redirect.png"
     assert deal_images.fetch(url, 160) is None
     assert calls == [url]
@@ -99,7 +112,7 @@ def test_fetch_rejects_decompression_bombs(tmp_path, monkeypatch):
     monkeypatch.setattr(deal_images, "CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(deal_images, "MAX_PIXELS", 1000)
     monkeypatch.setattr(
-        deal_images.requests, "get", lambda *a, **k: FakeResponse(_png())
+        deal_images, "_open_pinned", lambda *a, **k: FakeResponse(_png())
     )
     assert deal_images.fetch("https://www.techbargains.com/huge.png", 160) is None
 

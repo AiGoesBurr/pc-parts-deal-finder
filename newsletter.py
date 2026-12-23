@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 import requests
 
+import alerts as alert_suppression
 from lib import redis as upstash
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
@@ -47,6 +48,9 @@ def enabled():
     return bool(_resend_key() and _from_email())
 MAX_RECORDS = 5000
 UNCONFIRMED_TTL = 14 * 86400
+EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
+EMAIL_CONFIRMATIONS_PER_DAY = 20
+MAX_CONFIRMATION_SENDS = 20
 _LOCK = threading.RLock()
 logger = __import__("logging").getLogger(__name__)
 
@@ -143,6 +147,8 @@ def _send_email(to_email, subject, html_body, text_body, token, base_url=None):
 
 def subscribe(email, base_url):
     email = str(email or "").strip().lower()
+    if alert_suppression.is_suppressed(email):
+        return False
     now = time.time()
     with _LOCK:
         records = _load_strict()
@@ -156,6 +162,32 @@ def subscribe(email, base_url):
         existing = next((r for r in records if r.get("email") == email), None)
         if existing and existing.get("confirmed"):
             return True
+        day_ago = now - 86400
+        sends = []
+        if existing:
+            for value in existing.get("confirmation_sends") or []:
+                try:
+                    sent_at = float(value)
+                except (TypeError, ValueError):
+                    continue
+                if sent_at >= day_ago:
+                    sends.append(sent_at)
+            legacy = existing.get("confirmation_sent_at")
+            if legacy is not None:
+                try:
+                    sent_at = float(legacy)
+                except (TypeError, ValueError):
+                    sent_at = 0.0
+                if sent_at >= day_ago and sent_at not in sends:
+                    sends.append(sent_at)
+            sends.sort()
+        email_allowed = (
+            len(sends) < EMAIL_CONFIRMATIONS_PER_DAY
+            and (not sends or now - max(sends) >= EMAIL_CONFIRMATION_COOLDOWN)
+        )
+        if not email_allowed:
+            # Keep the existing token/record intact when we cannot send now.
+            return True
         if existing is None:
             if len(records) >= MAX_RECORDS:
                 return False
@@ -163,9 +195,11 @@ def subscribe(email, base_url):
             records.append(existing)
         existing["token"] = secrets.token_urlsafe(24)
         existing["confirmed"] = False
+        existing["confirmation_sent_at"] = now
+        existing["confirmation_sends"] = (sends + [now])[-MAX_CONFIRMATION_SENDS:]
         if not _save(records):
             return False
-    token = existing["token"]
+        token = existing["token"]
     confirm = f"{(base_url or _base_url() or '').rstrip('/')}/newsletter/confirm?token={token}"
     text = (
         "Confirm the weekly PC deals email.\n\n"
@@ -194,13 +228,16 @@ def lookup(token):
 
 
 def confirm(token):
+    token = str(token or "")
+    if not token:
+        return None
     with _LOCK:
         records = _load_strict()
         if records is None:
             return None
         record = next(
             (r for r in records if secrets.compare_digest(
-                str(r.get("token") or ""), str(token or "")
+                str(r.get("token") or ""), token
             )),
             None,
         )
@@ -214,6 +251,9 @@ def confirm(token):
 
 
 def unsubscribe(token):
+    token = str(token or "")
+    if not token:
+        return False
     with _LOCK:
         records = _load_strict()
         if records is None:
@@ -221,7 +261,7 @@ def unsubscribe(token):
         kept = [
             record for record in records
             if not secrets.compare_digest(
-                str(record.get("token") or ""), str(token or "")
+                str(record.get("token") or ""), token
             )
         ]
         if len(kept) == len(records):
@@ -231,11 +271,13 @@ def unsubscribe(token):
         return True
 
 
-def suppress(email):
+def suppress(email, persist=True):
     """Remove an address from the newsletter after a bounce/complaint."""
     email = str(email or "").strip().lower()
     if not email:
         return True
+    if persist and alert_suppression.suppress(email, reason="newsletter") is None:
+        return False
     with _LOCK:
         records = _load_strict()
         if records is None:
@@ -272,7 +314,7 @@ def _weekly_body(deals, base_url):
 
 def send_weekly(deals, base_url):
     today = date.today().isoformat()
-    sent = failed = 0
+    cutoff = (date.today() - timedelta(days=6)).isoformat()
     with _LOCK:
         records = _load_strict()
         if records is None:
@@ -280,23 +322,39 @@ def send_weekly(deals, base_url):
                 "sent": 0, "failed": 0, "subscribers": 0,
                 "error": "subscriber store is unavailable",
             }
-        targets = [record for record in records if record.get("confirmed")]
-        for record in targets:
-            if record.get("last_sent") and record["last_sent"] >= (
-                date.today() - timedelta(days=6)
-            ).isoformat():
-                continue
-            body, text = _weekly_body(deals, base_url)
-            if _send_email(
-                record["email"], "This week's PC deals", body, text,
-                record["token"], base_url,
-            ):
-                record["last_sent"] = today
-                sent += 1
-            else:
-                failed += 1
-        if sent:
-            if not _save(records):
+        targets = [
+            (record.get("email"), record.get("token"))
+            for record in records
+            if record.get("confirmed") and record.get("email")
+            and not (
+                record.get("last_sent")
+                and record["last_sent"] >= cutoff
+            )
+        ]
+    body, text = _weekly_body(deals, base_url)
+    sent = failed = 0
+    updates = {}
+    for email, token in targets:
+        if _send_email(email, "This week's PC deals", body, text, token, base_url):
+            sent += 1
+            updates[email] = today
+        else:
+            failed += 1
+    if updates:
+        with _LOCK:
+            current = _load_strict()
+            if current is None:
+                return {
+                    "sent": sent, "failed": failed, "subscribers": len(targets),
+                    "error": "subscriber store is unavailable",
+                }
+            changed = False
+            for record in current:
+                email = str(record.get("email") or "").strip().lower()
+                if email in updates and record.get("confirmed"):
+                    record["last_sent"] = updates[email]
+                    changed = True
+            if changed and not _save(current):
                 return {
                     "sent": sent, "failed": failed, "subscribers": len(targets),
                     "error": "subscriber store write failed",

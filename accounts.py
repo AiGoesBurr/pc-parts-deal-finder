@@ -16,6 +16,7 @@ import time
 from datetime import datetime, timezone
 
 from lib import redis as upstash
+import alerts as alert_suppression
 import mailer
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
@@ -24,6 +25,9 @@ STORE_KEY = "pcparts:accounts"
 SESSION_COOKIE = "pcparts_session"
 MAGIC_TTL = 20 * 60
 SESSION_TTL = 30 * 86400
+MAGIC_EMAIL_COOLDOWN = 5 * 60
+MAGIC_EMAILS_PER_DAY = 20
+MAX_MAGIC_SENDS = 20
 MAX_ACCOUNTS = 20000
 MAX_SESSIONS = 5
 MAX_WATCHLIST = 200
@@ -190,11 +194,13 @@ def public_state(record):
     return {"email": record.get("email") or "", "state": state}
 
 
-def suppress(email):
+def suppress(email, persist=True):
     """Mark an account address suppressed after a bounce/complaint."""
     email = _normalise_email(email)
     if not email:
         return True
+    if persist and alert_suppression.suppress(email, reason="account") is None:
+        return False
     with _LOCK:
         records = _load_strict()
         if records is None:
@@ -219,6 +225,8 @@ def request_magic(email, base_url):
     email = _normalise_email(email)
     if not _valid_email(email) or not mailer.enabled():
         return False
+    if alert_suppression.is_suppressed(email):
+        return False
     token = secrets.token_urlsafe(32)
     now = _now()
     with _LOCK:
@@ -228,6 +236,31 @@ def request_magic(email, base_url):
         record = next((item for item in records if item.get("email") == email), None)
         if record is not None and record.get("suppressed"):
             return False
+        day_ago = now - 86400
+        sends = []
+        if record is not None:
+            for value in record.get("magic_sends") or []:
+                try:
+                    sent_at = float(value)
+                except (TypeError, ValueError):
+                    continue
+                if sent_at >= day_ago:
+                    sends.append(sent_at)
+            legacy = record.get("magic_sent_at")
+            if legacy is not None:
+                try:
+                    sent_at = float(legacy)
+                except (TypeError, ValueError):
+                    sent_at = 0.0
+                if sent_at >= day_ago and sent_at not in sends:
+                    sends.append(sent_at)
+            sends.sort()
+            email_allowed = (
+                len(sends) < MAGIC_EMAILS_PER_DAY
+                and (not sends or now - max(sends) >= MAGIC_EMAIL_COOLDOWN)
+            )
+            if not email_allowed:
+                return False
         if record is None:
             if len(records) >= MAX_ACCOUNTS:
                 return False
@@ -241,6 +274,8 @@ def request_magic(email, base_url):
             records.append(record)
         record["magic_hash"] = _hash(token)
         record["magic_expires"] = now + MAGIC_TTL
+        record["magic_sent_at"] = now
+        record["magic_sends"] = (sends + [now])[-MAX_MAGIC_SENDS:]
         record["updated_at"] = now
         if not _save(records):
             return False

@@ -46,12 +46,24 @@ jobs:
           # requests before its p95 is meaningful.
           if (latency.get("samples") or 0) >= 50 and (latency.get("p95_ms") or 0) > 3500:
               breaches.append(f"server p95 {latency['p95_ms']}ms > 3500ms")
-          lcp = (vitals.get("LCP") or {}).get("p75")
-          if (vitals.get("LCP") or {}).get("samples", 0) >= 20 and lcp and lcp > 4000:
-              breaches.append(f"LCP p75 {lcp}ms > 4000ms")
-          cls = (vitals.get("CLS") or {}).get("p75")
-          if (vitals.get("CLS") or {}).get("samples", 0) >= 20 and cls and cls > 0.25:
-              breaches.append(f"CLS p75 {cls} > 0.25")
+          lcp_row = vitals.get("LCP") or {}
+          lcp = lcp_row.get("p75")
+          if (
+              lcp_row.get("samples", 0) >= 20
+              and lcp_row.get("clients", 0) >= 5
+              and lcp
+              and lcp > 4000
+          ):
+              breaches.append(f"LCP p75 {lcp}ms > 4000ms ({lcp_row.get('clients', 0)} clients)")
+          cls_row = vitals.get("CLS") or {}
+          cls = cls_row.get("p75")
+          if (
+              cls_row.get("samples", 0) >= 20
+              and cls_row.get("clients", 0) >= 5
+              and cls
+              and cls > 0.25
+          ):
+              breaches.append(f"CLS p75 {cls} > 0.25 ({cls_row.get('clients', 0)} clients)")
 
           token = os.environ.get("RUM_TOKEN") or os.environ.get("CSP_REPORT_TOKEN")
           if token:

@@ -31,7 +31,7 @@ jobs:
           pip install --no-deps -r pcpartpicker-no-deps.txt
 
       - name: Refresh parts data
-        run: python scripts/refresh_data.py
+        run: python scripts/refresh_data.py --publish
 
       - name: Commit refreshed data
         run: |

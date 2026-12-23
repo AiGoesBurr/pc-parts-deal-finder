@@ -104,6 +104,36 @@ def test_csp_reports_are_summarised(monkeypatch):
     assert health["csp"]["reports_1h"] == 1
 
 
+def test_csp_reports_strip_queries_and_control_characters(monkeypatch, caplog):
+    import logging
+    caplog.set_level(logging.WARNING, logger="pcparts.app")
+    monkeypatch.setenv("CSP_REPORT_TOKEN", "csp-secret")
+    app_module._CSP_REPORTS.clear()
+    app_module._CSP_STATS.update(count=0, last=None)
+    client = app.test_client()
+    response = client.post(
+        "/api/csp-report",
+        json={"csp-report": {
+            "violated-directive": "script-src\r\nFAKE",
+            "blocked-uri": "https://cdn.example/x.js?secret=1",
+            "document-uri": "https://example.com/part?token=abc&x=1",
+        }},
+        content_type="application/csp-report",
+    )
+    assert response.status_code == 204
+    summary = client.get(
+        "/api/csp-summary", headers={"X-CSP-Token": "csp-secret"}
+    ).get_json()
+    report = summary["recent"][0]
+    assert report["document"] == "https://example.com/part"
+    assert report["blocked"] == "https://cdn.example/x.js"
+    assert "\r" not in report["directive"] and "\n" not in report["directive"]
+    assert "token=abc" not in caplog.text
+    assert "secret=1" not in caplog.text
+    assert "\r" not in caplog.text
+    assert "script-src FAKE" in caplog.text
+
+
 def test_static_assets_are_cacheable_but_service_worker_is_not():
     client = app.test_client()
     icon = client.get("/static/icons/icon-192.png")
@@ -119,8 +149,15 @@ def test_static_assets_are_cacheable_but_service_worker_is_not():
     assert "max-age=31536000" not in worker.headers["Cache-Control"]
     assert "no-cache" in worker.headers["Cache-Control"]
     page = client.get("/").get_data(as_text=True)
-    assert 'pcparts-static-v8' in page
-    assert "caches.keys()" in page
+    assert "pcparts-static-v8" not in page
+    assert "caches.keys()" not in page
+    manifest = client.get("/static/manifest.json")
+    assert manifest.status_code == 200
+    manifest_cache = manifest.headers.get("Cache-Control", "")
+    assert "max-age=300" in manifest_cache
+    sw_text = Path("static/sw.js").read_text(encoding="utf-8")
+    assert "caches.keys()" in sw_text
+    assert 'fetch(req, {cache: "no-cache"})' in sw_text
 
 
 def test_service_worker_does_not_intercept_api_requests():

@@ -290,6 +290,53 @@ def test_version_reads_git_when_commit_env_is_unknown(monkeypatch):
     assert version["commit"] != "unknown"
 
 
+def test_git_commit_resolution_supports_linked_worktrees(tmp_path):
+    root = tmp_path / "wt"
+    root.mkdir()
+    common = tmp_path / "main-git"
+    (common / "refs" / "heads").mkdir(parents=True)
+    (common / "refs" / "heads" / "main").write_text(
+        "abcdef1234567890abcdef1234567890abcdef12\n", encoding="utf-8"
+    )
+    (common / "packed-refs").write_text(
+        "# pack-refs\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/packed\n",
+        encoding="utf-8",
+    )
+    worktree_git = common / "worktrees" / "wt"
+    worktree_git.mkdir(parents=True)
+    (worktree_git / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (worktree_git / "commondir").write_text("../..\n", encoding="utf-8")
+    (root / ".git").write_text(f"gitdir: {worktree_git}\n", encoding="utf-8")
+    assert app_module._git_commit_from_files(str(root)) == "abcdef123456"
+    (worktree_git / "HEAD").write_text("ref: refs/heads/packed\n", encoding="utf-8")
+    assert app_module._git_commit_from_files(str(root)) == "fedcba987654"
+
+
+def test_health_cache_freshness_uses_24_hour_threshold(monkeypatch):
+    now = time.time()
+    old = now - 25 * 3600
+    monkeypatch.setattr(
+        app_module, "cache_metadata",
+        lambda region="us": {
+            "available": True, "saved_at": old,
+            "saved_at_iso": "old", "counts": {"cpus": 1},
+        },
+    )
+    monkeypatch.setattr(app_module, "_deal_health", {
+        "loaded": True,
+        "entries": {"x": {"status": "alive"}},
+        "summary": {}, "checked_at": now, "running": False,
+        "attempted_at": now, "last_error": None,
+    })
+    response = app.test_client().get("/health")
+    assert response.status_code == 503
+    body = response.get_json()
+    assert body["status"] == "degraded"
+    assert body["cache"]["max_age_hours"] == 24
+    assert body["region_status"]["us"]["fresh"] is False
+    assert body["cache"]["age_hours"] == 25.0
+
+
 def test_version_and_vitals_endpoints(monkeypatch):
     client = app.test_client()
     version = client.get("/version").get_json()
@@ -306,7 +353,22 @@ def test_version_and_vitals_endpoints(monkeypatch):
     ).get_json()
     assert summary["vitals"]["LCP"]["samples"] == 2
     assert summary["vitals"]["LCP"]["p75"] == 4100
+    assert summary["vitals"]["LCP"]["clients"] == 1
     assert "p95_ms" in summary["latency"]
+
+    app_module._VITALS["LCP"].clear()
+    assert client.post(
+        "/api/vitals", json={"name": "LCP", "value": 5000},
+        headers={"CF-Connecting-IP": "1.1.1.1"},
+    ).status_code == 204
+    assert client.post(
+        "/api/vitals", json={"name": "LCP", "value": 6000},
+        headers={"CF-Connecting-IP": "2.2.2.2"},
+    ).status_code == 204
+    summary = client.get(
+        "/api/vitals-summary", headers={"X-RUM-Token": "rum-secret"}
+    ).get_json()
+    assert summary["vitals"]["LCP"]["clients"] == 2
 
     response = client.get("/about")
     assert response.headers.get("Server-Timing", "").startswith("app;dur=")

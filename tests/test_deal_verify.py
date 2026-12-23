@@ -54,6 +54,33 @@ def test_corrupt_price_check_store_skips_write(tmp_path, monkeypatch):
     assert writes == []
 
 
+def test_price_check_store_failure_is_negatively_cached(tmp_path, monkeypatch):
+    monkeypatch.setattr(deal_verify, "STORE_FILE", str(tmp_path / "checks.json"))
+    monkeypatch.setattr(deal_verify, "upstash_configured", lambda: True)
+    calls = []
+
+    def broken(key):
+        calls.append(key)
+        raise RuntimeError("upstash unavailable")
+
+    monkeypatch.setattr(deal_verify, "upstash_get_json_strict", broken)
+    deal_verify._CACHE.update(at=0.0, checks={})
+    for _ in range(20):
+        assert deal_verify.load_checks() == {}
+    assert len(calls) == 1
+
+
+def test_fetch_price_rejects_private_resolved_addresses(monkeypatch):
+    import socket
+    import pinned_http
+
+    for address in ("127.0.0.1", "10.0.0.5"):
+        def fake_getaddrinfo(host, port, *args, _address=address, **kwargs):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (_address, port))]
+        monkeypatch.setattr(pinned_http.socket, "getaddrinfo", fake_getaddrinfo)
+        assert deal_verify.fetch_price("https://www.newegg.com/p/1") == ("blocked", None)
+
+
 def test_price_check_endpoint_requires_token(monkeypatch):
     monkeypatch.delenv("DEAL_LINK_TOKEN", raising=False)
     monkeypatch.delenv("ALERT_CRON_TOKEN", raising=False)

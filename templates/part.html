@@ -284,13 +284,14 @@
       scales: { y: { ticks: { callback: v => "{{ symbol }}" + v } } }
     }
   });
-  document.querySelectorAll("img[data-hide-on-error]").forEach((img) => {
-    img.addEventListener("error", () => img.classList.add("d-none"));
-  });
 })();
 </script>
 {% endif %}
 <script nonce="{{ csp_nonce }}">
+document.querySelectorAll("img[data-hide-on-error]").forEach((img) => {
+  img.addEventListener("error", () => img.classList.add("d-none"));
+  if (img.complete && img.naturalWidth === 0) img.classList.add("d-none");
+});
 document.addEventListener("account:ready", (event) => {
   const input = document.getElementById("alertEmail");
   if (input && !input.value && event.detail && event.detail.email) input.value = event.detail.email;

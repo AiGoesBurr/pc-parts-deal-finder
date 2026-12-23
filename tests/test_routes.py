@@ -147,8 +147,14 @@ def test_api_data_limit_is_clamped(monkeypatch):
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["total"] == 700
-    assert app_module.MAX_DATA_LIMIT == 500
-    assert len(payload["rows"]) == 500
+    assert app_module.MAX_DATA_LIMIT == 350
+    assert len(payload["rows"]) == app_module.MAX_DATA_LIMIT
+
+
+def test_api_data_storage_payload_stays_under_budget():
+    response = app.test_client().get("/api/data/storage?limit=100000")
+    assert response.status_code == 200
+    assert len(response.data) < 250_000
 
 
 def test_oversized_request_bodies_are_rejected():
@@ -1123,6 +1129,9 @@ def test_refresh_auth_fails_closed(monkeypatch):
     c = app.test_client()
     assert c.post("/refresh").status_code == 403
     assert c.post("/api/scrape").status_code == 403
+    monkeypatch.setenv("ENABLE_REFRESH", "1")
+    assert c.post("/refresh").status_code == 403
+    assert c.post("/api/scrape").status_code == 403
 
 
 def test_part_page_rendering_and_redirect():
@@ -1148,6 +1157,13 @@ def test_part_page_rendering_and_redirect():
     assert "/part/gpu/intel-arc-b580" in parts
 
 
+def test_part_page_image_error_handler_survives_empty_history(monkeypatch):
+    monkeypatch.setattr(app_module, "get_price_history", lambda cat, name, region: [])
+    html = app.test_client().get("/part/gpu/intel-arc-b580").get_data(as_text=True)
+    assert 'img[data-hide-on-error]' in html
+    assert "img.naturalWidth === 0" in html
+
+
 def test_part_sitemap_caps_low_value_rows(monkeypatch):
     rows = [
         {"name": f"Test Part {i}", "price": 100, "value": i}
@@ -1157,12 +1173,72 @@ def test_part_sitemap_caps_low_value_rows(monkeypatch):
     monkeypatch.setattr(app_module, "get_data", lambda region=None: fake)
     monkeypatch.setattr(app_module, "is_eligible", lambda cat, row: True)
     monkeypatch.setattr(app_module, "PART_SITEMAP_LIMIT", 2)
-    app_module._PART_SITEMAP_SET_CACHE.pop(("zz", 123), None)
+    monkeypatch.setattr(app_module, "_PART_SITEMAP_SET_CACHE", {})
     sets = app_module._part_sitemap_sets("zz")
     assert sets["cpu"] == {
         app_module.part_slug("Test Part 5"),
         app_module.part_slug("Test Part 4"),
     }
+
+
+def test_low_value_eligible_part_remains_indexable(monkeypatch):
+    rows = [
+        {"name": f"Index Part {i}", "price": 100, "value": i}
+        for i in range(1, 6)
+    ]
+    fake = {"_saved_at": 456, "cpus": rows}
+    monkeypatch.setattr(app_module, "get_data", lambda region=None: fake)
+    monkeypatch.setattr(app_module, "is_eligible", lambda cat, row: True)
+    monkeypatch.setattr(app_module, "PART_SITEMAP_LIMIT", 2)
+    monkeypatch.setattr(app_module, "_PART_SITEMAP_SET_CACHE", {})
+    monkeypatch.setattr(app_module, "_PART_INDEXABLE_SET_CACHE", {})
+    sets = app_module._part_sitemap_sets("zz")
+    assert sets["cpu"] == {
+        app_module.part_slug("Index Part 5"),
+        app_module.part_slug("Index Part 4"),
+    }
+    assert app_module._part_is_indexable("cpu", "Index Part 1", "zz") is True
+
+
+def test_seo_sitemap_is_memoized(monkeypatch):
+    calls = []
+    client = app.test_client()
+    monkeypatch.setattr(app_module, "_available_regions", lambda: ["us"])
+    monkeypatch.setattr(app_module, "get_data", lambda region="us": {"_saved_at": 999})
+    monkeypatch.setattr(app_module, "_sitemap_base", lambda: "https://example.test")
+    monkeypatch.setattr(
+        app_module, "_seo_sitemap_urls",
+        lambda: calls.append(1) or ["/price-history/cpu/x"],
+    )
+    app_module._SEO_SITEMAP_CACHE.clear()
+    first = client.get("/sitemap-seo.xml")
+    second = client.get("/sitemap-seo.xml")
+    assert first.status_code == 200 and second.status_code == 200
+    assert calls == [1]
+    assert "https://example.test/price-history/cpu/x" in first.get_data(as_text=True)
+
+
+def test_hidden_deal_matches_canonical_url(monkeypatch):
+    deals = [
+        {"title": "Test Deal A", "link": "https://slickdeals.net/f/123?utm_source=x",
+         "cat": "gpu", "source": "Slickdeals", "price": 100, "pubDate": ""},
+        {"title": "Test Deal B", "link": "https://slickdeals.net/f/999",
+         "cat": "gpu", "source": "Slickdeals", "price": 100, "pubDate": ""},
+    ]
+    monkeypatch.setattr(app_module, "_deals_cache", {
+        "at": app_module._time.time(), "data": deals,
+        "loading": False, "sources": {}, "loaded": True,
+    })
+    monkeypatch.setattr(
+        app_module.deal_reports, "hidden_links",
+        lambda: {"https://slickdeals.net/f/123"},
+    )
+    monkeypatch.setattr(app_module.deal_verify, "check_for", lambda link: None)
+    monkeypatch.setattr(app_module, "_deal_is_dead", lambda deal: False)
+    result = app_module.fetch_deals()
+    links = [deal["link"] for deal in result]
+    assert "https://slickdeals.net/f/123?utm_source=x" not in links
+    assert "https://slickdeals.net/f/999" in links
 
 
 def test_low_value_part_page_is_noindex(monkeypatch):
@@ -1203,6 +1279,17 @@ def test_price_parser_ignores_gift_cards_and_msrp():
     assert app_module._parse_price("Get a $50 gift card with $500 purchase") is None
     assert app_module._parse_price("Save $300 on this $1,499 HP Omen Gaming Desktop PC") == 1499
     assert app_module._parse_price("$99.99 (was $129.99)") == 99.99
+
+
+def test_price_parser_handles_original_from_coupon_and_ranges():
+    assert app_module._parse_price(
+        "Anker USB C Charger original $17.99 now $9.99 44% off"
+    ) == 9.99
+    assert app_module._parse_price("Logitech MX Master 3S From $56.87") is None
+    assert app_module._parse_price("Widget starting at $79.99") is None
+    assert app_module._parse_price("Save $20 with coupon, now $79.99") == 79.99
+    assert app_module._parse_price("Widget $49.99 - $79.99") is None
+    assert app_module._parse_price("Was $129.99, now $99.99") == 99.99
 
 
 def test_woot_daily_deals_roundup_is_not_ram():
@@ -1254,6 +1341,18 @@ def test_tablets_are_not_ram_deals():
         deal = {"title": title, "cat": "memory"}
         app_module._correct_deal_category(deal)
         assert deal["cat"] == "other", title
+    wacom = "Wacom Intuos Pro Graphics Tablet"
+    assert not app_module._is_known_non_pc_deal(wacom)
+    assert app_module._is_pc_part(wacom)
+    assert app_module._deal_category(wacom) == "mouse"
+
+
+def test_nitro_gpu_is_a_pc_part():
+    gpu = "SAPPHIRE NITRO+ Radeon RX 9070 XT Graphics Card 11348-01-20G"
+    assert app_module._is_pc_part(gpu)
+    assert app_module._deal_category(gpu) == "gpu"
+    assert not app_module._is_pc_part("Nitro 5 AN515-58-50LB 15.6\" 144Hz")
+    assert app_module._deal_category("Acer Nitro V 15 Gaming Laptop") == "prebuilt"
 
 
 def test_more_non_pc_products_are_filtered():
@@ -1792,20 +1891,22 @@ def test_alert_links_do_not_change_state_on_get(monkeypatch, tmp_path):
     assert alerts.lookup(token) is None
 
 
-def test_resend_webhook_verifies_signature_and_suppresses(monkeypatch, tmp_path):
+def test_resend_webhook_verifies_signature_and_suppresses(monkeypatch, tmp_path, caplog):
     import base64
     import hashlib
     import hmac
+    import logging
     import time
     import alerts
     import accounts
     import newsletter
 
+    caplog.set_level(logging.WARNING, logger="pcparts.app")
     _configure_resend = str(tmp_path / "alerts.json")
     monkeypatch.setattr(alerts, "STORE_FILE", _configure_resend)
     monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
-    monkeypatch.setattr(newsletter, "suppress", lambda email: True)
-    monkeypatch.setattr(accounts, "suppress", lambda email: True)
+    monkeypatch.setattr(newsletter, "suppress", lambda email, persist=True: True)
+    monkeypatch.setattr(accounts, "suppress", lambda email, persist=True: True)
     key = b"test-webhook-secret"
     monkeypatch.setenv(
         "RESEND_WEBHOOK_SECRET",
@@ -1832,6 +1933,8 @@ def test_resend_webhook_verifies_signature_and_suppresses(monkeypatch, tmp_path)
     )
     assert good.status_code == 204
     assert alerts.is_suppressed("user@example.com")
+    assert "user@example.com" not in caplog.text
+    assert "suppressed address=" in caplog.text
 
 
 def test_resend_webhook_retries_when_suppression_store_fails(monkeypatch):
@@ -1844,8 +1947,8 @@ def test_resend_webhook_retries_when_suppression_store_fails(monkeypatch):
     monkeypatch.setattr(
         alerts, "suppress", lambda email, reason="bounce": None
     )
-    monkeypatch.setattr(newsletter, "suppress", lambda email: True)
-    monkeypatch.setattr(accounts, "suppress", lambda email: True)
+    monkeypatch.setattr(newsletter, "suppress", lambda email, persist=True: True)
+    monkeypatch.setattr(accounts, "suppress", lambda email, persist=True: True)
     response = app.test_client().post(
         "/api/resend-webhook",
         json={"type": "email.bounced", "data": {"to": ["x@example.com"]}},
