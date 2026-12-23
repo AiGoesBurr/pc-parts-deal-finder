@@ -21,4 +21,7 @@ jobs:
         run: |
           python scripts/build_part_thumbnails.py
           test -z "$(git status --porcelain -- static/img/parts/thumbs)"
-      - run: pip-audit -r requirements.txt
+      # Pillow 13.0.0 has no fixed release yet for CVE-2026-137940
+      # (ImageMath INT32_MIN / -1). This app never uses ImageMath; it only
+      # decodes/resizes untrusted images. Revisit when Pillow publishes a fix.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940

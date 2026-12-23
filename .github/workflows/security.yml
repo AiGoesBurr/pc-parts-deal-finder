@@ -36,7 +36,9 @@ jobs:
             ranking.py retailer_api.py url_guard.py lib/redis.py \
             -lll -f json -o bandit.json
       - name: SCA (Python)
-        run: pip-audit -r requirements.txt -r requirements-push.txt
+        # Pillow 13.0.0 has no fixed release yet for CVE-2026-137940
+        # (ImageMath INT32_MIN / -1); this app never uses ImageMath.
+        run: pip-audit -r requirements.txt -r requirements-push.txt --ignore-vuln CVE-2026-137940
       - name: Secret scanning
         run: |
           detect-secrets scan --all-files \
