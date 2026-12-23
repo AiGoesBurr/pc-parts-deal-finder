@@ -5321,7 +5321,7 @@ def _part_sitemap_sets(region):
 
 
 def _part_indexable_sets(region):
-    """Eligible part slugs per category, independent of the sitemap cap."""
+    """Part slugs with usable data per category, independent of the sitemap cap."""
     version = cache_metadata(region).get("saved_at")
     if version is not None:
         cached = _PART_INDEXABLE_SET_CACHE.get((region, version))
@@ -5336,11 +5336,18 @@ def _part_indexable_sets(region):
     for cat, meta in CATS.items():
         slugs = set()
         for row in data.get(meta["key"], []) or []:
-            if (isinstance(row, dict) and row.get("name")
-                    and is_eligible(cat, row)):
-                slug = part_slug(row["name"])
-                if slug:
-                    slugs.add(slug)
+            if not (isinstance(row, dict) and row.get("name")):
+                continue
+            if not is_eligible(cat, row):
+                try:
+                    priced = float(row.get("price") or 0) > 0
+                except (TypeError, ValueError):
+                    priced = False
+                if not priced:
+                    continue
+            slug = part_slug(row["name"])
+            if slug:
+                slugs.add(slug)
         sets[cat] = slugs
     if len(_PART_INDEXABLE_SET_CACHE) > 10:
         _PART_INDEXABLE_SET_CACHE.clear()

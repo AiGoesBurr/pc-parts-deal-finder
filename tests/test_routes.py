@@ -1186,9 +1186,16 @@ def test_low_value_eligible_part_remains_indexable(monkeypatch):
         {"name": f"Index Part {i}", "price": 100, "value": i}
         for i in range(1, 6)
     ]
+    rows.append({"name": "Index Part Missing Spec", "price": 50, "value": 1})
+    rows.append({"name": "Index Part No Price", "price": None, "value": 1})
     fake = {"_saved_at": 456, "cpus": rows}
     monkeypatch.setattr(app_module, "get_data", lambda region=None: fake)
-    monkeypatch.setattr(app_module, "is_eligible", lambda cat, row: True)
+    monkeypatch.setattr(
+        app_module, "is_eligible",
+        lambda cat, row: row["name"] not in (
+            "Index Part Missing Spec", "Index Part No Price",
+        ),
+    )
     monkeypatch.setattr(app_module, "PART_SITEMAP_LIMIT", 2)
     monkeypatch.setattr(app_module, "_PART_SITEMAP_SET_CACHE", {})
     monkeypatch.setattr(app_module, "_PART_INDEXABLE_SET_CACHE", {})
@@ -1198,6 +1205,12 @@ def test_low_value_eligible_part_remains_indexable(monkeypatch):
         app_module.part_slug("Index Part 4"),
     }
     assert app_module._part_is_indexable("cpu", "Index Part 1", "zz") is True
+    assert app_module._part_is_indexable(
+        "cpu", "Index Part Missing Spec", "zz"
+    ) is True
+    assert app_module._part_is_indexable(
+        "cpu", "Index Part No Price", "zz"
+    ) is False
 
 
 def test_seo_sitemap_is_memoized(monkeypatch):
