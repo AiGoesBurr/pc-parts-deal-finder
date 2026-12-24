@@ -19,6 +19,7 @@ from datetime import date
 import requests
 
 from lib import redis as upstash
+from store_sync import optimistic_update
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +42,7 @@ CONFIRMATION_COOLDOWN = 60
 EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
 EMAIL_CONFIRMATIONS_PER_DAY = 20
 _LOCK = threading.RLock()
+_MUTATION_LOCK = threading.Lock()
 _RUN_LOCK = threading.Lock()
 SUPPRESS_FILE = os.path.join(DATA_DIR, "alert_suppressions.json")
 SUPPRESS_KEY = "pcparts:alert_suppressions"
@@ -101,7 +103,7 @@ def _save_all(records):
     raw = json.dumps(records, ensure_ascii=False)
     if upstash.configured():
         upstash.set(STORE_KEY, raw)
-        return
+        return True
     os.makedirs(os.path.dirname(STORE_FILE), exist_ok=True)
     tmp = STORE_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as handle:
@@ -109,6 +111,14 @@ def _save_all(records):
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(tmp, STORE_FILE)
+    return True
+
+
+def _save_checked(records):
+    try:
+        return _save_all(records) is not False
+    except Exception:
+        return False
 
 
 def _load_suppressed():
@@ -199,28 +209,32 @@ def suppress(email, reason="bounce"):
     email = str(email or "").strip().lower()
     if not email:
         return 0
-    with _store_lock():
-        records = _load_all()
-        if records is None:
-            return None
-        suppressions = _load_suppressed()
-        if suppressions is None:
-            return None
+    if _load_all() is None:
+        return None
+    suppressions = _load_suppressed()
+    if suppressions is None:
+        return None
+    suppressions = [
+        item for item in suppressions if item.get("email") != email
+    ]
+    suppressions.append({
+        "email": email,
+        "reason": str(reason)[:40],
+        "at": time.time(),
+    })
+    if not _save_suppressed(suppressions):
+        return None
+
+    def mutate(records):
         kept = [record for record in records if record.get("email") != email]
-        removed = len(records) - len(kept)
-        suppressions = [
-            item for item in suppressions if item.get("email") != email
-        ]
-        suppressions.append({
-            "email": email,
-            "reason": str(reason)[:40],
-            "at": time.time(),
-        })
-        if not _save_suppressed(suppressions):
-            return None
-        if removed:
-            _save_all(kept)
-        return removed
+        if len(kept) == len(records):
+            return 0, None
+        return len(records) - len(kept), kept
+
+    return optimistic_update(
+        _load_all, _save_checked, mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
 
 
 def _header_text(value, limit=150):
@@ -330,18 +344,13 @@ def _send_alert(record, price, base_url):
 def subscribe(email, cat, name, target, region, slug, base_url):
     email = email.strip().lower()
     now = time.time()
-    send_record = None
-    previous = None
-    was_new = False
-    with _store_lock():
-        records = _load_all()
-        if records is None:
-            return False, "alert storage is unavailable"
-        suppressions = _load_suppressed()
-        if suppressions is None:
-            return False, "alert storage is unavailable"
-        if any(item.get("email") == email for item in suppressions):
-            return False, "this email address cannot receive alerts"
+    suppressions = _load_suppressed()
+    if suppressions is None:
+        return False, "alert storage is unavailable"
+    if any(item.get("email") == email for item in suppressions):
+        return False, "this email address cannot receive alerts"
+
+    def mutate(records):
         records = [
             record for record in records
             if record.get("confirmed")
@@ -352,17 +361,23 @@ def subscribe(email, cat, name, target, region, slug, base_url):
             None,
         )
         day_ago = now - 86400
-        email_sends = [
-            float(other.get("confirmation_sent_at") or 0)
-            for other in records
-            if other.get("email") == email
-        ]
-        email_sends = [sent_at for sent_at in email_sends if sent_at >= day_ago]
+        email_sends = []
+        for other in records:
+            if other.get("email") != email:
+                continue
+            try:
+                sent_at = float(other.get("confirmation_sent_at") or 0)
+            except (TypeError, ValueError):
+                sent_at = 0.0
+            if sent_at >= day_ago:
+                email_sends.append(sent_at)
         email_allowed = (
             len(email_sends) < EMAIL_CONFIRMATIONS_PER_DAY
             and (not email_sends
                  or now - max(email_sends) >= EMAIL_CONFIRMATION_COOLDOWN)
         )
+        previous = None
+        was_new = False
         if existing:
             last_sent_at = float(existing.get("confirmation_sent_at") or 0)
             send_now = email_allowed and now - last_sent_at >= CONFIRMATION_COOLDOWN
@@ -370,7 +385,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 # Do not mutate an existing alert (confirmed or unconfirmed)
                 # when no confirmation email can be sent right now; keep the
                 # previously emailed token valid.
-                return True, "confirmation email already sent recently; try again later"
+                return (True, "confirmation email already sent recently; try again later"), None
             previous = dict(existing)
             if existing.get("confirmed"):
                 # Changing the target of a confirmed alert must go through
@@ -388,9 +403,9 @@ def subscribe(email, cat, name, target, region, slug, base_url):
             record = existing
         else:
             if sum(1 for r in records if r.get("email") == email) >= MAX_PER_EMAIL:
-                return False, "too many alerts for this email"
+                return (False, "too many alerts for this email"), None
             if len(records) >= MAX_RECORDS:
-                return False, "alert limit reached"
+                return (False, "alert limit reached"), None
             token = secrets.token_urlsafe(24)
             record = {
                 "token": token,
@@ -408,84 +423,95 @@ def subscribe(email, cat, name, target, region, slug, base_url):
             was_new = True
             send_now = email_allowed
         if send_now:
-            # Reserve the send before releasing the lock so concurrent
-            # resubmissions respect the cooldown while the email is in flight.
+            # Reserve the send in the stored record so concurrent resubmissions
+            # respect the cooldown while the email is in flight.
             record["confirmation_sent_at"] = now
-        try:
-            _save_all(records)
-        except Exception:
-            return False, "alert storage is unavailable"
-        if send_now:
-            send_record = dict(record)
-    if send_record is None:
-        if not send_now:
-            return True, "confirmation email already sent recently; try again later"
-        return True, "check your inbox for the confirmation email"
+        return {
+            "send_now": bool(send_now),
+            "record": dict(record),
+            "previous": previous,
+            "was_new": was_new,
+        }, records
+
+    outcome = optimistic_update(
+        _load_all, _save_checked, mutate, _MUTATION_LOCK,
+        unavailable=(False, "alert storage is unavailable"),
+        write_failed=(False, "alert storage is unavailable"),
+    )
+    if not isinstance(outcome, dict):
+        return outcome
+    send_now = outcome["send_now"]
+    if not send_now:
+        return True, "confirmation email already sent recently; try again later"
+    send_record = outcome["record"]
     success, error = _send_confirmation(send_record, base_url)
     if not success:
-        with _store_lock():
-            current = _load_all()
-            if current is not None:
-                token = send_record["token"]
-                for index, item in enumerate(current):
-                    if item.get("token") != token:
-                        continue
-                    if was_new:
-                        current.pop(index)
-                    elif previous is not None:
-                        current[index] = previous
-                    try:
-                        _save_all(current)
-                    except Exception:
-                        pass
-                    break
+        token = send_record["token"]
+        previous = outcome["previous"]
+        was_new = outcome["was_new"]
+
+        def rollback(current):
+            for index, item in enumerate(current):
+                if item.get("token") != token:
+                    continue
+                if was_new:
+                    current.pop(index)
+                elif previous is not None:
+                    current[index] = previous
+                else:
+                    current.pop(index)
+                return None, current
+            return None, None
+
+        try:
+            optimistic_update(
+                _load_all, _save_checked, rollback, _MUTATION_LOCK,
+                unavailable=None, write_failed=None,
+            )
+        except Exception:
+            pass
         return False, error
     return True, "check your inbox for the confirmation email"
 
 
 def lookup(token):
     """Return the matching record without changing anything."""
-    with _store_lock():
-        records = _load_all()
-        if records is None:
-            return STORAGE_ERROR
-        return next(
-            (r for r in records if _token_equal(r.get("token"), token)), None
-        )
+    records = _load_all()
+    if records is None:
+        return STORAGE_ERROR
+    return next(
+        (r for r in records if _token_equal(r.get("token"), token)), None
+    )
 
 
 def confirm(token):
-    with _store_lock():
-        records = _load_all()
-        if records is None:
-            return STORAGE_ERROR
+    def mutate(records):
         record = next(
             (r for r in records if _token_equal(r.get("token"), token)), None
         )
         if not record:
-            return None
+            return None, None
         record["confirmed"] = True
         record["confirmed_at"] = time.time()
-        try:
-            _save_all(records)
-        except Exception:
-            return STORAGE_ERROR
-        return record
+        return record, records
+
+    return optimistic_update(
+        _load_all, _save_checked, mutate, _MUTATION_LOCK,
+        unavailable=STORAGE_ERROR, write_failed=STORAGE_ERROR,
+    )
 
 
 def unsubscribe(token):
-    with _store_lock():
-        records = _load_all()
-        if records is None:
-            return None
+    def mutate(records):
         kept = [r for r in records if not _token_equal(r.get("token"), token)]
         if len(kept) == len(records):
-            return False
-        try:
-            _save_all(kept)
-        except Exception:
-            return None
-        return True
+            return False, None
+        return True, kept
+
+    return optimistic_update(
+        _load_all, _save_checked, mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
 
 
 def _send_digest(email, hits, base_url):
@@ -527,18 +553,17 @@ def digest(price_lookup, base_url, now=None):
         return {"checked": 0, "sent": 0, "failed": 0,
                 "storage": storage_label(), "error": "alert digest already running"}
     try:
-        with _store_lock():
-            records = _load_all()
-            if records is None:
-                return {"checked": 0, "sent": 0, "failed": 0,
-                        "storage": storage_label(),
-                        "error": "alert storage is unavailable"}
-            suppressed = _suppressed_emails()
-            if suppressed is None:
-                return {"checked": 0, "sent": 0, "failed": 0,
-                        "storage": storage_label(),
-                        "error": "alert suppression store is unavailable"}
-            work = [dict(record) for record in records]
+        records = _load_all()
+        if records is None:
+            return {"checked": 0, "sent": 0, "failed": 0,
+                    "storage": storage_label(),
+                    "error": "alert storage is unavailable"}
+        suppressed = _suppressed_emails()
+        if suppressed is None:
+            return {"checked": 0, "sent": 0, "failed": 0,
+                    "storage": storage_label(),
+                    "error": "alert suppression store is unavailable"}
+        work = [dict(record) for record in records]
         groups = {}
         for record in work:
             if not record.get("confirmed"):
@@ -562,21 +587,22 @@ def digest(price_lookup, base_url, now=None):
                 failed += 1
                 continue
             sent += 1
-            with _store_lock():
-                current = _load_all()
-                if current is None:
-                    failed += 1
-                    continue
+
+            def mark_digest(current):
                 changed = False
                 for record in current:
                     if record.get("email") == email:
                         record["last_digest"] = today
                         changed = True
-                if changed:
-                    try:
-                        _save_all(current)
-                    except Exception:
-                        failed += 1
+                if not changed:
+                    return True, None
+                return True, current
+
+            if not optimistic_update(
+                _load_all, _save_checked, mark_digest, _MUTATION_LOCK,
+                unavailable=False, write_failed=False,
+            ):
+                failed += 1
     finally:
         _RUN_LOCK.release()
     return {"checked": checked, "sent": sent, "failed": failed,
@@ -591,18 +617,17 @@ def run(price_lookup, base_url):
         return {"checked": 0, "sent": 0, "failed": 0,
                 "storage": storage_label(), "error": "alert run already in progress"}
     try:
-        with _store_lock():
-            records = _load_all()
-            if records is None:
-                return {"checked": 0, "sent": 0, "failed": 0,
-                        "storage": storage_label(),
-                        "error": "alert storage is unavailable"}
-            suppressed = _suppressed_emails()
-            if suppressed is None:
-                return {"checked": 0, "sent": 0, "failed": 0,
-                        "storage": storage_label(),
-                        "error": "alert suppression store is unavailable"}
-            work = [dict(record) for record in records]
+        records = _load_all()
+        if records is None:
+            return {"checked": 0, "sent": 0, "failed": 0,
+                    "storage": storage_label(),
+                    "error": "alert storage is unavailable"}
+        suppressed = _suppressed_emails()
+        if suppressed is None:
+            return {"checked": 0, "sent": 0, "failed": 0,
+                    "storage": storage_label(),
+                    "error": "alert suppression store is unavailable"}
+        work = [dict(record) for record in records]
         updates = {}
         for record in work:
             if not record.get("confirmed"):
@@ -626,24 +651,23 @@ def run(price_lookup, base_url):
             else:
                 failed += 1
         if updates:
-            with _store_lock():
-                current = _load_all()
-                if current is None:
-                    return {"checked": checked, "sent": sent,
-                            "failed": failed + 1, "storage": storage_label(),
-                            "error": "alert storage is unavailable"}
+            def mark_sent(current):
                 changed = False
                 for record in current:
                     if record.get("token") in updates:
                         record["last_sent"] = updates[record["token"]]
                         changed = True
-                if changed:
-                    try:
-                        _save_all(current)
-                    except Exception:
-                        return {"checked": checked, "sent": sent,
-                                "failed": failed + 1, "storage": storage_label(),
-                                "error": "alert storage is unavailable"}
+                if not changed:
+                    return True, None
+                return True, current
+
+            if not optimistic_update(
+                _load_all, _save_checked, mark_sent, _MUTATION_LOCK,
+                unavailable=False, write_failed=False,
+            ):
+                return {"checked": checked, "sent": sent,
+                        "failed": failed + 1, "storage": storage_label(),
+                        "error": "alert storage is unavailable"}
     finally:
         _RUN_LOCK.release()
     return {"checked": checked, "sent": sent, "failed": failed,

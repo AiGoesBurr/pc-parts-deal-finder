@@ -19,6 +19,7 @@ import requests
 
 import alerts as alert_suppression
 from lib import redis as upstash
+from store_sync import optimistic_update
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "newsletter.json")
@@ -54,6 +55,7 @@ EMAIL_CONFIRMATIONS_PER_DAY = 20
 MAX_CONFIRMATION_SENDS = 20
 NEWSLETTER_POSTAL_ADDRESS = os.environ.get("NEWSLETTER_POSTAL_ADDRESS", "")
 _LOCK = threading.RLock()
+_MUTATION_LOCK = threading.Lock()
 logger = __import__("logging").getLogger(__name__)
 
 
@@ -132,6 +134,17 @@ def _header(value, limit=150):
     return " ".join(str(value or "").split())[:limit]
 
 
+def _token_equal(stored, supplied):
+    """Constant-time token check that rejects missing/malformed values."""
+    left, right = str(stored or ""), str(supplied or "")
+    if not left or not right:
+        return False
+    try:
+        return secrets.compare_digest(left, right)
+    except (TypeError, ValueError):
+        return False
+
+
 def _send_email(to_email, subject, html_body, text_body, token, base_url=None):
     resend_key = _resend_key()
     from_email = _from_email()
@@ -165,12 +178,8 @@ def subscribe(email, base_url):
     if alert_suppression.is_suppressed(email):
         return False
     now = time.time()
-    previous = None
-    token = ""
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         records = [
             record for record in records
             if record.get("confirmed")
@@ -178,7 +187,7 @@ def subscribe(email, base_url):
         ]
         existing = next((r for r in records if r.get("email") == email), None)
         if existing and existing.get("confirmed"):
-            return True
+            return True, None
         day_ago = now - 86400
         sends = []
         if existing:
@@ -203,10 +212,11 @@ def subscribe(email, base_url):
             and (not sends or now - max(sends) >= EMAIL_CONFIRMATION_COOLDOWN)
         )
         if not email_allowed:
-            return "throttled"
+            return "throttled", None
+        previous = None
         if existing is None:
             if len(records) >= MAX_RECORDS:
-                return False
+                return False, None
             existing = {"email": email, "created_at": now}
             records.append(existing)
         else:
@@ -215,9 +225,16 @@ def subscribe(email, base_url):
         existing["confirmed"] = False
         existing["confirmation_sent_at"] = now
         existing["confirmation_sends"] = (sends + [now])[-MAX_CONFIRMATION_SENDS:]
-        if not _save(records):
-            return False
-        token = existing["token"]
+        return {"token": existing["token"], "previous": previous}, records
+
+    outcome = optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    )
+    if not isinstance(outcome, dict):
+        return outcome
+    token = outcome["token"]
+    previous = outcome["previous"]
     confirm = f"{(base_url or _base_url() or '').rstrip('/')}/newsletter/confirm?token={token}"
     text = (
         "Confirm the weekly PC deals email.\n\n"
@@ -239,21 +256,28 @@ def subscribe(email, base_url):
     except Exception:
         sent = False
     if not sent:
-        with _store_lock():
-            try:
-                current = _load_strict()
-                if current is not None:
-                    restored = []
-                    for record in current:
-                        if (record.get("email") == email
-                                and record.get("token") == token):
-                            if previous is not None:
-                                restored.append(previous)
-                        else:
-                            restored.append(record)
-                    _save(restored)
-            except Exception:
-                pass
+        def rollback(records):
+            restored = []
+            changed = False
+            for record in records:
+                if (record.get("email") == email
+                        and record.get("token") == token):
+                    changed = True
+                    if previous is not None:
+                        restored.append(previous)
+                else:
+                    restored.append(record)
+            if not changed:
+                return None, None
+            return None, restored
+
+        try:
+            optimistic_update(
+                _load_strict, _save, rollback, _MUTATION_LOCK,
+                unavailable=None, write_failed=None,
+            )
+        except Exception:
+            pass
         return False
     return True
 
@@ -262,57 +286,54 @@ def lookup(token):
     token = str(token or "")
     if not token:
         return None
-    with _store_lock():
-        return next(
-            (record for record in _load() if secrets.compare_digest(
-                str(record.get("token") or ""), token
-            )),
-            None,
-        )
+    return next(
+        (record for record in _load() if _token_equal(
+            record.get("token"), token
+        )),
+        None,
+    )
 
 
 def confirm(token):
     token = str(token or "")
     if not token:
         return None
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return None
+
+    def mutate(records):
         record = next(
-            (r for r in records if secrets.compare_digest(
-                str(r.get("token") or ""), token
-            )),
+            (r for r in records if _token_equal(r.get("token"), token)),
             None,
         )
         if not record:
-            return None
+            return None, None
         record["confirmed"] = True
         record["confirmed_at"] = time.time()
-        if not _save(records):
-            return None
-        return record
+        return record, records
+
+    return optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
 
 
 def unsubscribe(token):
     token = str(token or "")
     if not token:
         return False
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         kept = [
             record for record in records
-            if not secrets.compare_digest(
-                str(record.get("token") or ""), token
-            )
+            if not _token_equal(record.get("token"), token)
         ]
         if len(kept) == len(records):
-            return False
-        if not _save(kept):
-            return False
-        return True
+            return False, None
+        return True, kept
+
+    return bool(optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    ))
 
 
 def suppress(email, persist=True):
@@ -322,17 +343,20 @@ def suppress(email, persist=True):
         return True
     if persist and alert_suppression.suppress(email, reason="newsletter") is None:
         return False
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         kept = [
             record for record in records
             if str(record.get("email") or "").lower() != email
         ]
         if len(kept) == len(records):
-            return True
-        return _save(kept)
+            return True, None
+        return True, kept
+
+    return bool(optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    ))
 
 
 def _weekly_body(deals, base_url, token=None):
@@ -368,22 +392,21 @@ def _weekly_body(deals, base_url, token=None):
 def send_weekly(deals, base_url):
     today = date.today().isoformat()
     cutoff = (date.today() - timedelta(days=6)).isoformat()
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return {
-                "sent": 0, "failed": 0, "subscribers": 0,
-                "error": "subscriber store is unavailable",
-            }
-        targets = [
-            (record.get("email"), record.get("token"))
-            for record in records
-            if record.get("confirmed") and record.get("email")
-            and not (
-                record.get("last_sent")
-                and record["last_sent"] >= cutoff
-            )
-        ]
+    records = _load_strict()
+    if records is None:
+        return {
+            "sent": 0, "failed": 0, "subscribers": 0,
+            "error": "subscriber store is unavailable",
+        }
+    targets = [
+        (record.get("email"), record.get("token"))
+        for record in records
+        if record.get("confirmed") and record.get("email")
+        and not (
+            record.get("last_sent")
+            and record["last_sent"] >= cutoff
+        )
+    ]
     sent = failed = 0
     updates = {}
     for email, token in targets:
@@ -394,22 +417,28 @@ def send_weekly(deals, base_url):
         else:
             failed += 1
     if updates:
-        with _store_lock():
-            current = _load_strict()
-            if current is None:
-                return {
-                    "sent": sent, "failed": failed, "subscribers": len(targets),
-                    "error": "subscriber store is unavailable",
-                }
+        def mark_sent(current):
             changed = False
             for record in current:
                 email = str(record.get("email") or "").strip().lower()
                 if email in updates and record.get("confirmed"):
                     record["last_sent"] = updates[email]
                     changed = True
-            if changed and not _save(current):
-                return {
-                    "sent": sent, "failed": failed, "subscribers": len(targets),
-                    "error": "subscriber store write failed",
-                }
+            if not changed:
+                return None, None
+            return None, current
+
+        outcome = optimistic_update(
+            _load_strict, _save, mark_sent, _MUTATION_LOCK,
+            unavailable={
+                "sent": sent, "failed": failed, "subscribers": len(targets),
+                "error": "subscriber store is unavailable",
+            },
+            write_failed={
+                "sent": sent, "failed": failed, "subscribers": len(targets),
+                "error": "subscriber store write failed",
+            },
+        )
+        if isinstance(outcome, dict) and outcome.get("error"):
+            return outcome
     return {"sent": sent, "failed": failed, "subscribers": len(targets)}

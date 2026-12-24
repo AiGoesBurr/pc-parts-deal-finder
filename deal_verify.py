@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 
 import pinned_http
 import url_guard
+from store_sync import optimistic_update
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "deal_price_checks.json")
@@ -35,6 +36,7 @@ MAX_RECORDS = 2000
 TTL = 30 * 86400
 CHANGE_THRESHOLD = 5.0
 MAX_REDIRECTS = 4
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 TIMEOUT = (3.05, 12)
 CACHE_SECONDS = 30
 HEADERS = {
@@ -47,6 +49,7 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 _LOCK = threading.RLock()
+_MUTATION_LOCK = threading.Lock()
 _CACHE = {"at": 0.0, "checks": {}}
 logger = logging.getLogger(__name__)
 
@@ -133,11 +136,19 @@ def load_checks():
     with _LOCK:
         if now - _CACHE["at"] < CACHE_SECONDS:
             return dict(_CACHE["checks"])
-        checks = _load()
-        if checks is None:
-            _CACHE["at"] = now
+        generation = _CACHE.get("generation", 0)
+    checks = _load()
+    with _LOCK:
+        if now - _CACHE["at"] < CACHE_SECONDS:
             return dict(_CACHE["checks"])
-        _CACHE.update(at=now, checks=checks)
+        if checks is None:
+            # Negative-cache the outage for the cache window.
+            _CACHE["at"] = now
+            _CACHE["generation"] = generation + 1
+            return dict(_CACHE["checks"])
+        _CACHE.update(
+            at=now, checks=checks, generation=generation + 1,
+        )
         return dict(checks)
 
 
@@ -205,7 +216,42 @@ def extract_price(html):
 
 
 def _open_pinned(url):
-    return pinned_http.open_pinned(url, headers=HEADERS, timeout=TIMEOUT)
+    return pinned_http.open_pinned(
+        url, headers=HEADERS, timeout=TIMEOUT,
+        max_bytes=MAX_RESPONSE_BYTES,
+    )
+
+
+def _response_text(response):
+    """Read a response with a hard byte limit before parsing it."""
+    if hasattr(response, "read_text"):
+        return response.read_text(MAX_RESPONSE_BYTES)
+    if hasattr(response, "iter_content"):
+        chunks = []
+        total = 0
+        for chunk in response.iter_content(64 * 1024):
+            if isinstance(chunk, str):
+                chunk = chunk.encode("utf-8")
+            total += len(chunk)
+            if total > MAX_RESPONSE_BYTES:
+                raise pinned_http.PinnedFetchError(
+                    f"response body exceeds {MAX_RESPONSE_BYTES} bytes"
+                )
+            chunks.append(chunk)
+        raw = b"".join(chunks)
+        charset = None
+        headers = getattr(response, "headers", None)
+        try:
+            charset = headers.get_content_charset() if headers else None
+        except Exception:
+            charset = None
+        return raw.decode(charset or "utf-8", errors="replace")
+    text = response.text
+    if len(str(text).encode("utf-8", errors="ignore")) > MAX_RESPONSE_BYTES:
+        raise pinned_http.PinnedFetchError(
+            f"response body exceeds {MAX_RESPONSE_BYTES} bytes"
+        )
+    return text
 
 
 def fetch_price(url):
@@ -233,7 +279,7 @@ def fetch_price(url):
             if response.status_code != 200:
                 return "unavailable", None
             try:
-                text = response.text
+                text = _response_text(response)
             except pinned_http.PinnedFetchError:
                 return "error", None
             return "ok", extract_price(text)
@@ -256,14 +302,13 @@ def _is_direct(deal):
 
 def check_deals(deals, limit=20, workers=4, now=None):
     now = time.time() if now is None else now
-    with _LOCK:
-        checks = _load()
-        if checks is None:
-            logger.warning("price checks store is unreadable; skipping write")
-            return {
-                "checked": 0, "changed": 0, "statuses": {},
-                "error": "price check store is unavailable",
-            }
+    checks = _load()
+    if checks is None:
+        logger.warning("price checks store is unreadable; skipping write")
+        return {
+            "checked": 0, "changed": 0, "statuses": {},
+            "error": "price check store is unavailable",
+        }
     candidates = [
         deal for deal in (deals or [])
         if isinstance(deal, dict) and deal.get("link") and _is_direct(deal)
@@ -298,16 +343,27 @@ def check_deals(deals, limit=20, workers=4, now=None):
         ) as pool:
             for link, check in pool.map(run, selected):
                 results[link] = check
+    def mutate(current):
+        current.update(results)
+        return {"checks": current}, current
+
+    outcome = optimistic_update(
+        _load, _save, mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
+    if outcome is None:
+        return {
+            "checked": len(results),
+            "changed": sum(1 for check in results.values() if check.get("changed")),
+            "statuses": {},
+            "error": "price check store write failed",
+        }
+    checks = outcome["checks"]
     with _LOCK:
-        checks.update(results)
-        if not _save(checks):
-            return {
-                "checked": len(results),
-                "changed": sum(1 for check in results.values() if check.get("changed")),
-                "statuses": {},
-                "error": "price check store write failed",
-            }
-        _CACHE.update(at=0.0, checks=dict(checks))
+        _CACHE.update(
+            at=0.0, checks=dict(checks),
+            generation=_CACHE.get("generation", 0) + 1,
+        )
     statuses = {}
     for check in results.values():
         statuses[check["status"]] = statuses.get(check["status"], 0) + 1

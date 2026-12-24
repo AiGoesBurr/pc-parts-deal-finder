@@ -30,34 +30,83 @@ class PinnedFetchError(Exception):
 class PinnedResponse:
     """Small requests-like wrapper around an open urllib3 response."""
 
-    def __init__(self, response, pool):
+    def __init__(self, response, pool, max_bytes=None):
         self.status_code = int(response.status)
         self.headers = response.headers
         self._response = response
         self._pool = pool
+        self.max_bytes = max_bytes
 
-    def iter_content(self, chunk_size=64 * 1024):
+    def _limit(self, max_bytes=None):
+        limit = self.max_bytes if max_bytes is None else max_bytes
+        try:
+            limit = int(limit) if limit is not None else None
+        except (TypeError, ValueError):
+            limit = None
+        return limit if limit and limit > 0 else None
+
+    def _check_length(self, limit):
+        if limit is None:
+            return
+        try:
+            length = int(self.headers.get("Content-Length"))
+        except (TypeError, ValueError):
+            return
+        if length > limit:
+            raise PinnedFetchError(
+                f"response body exceeds {limit} bytes"
+            )
+
+    def iter_content(self, chunk_size=64 * 1024, max_bytes=None):
+        limit = self._limit(max_bytes)
+        self._check_length(limit)
+        total = 0
         try:
             while True:
                 chunk = self._response.read(int(chunk_size), decode_content=True)
                 if not chunk:
                     break
+                total += len(chunk)
+                if limit is not None and total > limit:
+                    raise PinnedFetchError(
+                        f"response body exceeds {limit} bytes"
+                    )
                 yield chunk
         except (urllib3.exceptions.HTTPError, OSError) as exc:
             raise PinnedFetchError(str(exc)) from exc
 
-    @property
-    def text(self):
+    def read_text(self, max_bytes=None):
+        limit = self._limit(max_bytes)
+        self._check_length(limit)
+        chunks = []
+        total = 0
         try:
-            raw = self._response.read(decode_content=True)
+            while True:
+                size = 64 * 1024
+                if limit is not None:
+                    size = min(size, limit - total + 1)
+                chunk = self._response.read(size, decode_content=True)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if limit is not None and total > limit:
+                    raise PinnedFetchError(
+                        f"response body exceeds {limit} bytes"
+                    )
+                chunks.append(chunk)
         except (urllib3.exceptions.HTTPError, OSError) as exc:
             raise PinnedFetchError(str(exc)) from exc
+        raw = b"".join(chunks)
         charset = None
         try:
             charset = self.headers.get_content_charset()
         except Exception:
             charset = None
         return raw.decode(charset or "utf-8", errors="replace")
+
+    @property
+    def text(self):
+        return self.read_text()
 
     def close(self):
         try:
@@ -111,7 +160,7 @@ def _timeout(timeout):
     return urllib3.Timeout(connect=float(timeout), read=float(timeout))
 
 
-def open_pinned(url, headers=None, timeout=8.0, method="GET"):
+def open_pinned(url, headers=None, timeout=8.0, method="GET", max_bytes=None):
     """Open a GET stream to the validated public IP for ``url``."""
     try:
         parts = urlsplit(url)
@@ -170,7 +219,7 @@ def open_pinned(url, headers=None, timeout=8.0, method="GET"):
                 decode_content=True,
                 timeout=timeout_value,
             )
-            return PinnedResponse(response, pool)
+            return PinnedResponse(response, pool, max_bytes=max_bytes)
         except (urllib3.exceptions.HTTPError, ssl.SSLError, OSError) as exc:
             last_error = exc
             if pool is not None:

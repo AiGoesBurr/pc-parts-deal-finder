@@ -224,7 +224,10 @@ def _build_parts(session, base, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="https://pc-parts-an-deals.onrender.com")
+    parser.add_argument(
+        "--base-url",
+        default=os.environ.get("SITE_URL") or "https://pc-parts-an-deals.foo",
+    )
     parser.add_argument("--max-urls", type=int, default=25,
                         help="part URLs to sample (0 means every part URL)")
     parser.add_argument("--max-core", type=int, default=25,

@@ -14,6 +14,7 @@ import time
 from datetime import date, timedelta
 
 from lib import redis as upstash
+from store_sync import optimistic_update
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "analytics.json")
@@ -21,6 +22,7 @@ STORE_KEY = "pcparts:analytics"
 RETENTION_DAYS = 30
 MAX_KEYS = 200
 _LOCK = threading.Lock()
+_MUTATION_LOCK = threading.Lock()
 _QUEUE = queue.Queue(maxsize=1000)
 _WORKER = None
 _WORKER_LOCK = threading.Lock()
@@ -86,20 +88,32 @@ def track(event, key, now=None):
         key = " ".join(str(key or "").split())[:120] or "unknown"
         if not event:
             return
-        with _LOCK:
-            data = _load()
-            if data is None:
-                logger.warning("analytics store is unreadable; skipping write")
-                return
-            cutoff = (date.fromtimestamp(timestamp) - timedelta(days=RETENTION_DAYS)).isoformat()
+        cutoff = (date.fromtimestamp(timestamp) - timedelta(days=RETENTION_DAYS)).isoformat()
+
+        def mutate(data):
             data = {name: value for name, value in data.items() if name >= cutoff}
-            day_data = data.setdefault(day, {})
-            event_data = day_data.setdefault(event, {})
-            event_data[key] = int(event_data.get(key) or 0) + 1
+            day_data = data.get(day)
+            if not isinstance(day_data, dict):
+                day_data = {}
+                data[day] = day_data
+            event_data = day_data.get(event)
+            if not isinstance(event_data, dict):
+                event_data = {}
+                day_data[event] = event_data
+            try:
+                count = int(event_data.get(key) or 0)
+            except (TypeError, ValueError):
+                count = 0
+            event_data[key] = count + 1
             if len(event_data) > MAX_KEYS:
                 ordered = sorted(event_data.items(), key=lambda item: item[1], reverse=True)
                 day_data[event] = dict(ordered[:MAX_KEYS])
-            _save(data)
+            return None, data
+
+        optimistic_update(
+            _load, _save, mutate, _MUTATION_LOCK,
+            unavailable=None, write_failed=None,
+        )
     except Exception as exc:
         logger.warning("analytics track failed: %s", exc)
 
@@ -136,8 +150,7 @@ def summary(days=7, now=None):
         days = 7
     timestamp = time.time() if now is None else now
     first = (date.fromtimestamp(timestamp) - timedelta(days=days - 1)).isoformat()
-    with _LOCK:
-        data = _load()
+    data = _load()
     if data is None:
         logger.warning("analytics store is unreadable; returning empty summary")
         data = {}

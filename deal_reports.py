@@ -13,6 +13,7 @@ import threading
 import time
 
 from lib import redis as upstash
+from store_sync import optimistic_update
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "deal_reports.json")
@@ -26,6 +27,7 @@ HIDDEN_FILE = os.path.join(DATA_DIR, "hidden_deals.json")
 FILTER_FILE = os.path.join(DATA_DIR, "custom_deal_filters.json")
 CACHE_SECONDS = 30
 _LOCK = threading.RLock()
+_MUTATION_LOCK = threading.Lock()
 _HIDDEN_CACHE = {"at": 0.0, "links": set()}
 _FILTER_CACHE = {"at": 0.0, "words": []}
 logger = logging.getLogger(__name__)
@@ -86,7 +88,11 @@ def hidden_links():
     with _LOCK:
         if now - _HIDDEN_CACHE["at"] < CACHE_SECONDS:
             return set(_HIDDEN_CACHE["links"])
-        links = _load_list(HIDDEN_KEY, HIDDEN_FILE)
+        cached_at = _HIDDEN_CACHE["at"]
+    links = _load_list(HIDDEN_KEY, HIDDEN_FILE)
+    with _LOCK:
+        if _HIDDEN_CACHE["at"] != cached_at and now - _HIDDEN_CACHE["at"] < CACHE_SECONDS:
+            return set(_HIDDEN_CACHE["links"])
         if links is None:
             # Negative-cache the outage for the cache window so per-deal
             # filtering does not retry a down store for every row.
@@ -101,29 +107,44 @@ def hide_link(link):
     link = str(link or "").strip()
     if not link:
         return False
-    with _LOCK:
-        links = _load_list(HIDDEN_KEY, HIDDEN_FILE)
-        if links is None:
-            return False
+
+    def mutate(links):
         links = [str(item) for item in links if item]
-        if link not in links:
-            links.append(link)
-            if not _save_list(HIDDEN_KEY, HIDDEN_FILE, links[-500:]):
-                return False
-        _HIDDEN_CACHE.update(at=0.0, links=set(links))
+        if link in links:
+            return links, None
+        links.append(link)
+        return links, links[-500:]
+
+    result = optimistic_update(
+        lambda: _load_list(HIDDEN_KEY, HIDDEN_FILE),
+        lambda values: _save_list(HIDDEN_KEY, HIDDEN_FILE, values),
+        mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
+    if result is None:
+        return False
+    with _LOCK:
+        _HIDDEN_CACHE.update(at=0.0, links=set(result))
     return True
 
 
 def unhide_link(link):
     link = str(link or "").strip()
-    with _LOCK:
-        links = _load_list(HIDDEN_KEY, HIDDEN_FILE)
-        if links is None:
-            return False
+
+    def mutate(links):
         links = [str(item) for item in links if item != link]
-        if not _save_list(HIDDEN_KEY, HIDDEN_FILE, links):
-            return False
-        _HIDDEN_CACHE.update(at=0.0, links=set(links))
+        return links, links
+
+    result = optimistic_update(
+        lambda: _load_list(HIDDEN_KEY, HIDDEN_FILE),
+        lambda values: _save_list(HIDDEN_KEY, HIDDEN_FILE, values),
+        mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
+    if result is None:
+        return False
+    with _LOCK:
+        _HIDDEN_CACHE.update(at=0.0, links=set(result))
     return True
 
 
@@ -132,7 +153,11 @@ def custom_filters():
     with _LOCK:
         if now - _FILTER_CACHE["at"] < CACHE_SECONDS:
             return list(_FILTER_CACHE["words"])
-        words = _load_list(FILTER_KEY, FILTER_FILE)
+        cached_at = _FILTER_CACHE["at"]
+    words = _load_list(FILTER_KEY, FILTER_FILE)
+    with _LOCK:
+        if _FILTER_CACHE["at"] != cached_at and now - _FILTER_CACHE["at"] < CACHE_SECONDS:
+            return list(_FILTER_CACHE["words"])
         if words is None:
             _FILTER_CACHE["at"] = now
             return list(_FILTER_CACHE["words"])
@@ -149,10 +174,8 @@ def add_filter(word):
     word = " ".join(str(word or "").lower().split())[:80]
     if not word:
         return False
-    with _LOCK:
-        loaded = _load_list(FILTER_KEY, FILTER_FILE)
-        if loaded is None:
-            return False
+
+    def mutate(loaded):
         words = [
             " ".join(str(item).lower().split())[:80]
             for item in loaded
@@ -160,26 +183,42 @@ def add_filter(word):
         ]
         words = [item for item in words if item != word]
         words.append(word)
-        if not _save_list(FILTER_KEY, FILTER_FILE, words[-100:]):
-            return False
-        _FILTER_CACHE.update(at=0.0, words=words[-100:])
+        return words[-100:], words[-100:]
+
+    result = optimistic_update(
+        lambda: _load_list(FILTER_KEY, FILTER_FILE),
+        lambda values: _save_list(FILTER_KEY, FILTER_FILE, values),
+        mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
+    if result is None:
+        return False
+    with _LOCK:
+        _FILTER_CACHE.update(at=0.0, words=result)
     return True
 
 
 def remove_filter(word):
     word = " ".join(str(word or "").lower().split())[:80]
-    with _LOCK:
-        loaded = _load_list(FILTER_KEY, FILTER_FILE)
-        if loaded is None:
-            return False
+
+    def mutate(loaded):
         words = [
             " ".join(str(item).lower().split())[:80]
             for item in loaded
             if str(item).strip() and " ".join(str(item).lower().split())[:80] != word
         ]
-        if not _save_list(FILTER_KEY, FILTER_FILE, words):
-            return False
-        _FILTER_CACHE.update(at=0.0, words=words)
+        return words, words
+
+    result = optimistic_update(
+        lambda: _load_list(FILTER_KEY, FILTER_FILE),
+        lambda values: _save_list(FILTER_KEY, FILTER_FILE, values),
+        mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
+    if result is None:
+        return False
+    with _LOCK:
+        _FILTER_CACHE.update(at=0.0, words=result)
     return True
 
 
@@ -248,10 +287,8 @@ def add(report, now=None):
     Returns "added", "duplicate", or "unavailable" (store unreadable/write failed).
     """
     now = time.time() if now is None else now
-    with _LOCK:
-        records = _load()
-        if records is None:
-            return "unavailable"
+
+    def mutate(records):
         cutoff = now - TTL
         records = [
             item for item in records
@@ -264,40 +301,44 @@ def add(report, now=None):
             for item in records
         )
         if duplicate:
-            return "duplicate"
+            return "duplicate", None
         records.append({
             **report,
             "id": secrets.token_hex(8),
             "status": "open",
             "at": now,
         })
-        if not _save(records[-MAX_RECORDS:]):
-            return "unavailable"
-        return "added"
+        return "added", records[-MAX_RECORDS:]
+
+    return optimistic_update(
+        _load, _save, mutate, _MUTATION_LOCK,
+        unavailable="unavailable", write_failed="unavailable",
+    )
 
 
 def resolve(report_id):
     report_id = str(report_id or "")
-    with _LOCK:
-        records = _load()
-        if records is None:
-            return False
+
+    def mutate(records):
         changed = False
         for record in records:
             if record.get("id") == report_id:
                 record["status"] = "resolved"
                 changed = True
-        if changed:
-            if not _save(records):
-                return False
-        return changed
+        if not changed:
+            return False, None
+        return True, records
+
+    return optimistic_update(
+        _load, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    )
 
 
 def recent(limit=50, now=None, include_resolved=False):
     """Return the newest reports, oldest first within the requested window."""
     now = time.time() if now is None else now
-    with _LOCK:
-        records = _load()
+    records = _load()
     if records is None:
         return []
     records = [

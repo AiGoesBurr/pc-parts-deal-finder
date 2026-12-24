@@ -249,6 +249,9 @@ def _load_verified():
         with open(VERIFIED_PATH, encoding="utf-8") as handle:
             payload = json.load(handle)
         images = payload.get("images", {}) if isinstance(payload, dict) else {}
+        if not isinstance(images, dict):
+            logger.warning("verified_images.json has an invalid images object")
+            images = {}
         _verified = {
             _verified_key(key): entry
             for key, entry in images.items()
@@ -257,6 +260,7 @@ def _load_verified():
         _verified_mtime = mtime
     except (OSError, ValueError):
         _verified = {}
+        _verified_mtime = mtime
     return _verified
 
 

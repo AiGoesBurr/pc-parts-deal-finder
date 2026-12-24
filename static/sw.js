@@ -1,4 +1,4 @@
-const CACHE = "pcparts-static-v8";
+const CACHE = "pcparts-static-v9";
 const CACHE_MAX_ENTRIES = 120;
 const ASSETS = ["/", "/static/manifest.json", "/static/icons/icon-192.png", "/static/icons/icon-512.png"];
 async function cachePut(request, response) {
@@ -57,15 +57,22 @@ self.addEventListener("fetch", e => {
     e.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }
-  // Token-bearing confirmation and unsubscribe pages must not be cached.
+  // Account pages (including /account/verify magic-link pages), token-bearing
+  // confirmation and unsubscribe pages must never be cached.
   if (
     url.pathname === "/account" ||
+    url.pathname.startsWith("/account/") ||
     url.pathname.startsWith("/newsletter/confirm") ||
     url.pathname.startsWith("/newsletter/unsubscribe") ||
     url.pathname.startsWith("/alerts/")
   ) {
     e.respondWith(fetch(req));
     return;
+  }
+  function cacheable(res) {
+    if (!res.ok) return false;
+    const cacheControl = (res.headers.get("Cache-Control") || "").toLowerCase();
+    return !cacheControl.includes("no-store") && !cacheControl.includes("private");
   }
   // The manifest changes rarely, but an immutable HTTP cache would hide icon
   // or name updates forever. Prefer the network and fall back to cache.
@@ -92,7 +99,7 @@ self.addEventListener("fetch", e => {
   }
   // Pages: network first, fall back to cache (offline support).
   e.respondWith(fetch(req).then(res => {
-    if (res.ok) {
+    if (cacheable(res)) {
       const copy = res.clone();
       caches.open(CACHE).then(c => cachePut(req, copy));
     }

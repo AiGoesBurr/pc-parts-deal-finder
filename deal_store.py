@@ -75,9 +75,21 @@ def _load_file(path):
     return {}
 
 
+def _saved_at(payload):
+    try:
+        return float((payload or {}).get("_saved_at") or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0.0
+
+
 def load_with_status(region="us", path=None, remote=None):
-    """Return (payload, remote_failed) with local fallback on remote failure."""
+    """Return (payload, remote_failed) preferring the newest valid snapshot.
+
+    A remote read failure falls back to the local file, but a later successful
+    read never lets an older remote snapshot roll back a newer local one.
+    """
     use_remote = (path is None) if remote is None else bool(remote)
+    local = _load_file(os.fspath(path) if path is not None else _path(region))
     remote_failed = False
     if use_remote and upstash.configured():
         try:
@@ -85,7 +97,9 @@ def load_with_status(region="us", path=None, remote=None):
             if raw:
                 payload = _deserialize(raw)
                 if payload is not None:
-                    return payload, False
+                    if _saved_at(payload) >= _saved_at(local):
+                        return payload, False
+                    return local, False
                 logger.warning(
                     "deal snapshot remote value is unreadable; using local fallback"
                 )
@@ -93,7 +107,7 @@ def load_with_status(region="us", path=None, remote=None):
         except Exception as exc:
             logger.warning("deal snapshot remote read failed: %s", exc)
             remote_failed = True
-    return _load_file(os.fspath(path) if path is not None else _path(region)), remote_failed
+    return local, remote_failed
 
 
 def load(region="us", path=None, remote=None):

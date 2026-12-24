@@ -68,7 +68,7 @@ CANDIDATE_ROOT = os.path.join(ROOT, "data", "image_candidates")
 MANIFEST_PATH = os.path.join(CANDIDATE_ROOT, "manifest.json")
 REVIEW_PATH = os.path.join(CANDIDATE_ROOT, "review.html")
 SHEET_DIR = os.path.join(CANDIDATE_ROOT, "sheets")
-SITE_BASE = os.environ.get("SITE_BASE_URL", "https://pc-parts-an-deals.onrender.com").rstrip("/")
+SITE_BASE = os.environ.get("SITE_BASE_URL", "https://pc-parts-an-deals.foo").rstrip("/")
 
 HEADERS = {
     "User-Agent": (

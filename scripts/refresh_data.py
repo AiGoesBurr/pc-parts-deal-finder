@@ -52,7 +52,23 @@ def main(argv=None):
     failed = []
     for region in _regions(args):
         try:
-            cache._do_scrape(region)
+            status = cache._do_scrape(region)
+            if isinstance(status, dict) and (
+                not status.get("ok", True) or status.get("stale")
+            ):
+                failed.append(region)
+                errors = status.get("errors")
+                if isinstance(errors, dict):
+                    detail = "; ".join(
+                        f"{name}: {message}" for name, message in errors.items()
+                    )
+                else:
+                    detail = str(errors or "")
+                print(
+                    f"refresh failed for {region}: no fresh data obtained"
+                    + (f" ({detail})" if detail else "")
+                )
+                continue
             if args.publish:
                 print("wrote", _gzip(cache._cache_path(region)))
                 print("wrote", _gzip(cache._history_path(region)))

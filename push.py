@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 import url_guard
 from lib import redis as upstash
+from store_sync import optimistic_update
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STORE_FILE = os.path.join(DATA_DIR, "push_subscriptions.json")
@@ -33,6 +34,7 @@ PUSH_HOSTS = (
     "web.push.apple.com",
 )
 _LOCK = threading.RLock()
+_MUTATION_LOCK = threading.Lock()
 logger = logging.getLogger(__name__)
 
 
@@ -204,10 +206,8 @@ def subscribe(raw, region="us", topics=None, client_key=None):
         if client_key else ""
     )
     now = time.time()
-    with _LOCK:
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         existing = next(
             (item for item in records if item.get("endpoint") == subscription["endpoint"]),
             None,
@@ -217,7 +217,7 @@ def subscribe(raw, region="us", topics=None, client_key=None):
                 1 for item in records if item.get("client") == client_hash
             )
             if owned >= MAX_PER_CLIENT:
-                return False
+                return False, None
         record = existing or {"created_at": now}
         record.update({
             "endpoint": subscription["endpoint"],
@@ -230,23 +230,34 @@ def subscribe(raw, region="us", topics=None, client_key=None):
             record["client"] = client_hash
         if not existing:
             records.append(record)
-        if not _save(records):
-            return False
-    return True
+        return True, records
+
+    return bool(optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    ))
 
 
 def unsubscribe(endpoint):
+    """Remove an endpoint.
+
+    Returns True when removed, False when it was not stored, and None when
+    the store could not be read or written.
+    """
     endpoint = str(endpoint or "").strip()
     if not endpoint:
         return False
-    with _LOCK:
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         kept = [item for item in records if item.get("endpoint") != endpoint]
         if len(kept) == len(records):
-            return False
-        return bool(_save(kept))
+            return False, None
+        return True, kept
+
+    return optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
 
 
 def count():
@@ -283,13 +294,12 @@ def send(deals, base_url):
     sent = failed = removed = 0
     removed_endpoints = set()
     updated = {}
-    with _LOCK:
-        records = _load_strict()
-        if records is None:
-            return {
-                "ok": False, "error": "push store is unavailable",
-                "sent": 0, "failed": 0, "removed": 0,
-            }
+    records = _load_strict()
+    if records is None:
+        return {
+            "ok": False, "error": "push store is unavailable",
+            "sent": 0, "failed": 0, "removed": 0,
+        }
     for record in records:
         original_endpoint = str(record.get("endpoint") or "")
         endpoint = _allowed_endpoint(record.get("endpoint"))
@@ -334,36 +344,35 @@ def send(deals, base_url):
             logger.warning("push send failed: %s", exc)
 
     if sent or failed or removed:
-        with _LOCK:
-            current = _load_strict()
-            if current is None:
-                return {
-                    "ok": False,
-                    "error": "push send completed but the store is unreadable",
-                    "sent": sent, "failed": failed, "removed": removed,
-                }
-            merged = []
-            for record in current:
-                endpoint = str(record.get("endpoint") or "")
-                if endpoint in removed_endpoints:
-                    continue
-                candidate = updated.get(endpoint)
-                if candidate is None:
-                    merged.append(record)
-                    continue
-                try:
-                    current_ts = float(record.get("updated_at") or 0)
-                except (TypeError, ValueError):
-                    current_ts = 0.0
-                try:
-                    candidate_ts = float(candidate.get("updated_at") or 0)
-                except (TypeError, ValueError):
-                    candidate_ts = 0.0
-                merged.append(record if current_ts > candidate_ts else candidate)
-            if not _save(merged):
-                return {
-                    "ok": False,
-                    "error": "push send completed but the store write failed",
-                    "sent": sent, "failed": failed, "removed": removed,
-                }
+        current = _load_strict()
+        if current is None:
+            return {
+                "ok": False,
+                "error": "push send completed but the store is unreadable",
+                "sent": sent, "failed": failed, "removed": removed,
+            }
+        merged = []
+        for record in current:
+            endpoint = str(record.get("endpoint") or "")
+            if endpoint in removed_endpoints:
+                continue
+            candidate = updated.get(endpoint)
+            if candidate is None:
+                merged.append(record)
+                continue
+            try:
+                current_ts = float(record.get("updated_at") or 0)
+            except (TypeError, ValueError):
+                current_ts = 0.0
+            try:
+                candidate_ts = float(candidate.get("updated_at") or 0)
+            except (TypeError, ValueError):
+                candidate_ts = 0.0
+            merged.append(record if current_ts > candidate_ts else candidate)
+        if not _save(merged):
+            return {
+                "ok": False,
+                "error": "push send completed but the store write failed",
+                "sent": sent, "failed": failed, "removed": removed,
+            }
     return {"ok": True, "sent": sent, "failed": failed, "removed": removed}

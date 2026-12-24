@@ -76,7 +76,7 @@ def test_push_malformed_store_is_not_overwritten(monkeypatch):
     )
     assert push._load_strict() is None
     assert push.subscribe(_subscription()) is False
-    assert push.unsubscribe(_subscription()["endpoint"]) is False
+    assert push.unsubscribe(_subscription()["endpoint"]) is None
     assert writes == []
 
 
@@ -249,6 +249,13 @@ def test_push_api_and_send_endpoint(tmp_path, monkeypatch):
     )
     assert removed.status_code == 200
     assert push.count() == 0
+    # A repeat unsubscribe is idempotent, not a server error.
+    missing = client.post(
+        "/api/push/unsubscribe",
+        json={"endpoint": "https://fcm.googleapis.com/fcm/send/test"},
+    )
+    assert missing.status_code == 200
+    assert missing.get_json()["ok"] is True
 
 
 def test_push_unsubscribe_write_failure_returns_non_success(
@@ -258,10 +265,10 @@ def test_push_unsubscribe_write_failure_returns_non_success(
     assert push.subscribe(_subscription())
     monkeypatch.setattr(push, "_save", lambda records: False)
     endpoint = _subscription()["endpoint"]
-    assert push.unsubscribe(endpoint) is False
+    assert push.unsubscribe(endpoint) is None
     response = app.test_client().post(
         "/api/push/unsubscribe", json={"endpoint": endpoint},
     )
-    assert response.status_code != 200
+    assert response.status_code == 503
     assert response.get_json()["ok"] is False
     assert push.count() == 1

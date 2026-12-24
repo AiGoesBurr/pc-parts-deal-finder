@@ -9,6 +9,7 @@ stored as SHA-256 hashes, never in plaintext.
 import hashlib
 import json
 import logging
+import math
 import os
 import secrets
 import threading
@@ -17,6 +18,7 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 
 from lib import redis as upstash
+from store_sync import optimistic_update
 import alerts as alert_suppression
 import mailer
 
@@ -42,6 +44,7 @@ CATEGORY_CODES = {
     "router", "thermal_paste", "surge_protector",
 }
 _LOCK = threading.RLock()
+_MUTATION_LOCK = threading.Lock()
 logger = logging.getLogger(__name__)
 
 
@@ -142,7 +145,10 @@ def _sanitise_state(raw):
     state["alerts_opt_in"] = bool(raw.get("alerts_opt_in"))
     watchlist = []
     seen = set()
-    for item in raw.get("watchlist") or []:
+    raw_watchlist = raw.get("watchlist")
+    if not isinstance(raw_watchlist, list):
+        raw_watchlist = []
+    for item in raw_watchlist:
         if not isinstance(item, dict) or len(watchlist) >= MAX_WATCHLIST:
             continue
         cat = str(item.get("cat") or "").strip().lower()
@@ -155,15 +161,18 @@ def _sanitise_state(raw):
         seen.add(key)
         try:
             threshold = float(item.get("threshold"))
-            if threshold <= 0 or threshold > 100000:
+            if not math.isfinite(threshold) or threshold <= 0 or threshold > 100000:
                 threshold = None
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             threshold = None
         watchlist.append({"cat": cat, "name": name, "threshold": threshold})
     state["watchlist"] = watchlist
     builds = []
     seen_builds = set()
-    for build in raw.get("saved_builds") or []:
+    raw_builds = raw.get("saved_builds")
+    if not isinstance(raw_builds, list):
+        raw_builds = []
+    for build in raw_builds:
         if not isinstance(build, dict) or len(builds) >= MAX_BUILDS:
             continue
         name = " ".join(str(build.get("name") or "").split())[:120]
@@ -179,7 +188,9 @@ def _sanitise_state(raw):
                 selections[cat] = value
         try:
             total = round(float(build.get("total") or 0), 2)
-        except (TypeError, ValueError):
+            if not math.isfinite(total):
+                total = 0.0
+        except (TypeError, ValueError, OverflowError):
             total = 0.0
         builds.append({
             "name": name,
@@ -207,10 +218,8 @@ def suppress(email, persist=True):
         return True
     if persist and alert_suppression.suppress(email, reason="account") is None:
         return False
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         changed = False
         now = _now()
         for record in records:
@@ -221,9 +230,14 @@ def suppress(email, persist=True):
                 record.pop("magic_expires", None)
                 record["sessions"] = []
                 changed = True
-        if changed:
-            return _save(records)
-        return True
+        if not changed:
+            return True, None
+        return True, records
+
+    return bool(optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    ))
 
 
 def request_magic(email, base_url):
@@ -236,14 +250,11 @@ def request_magic(email, base_url):
     token = secrets.token_urlsafe(32)
     reserved_hash = _hash(token)
     now = _now()
-    previous = None
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return False
+
+    def mutate(records):
         record = next((item for item in records if item.get("email") == email), None)
         if record is not None and record.get("suppressed"):
-            return False
+            return False, None
         day_ago = now - 86400
         sends = []
         if record is not None:
@@ -268,10 +279,11 @@ def request_magic(email, base_url):
                 and (not sends or now - max(sends) >= MAGIC_EMAIL_COOLDOWN)
             )
             if not email_allowed:
-                return False
+                return False, None
+        previous = None
         if record is None:
             if len(records) >= MAX_ACCOUNTS:
-                return False
+                return False, None
             record = {
                 "id": secrets.token_hex(8),
                 "email": email,
@@ -287,8 +299,15 @@ def request_magic(email, base_url):
         record["magic_sent_at"] = now
         record["magic_sends"] = (sends + [now])[-MAX_MAGIC_SENDS:]
         record["updated_at"] = now
-        if not _save(records):
-            return False
+        return {"previous": previous}, records
+
+    outcome = optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    )
+    if not isinstance(outcome, dict):
+        return False
+    previous = outcome["previous"]
     root = str(base_url or "").rstrip("/")
     link = f"{root}/account/verify?token={token}"
     text = (
@@ -312,21 +331,28 @@ def request_magic(email, base_url):
     if not sent:
         # A provider failure must not reserve the per-address cooldown or leave
         # an unusable one-time hash attached to the account.
-        with _store_lock():
-            try:
-                current = _load_strict()
-                if current is not None:
-                    restored = []
-                    for item in current:
-                        if (item.get("email") == email
-                                and item.get("magic_hash") == reserved_hash):
-                            if previous is not None:
-                                restored.append(previous)
-                        else:
-                            restored.append(item)
-                    _save(restored)
-            except Exception:
-                pass
+        def rollback(records):
+            restored = []
+            changed = False
+            for item in records:
+                if (item.get("email") == email
+                        and item.get("magic_hash") == reserved_hash):
+                    changed = True
+                    if previous is not None:
+                        restored.append(previous)
+                else:
+                    restored.append(item)
+            if not changed:
+                return None, None
+            return None, restored
+
+        try:
+            optimistic_update(
+                _load_strict, _save, rollback, _MUTATION_LOCK,
+                unavailable=None, write_failed=None,
+            )
+        except Exception:
+            pass
         return False
     return True
 
@@ -338,10 +364,8 @@ def verify_magic(token):
         return None, None
     digest = _hash(token)
     now = _now()
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return None, None
+
+    def mutate(records):
         for record in records:
             if not record.get("magic_hash") or float(record.get("magic_expires") or 0) < now:
                 continue
@@ -357,10 +381,13 @@ def verify_magic(token):
             sessions.append({"hash": _hash(session_token), "expires": now + SESSION_TTL})
             record["sessions"] = sessions[-MAX_SESSIONS:]
             record["updated_at"] = now
-            if _save(records):
-                return record, session_token
-            return None, None
-    return None, None
+            return (record, session_token), records
+        return (None, None), None
+
+    return optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=(None, None), write_failed=(None, None),
+    )
 
 
 def lookup_session(token):
@@ -369,18 +396,17 @@ def lookup_session(token):
         return None
     digest = _hash(token)
     now = _now()
-    with _store_lock():
-        records = _load_strict()
-        if not records:
-            return None
-        for record in records:
-            for item in record.get("sessions") or []:
-                if not isinstance(item, dict):
-                    continue
-                if float(item.get("expires") or 0) <= now:
-                    continue
-                if secrets.compare_digest(str(item.get("hash") or ""), digest):
-                    return record
+    records = _load_strict()
+    if not records:
+        return None
+    for record in records:
+        for item in record.get("sessions") or []:
+            if not isinstance(item, dict):
+                continue
+            if float(item.get("expires") or 0) <= now:
+                continue
+            if secrets.compare_digest(str(item.get("hash") or ""), digest):
+                return record
     return None
 
 
@@ -388,26 +414,25 @@ def save_state(token, raw_state):
     record = lookup_session(token)
     if not record:
         return None
-    with _store_lock():
-        records = _load_strict()
-        if records is None:
-            return None
+
+    def mutate(records):
         for item in records:
             if item.get("id") == record.get("id"):
                 item["state"] = _sanitise_state(raw_state)
                 item["updated_at"] = _now()
-                if not _save(records):
-                    return None
-                return public_state(item)
-    return None
+                return public_state(item), records
+        return None, None
+
+    return optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=None, write_failed=None,
+    )
 
 
 def logout(token):
     digest = _hash(token)
-    with _store_lock():
-        records = _load_strict()
-        if not records:
-            return False
+
+    def mutate(records):
         changed = False
         for record in records:
             kept = [
@@ -418,9 +443,14 @@ def logout(token):
             if len(kept) != len(record.get("sessions") or []):
                 record["sessions"] = kept
                 changed = True
-        if changed:
-            _save(records)
-        return changed
+        if not changed:
+            return False, None
+        return True, records
+
+    return bool(optimistic_update(
+        _load_strict, _save, mutate, _MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    ))
 
 
 def account_count(now=None):

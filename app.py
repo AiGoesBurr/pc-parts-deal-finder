@@ -513,8 +513,7 @@ def _git_commit_from_files(repo_dir):
     return ""
 
 
-@app.route("/version")
-def version():
+def _resolve_app_commit():
     commit = (
         os.environ.get("RENDER_GIT_COMMIT")
         or os.environ.get("GIT_COMMIT")
@@ -525,11 +524,19 @@ def version():
         commit = _git_commit_from_files(
             os.path.dirname(os.path.abspath(__file__))
         )
-    if not commit:
-        commit = "unknown"
+    return commit or "unknown"
+
+
+# Capture once at process start. Reading git HEAD on every request made a
+# restarted-but-old process claim the newest commit after a deploy.
+APP_COMMIT = _resolve_app_commit()
+
+
+@app.route("/version")
+def version():
     return jsonify({
         "version": APP_VERSION,
-        "commit": commit,
+        "commit": APP_COMMIT,
         "region": _region(),
         "started_at": datetime.fromtimestamp(APP_STARTED_AT, tz=timezone.utc).isoformat(),
         "uptime_seconds": round(_time.time() - APP_STARTED_AT, 1),
@@ -1674,6 +1681,7 @@ PC_PART_KEYWORDS = ["ryzen", "core i3", "core i5", "core i7", "core i9", "core u
 
 _deals_cache = {"at": 0.0, "data": [], "loading": False, "sources": {}, "loaded": False}
 _deals_lock = _threading.Lock()
+_deals_load_event = None
 DEAL_HEALTH_PATH = os.path.join(os.path.dirname(__file__), "data", "deal_health.json")
 DEAL_HEALTH_RETRY_SECONDS = 60
 _deal_health = {
@@ -2992,10 +3000,15 @@ MICROCENTER_DEAL_URLS = [
 def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
               require_strong=False, price=None, image=None, cat=None,
               was_price=None, badge=None, require_pc=True):
-    title = (title or "").strip()
-    link = (link or "").strip()
-    desc = (desc or "").strip()
-    pub = (pub or "").strip()
+    def _text(value):
+        if value is None:
+            return ""
+        return value.strip() if isinstance(value, str) else str(value).strip()
+
+    title = _text(title)
+    link = _text(link)
+    desc = _text(desc)
+    pub = _text(pub)
     if not title or not link:
         return
     if not (link.startswith("http://") or link.startswith("https://")):
@@ -3172,69 +3185,91 @@ def _parse_newegg_deals(payload, deals, seen, now=None):
     if not isinstance(payload, dict):
         return
     stamp = now or datetime.now(timezone.utc).isoformat()
-    for entry in (payload or {}).get("TodayItems") or []:
-        base = (entry or {}).get("ItemBase") or {}
-        item = (base.get("Item") or "").strip()
-        description = base.get("Description") or {}
-        title = (description.get("Title") or description.get("ProductName")
-                 or description.get("ShortTitle") or "").strip()
-        title = " ".join(title.split())
-        if not item or not title:
-            continue
-        if base.get("Instock") in (False, 0, "0", "false", "False"):
-            continue
-        if base.get("CanPreorder") or base.get("CanPreLaunch"):
-            continue
+    entries = payload.get("TodayItems")
+    if not isinstance(entries, list):
+        return
+    for entry in entries:
         try:
-            price = float(base.get("FinalPrice"))
-        except (TypeError, ValueError):
-            continue
-        if price <= 0:
-            continue
-
-        label = (
-            f"{(base.get('Category') or {}).get('RealCategoryName') or ''} "
-            f"{(base.get('Subcategory') or {}).get('RealSubCategoryDescription') or ''}"
-        )
-        if _is_non_pc_label(label):
-            if not _is_complete_system(title):
+            if not isinstance(entry, dict):
                 continue
-            cat = "prebuilt"
-        else:
-            cat = _category_from_label(label)
-        if not cat:
-            if not _is_pc_part(title):
+            base = entry.get("ItemBase")
+            if not isinstance(base, dict):
                 continue
-            cat = _deal_category(title)
-            if cat == "other":
+            item = str(base.get("Item") or "").strip()
+            description = base.get("Description")
+            if not isinstance(description, dict):
+                description = {}
+            title = (description.get("Title") or description.get("ProductName")
+                     or description.get("ShortTitle") or "")
+            title = " ".join(str(title).split())
+            if not item or not title:
                 continue
-
-        was_price = None
-        for key in ("OriginalUnitPrice", "UnitCost"):
+            if base.get("Instock") in (False, 0, "0", "false", "False"):
+                continue
+            if base.get("CanPreorder") or base.get("CanPreLaunch"):
+                continue
             try:
-                candidate = float(base.get(key))
+                price = float(base.get("FinalPrice"))
             except (TypeError, ValueError):
                 continue
-            if candidate > price:
-                was_price = candidate
-                break
+            if not math.isfinite(price) or price <= 0:
+                continue
 
-        image_name = (((base.get("Image") or {}).get("Normal") or {}).get("ImageName")
-                      or base.get("ItemCellImageName") or "")
-        image = (NEWEGG_IMAGE_BASE + image_name) if image_name else None
-        badge = "Lowest price in 30 days" if base.get("IsLowestPrice") else "Shell Shocker"
-        if entry.get("IsShellShockerBackUpItem"):
-            badge = "Shell Shocker backup"
-        bullet_lines = (description.get("BulletDescription") or "").splitlines()
-        bullet = bullet_lines[0].strip() if bullet_lines else ""
-        bullet = _re.sub(r"<[^>]+>", " ", bullet)
-        bullet = " ".join(bullet.split())
+            category = base.get("Category")
+            subcategory = base.get("Subcategory")
+            category = category if isinstance(category, dict) else {}
+            subcategory = subcategory if isinstance(subcategory, dict) else {}
+            label = (
+                f"{category.get('RealCategoryName') or ''} "
+                f"{subcategory.get('RealSubCategoryDescription') or ''}"
+            )
+            if _is_non_pc_label(label):
+                if not _is_complete_system(title):
+                    continue
+                cat = "prebuilt"
+            else:
+                cat = _category_from_label(label)
+            if not cat:
+                if not _is_pc_part(title):
+                    continue
+                cat = _deal_category(title)
+                if cat == "other":
+                    continue
 
-        _add_deal(
-            deals, seen, title, f"https://www.newegg.com/p/{item}", bullet, stamp,
-            "Newegg", "Newegg", price=price, image=image, cat=cat,
-            was_price=was_price, badge=badge, require_pc=False,
-        )
+            was_price = None
+            for key in ("OriginalUnitPrice", "UnitCost"):
+                try:
+                    candidate = float(base.get(key))
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(candidate) and candidate > price:
+                    was_price = candidate
+                    break
+
+            image_data = base.get("Image")
+            image_data = image_data if isinstance(image_data, dict) else {}
+            normal_image = image_data.get("Normal")
+            normal_image = normal_image if isinstance(normal_image, dict) else {}
+            image_name = normal_image.get("ImageName") or base.get("ItemCellImageName") or ""
+            image_name = str(image_name)
+            image = (NEWEGG_IMAGE_BASE + image_name) if image_name else None
+            badge = "Lowest price in 30 days" if base.get("IsLowestPrice") else "Shell Shocker"
+            if entry.get("IsShellShockerBackUpItem"):
+                badge = "Shell Shocker backup"
+            bullet_text = description.get("BulletDescription") or ""
+            bullet_lines = str(bullet_text).splitlines()
+            bullet = bullet_lines[0].strip() if bullet_lines else ""
+            bullet = _re.sub(r"<[^>]+>", " ", bullet)
+            bullet = " ".join(bullet.split())
+
+            _add_deal(
+                deals, seen, title, f"https://www.newegg.com/p/{item}", bullet, stamp,
+                "Newegg", "Newegg", price=price, image=image, cat=cat,
+                was_price=was_price, badge=badge, require_pc=False,
+            )
+        except Exception as exc:
+            logger.warning("skipped malformed Newegg deal record: %s", exc)
+            continue
 
 
 NEWEGG_HEADERS = {
@@ -3535,38 +3570,68 @@ def _fetch_reddit_deals(deals, seen):
     data = payload.get("data")
     if not isinstance(data, dict):
         return 0, "invalid Reddit response", note
+    children = data.get("children")
+    if not isinstance(children, list):
+        return 0, "invalid Reddit response", note
     before = len(deals)
-    for child in (data.get("children") or []):
-        if not isinstance(child, dict):
+    for child in children:
+        try:
+            if not isinstance(child, dict):
+                continue
+            post = child.get("data")
+            if not isinstance(post, dict):
+                continue
+            title = post.get("title")
+            if not isinstance(title, str) or not _is_strong_pc_deal(title):
+                continue
+            link = post.get("url")
+            if not isinstance(link, str):
+                link = ""
+            permalink = post.get("permalink")
+            if not isinstance(permalink, str):
+                permalink = ""
+            if not (link.startswith("http://") or link.startswith("https://")) and permalink:
+                link = "https://www.reddit.com" + permalink
+            selftext = post.get("selftext")
+            if not isinstance(selftext, str):
+                selftext = ""
+            created = post.get("created_utc")
+            pub = ""
+            if created not in (None, ""):
+                try:
+                    pub = datetime.fromtimestamp(
+                        float(created), tz=timezone.utc
+                    ).isoformat()
+                except (TypeError, ValueError, OverflowError, OSError):
+                    pub = ""
+            _add_deal(
+                deals, seen, title, link, selftext, pub,
+                "r/buildapcsales", "Reddit", require_strong=True,
+            )
+        except Exception as exc:
+            logger.warning("skipped malformed Reddit deal record: %s", exc)
             continue
-        post = child.get("data") or {}
-        if not isinstance(post, dict):
-            continue
-        title = post.get("title") or ""
-        if not _is_strong_pc_deal(title):
-            continue
-        link = post.get("url") or ""
-        permalink = post.get("permalink") or ""
-        if not (link.startswith("http://") or link.startswith("https://")) and permalink:
-            link = "https://www.reddit.com" + permalink
-        created = post.get("created_utc")
-        pub = (datetime.fromtimestamp(float(created), tz=timezone.utc).isoformat()
-               if created else "")
-        _add_deal(
-            deals, seen, title, link, post.get("selftext") or "", pub,
-            "r/buildapcsales", "Reddit", require_strong=True,
-        )
     return len(deals) - before, None, note
 
 
 def _ensure_deals_loaded():
     """Load the last persisted deal snapshot once per process."""
-    global _deals_cache
+    global _deals_cache, _deals_load_event
     if _deals_cache.get("loaded") or _deals_cache.get("data"):
         return
     with _deals_lock:
         if _deals_cache.get("loaded") or _deals_cache.get("data"):
             return
+        event = _deals_load_event
+        if event is None:
+            event = _deals_load_event = _threading.Event()
+            loader = True
+        else:
+            loader = False
+    if not loader:
+        event.wait(timeout=30)
+        return
+    try:
         snapshot, remote_load_failed = deal_store.load_with_status()
         stored = snapshot.get("deals") if isinstance(snapshot.get("deals"), list) else []
         deals = []
@@ -3589,7 +3654,7 @@ def _ensure_deals_loaded():
             saved_at = float(snapshot.get("_saved_at") or 0)
         except (TypeError, ValueError):
             saved_at = 0.0
-        _deals_cache = {
+        new_cache = {
             "at": saved_at,
             "data": deals,
             "loading": False,
@@ -3597,6 +3662,13 @@ def _ensure_deals_loaded():
             "loaded": True,
             "remote_load_failed": remote_load_failed,
         }
+        with _deals_lock:
+            _deals_cache = new_cache
+    finally:
+        with _deals_lock:
+            if _deals_load_event is event:
+                _deals_load_event = None
+            event.set()
 
 
 def _source_record(started, count, error=None, note=None):
@@ -3636,25 +3708,41 @@ def _refresh_deals_inner():
     # Direct retailer pages come first so a duplicate Slickdeals repost does
     # not replace the primary listing.
     started = _time.time()
-    count, error, note = _fetch_newegg_deals(deals, seen)
+    try:
+        count, error, note = _fetch_newegg_deals(deals, seen)
+    except Exception as exc:
+        count, error, note = 0, str(exc), None
     state["Newegg"] = _source_record(started, count, error, note)
 
     started = _time.time()
-    count, error, note = _fetch_microcenter_deals(deals, seen)
+    try:
+        count, error, note = _fetch_microcenter_deals(deals, seen)
+    except Exception as exc:
+        count, error, note = 0, str(exc), None
     state["Micro Center"] = _source_record(started, count, error, note)
 
     # Prefer retailer APIs / affiliate feeds when credentials are configured.
     api_started = _time.time()
-    api_candidates, api_sources = retailer_api.fetch_all()
+    try:
+        api_candidates, api_sources = retailer_api.fetch_all()
+    except Exception as exc:
+        api_candidates, api_sources = [], {"Retailer API": {
+            "count": 0, "error": str(exc), "duration": 0,
+        }}
     for candidate in api_candidates:
-        _add_deal(
-            deals, seen, candidate.get("title"), candidate.get("link"),
-            candidate.get("desc"), candidate.get("pub"),
-            candidate.get("source") or "Retailer API",
-            candidate.get("merchant") or candidate.get("source") or "Retailer",
-            price=candidate.get("price"), image=candidate.get("image"),
-            was_price=candidate.get("was_price"),
-        )
+        try:
+            if not isinstance(candidate, dict):
+                continue
+            _add_deal(
+                deals, seen, candidate.get("title"), candidate.get("link"),
+                candidate.get("desc"), candidate.get("pub"),
+                candidate.get("source") or "Retailer API",
+                candidate.get("merchant") or candidate.get("source") or "Retailer",
+                price=candidate.get("price"), image=candidate.get("image"),
+                was_price=candidate.get("was_price"),
+            )
+        except Exception as exc:
+            logger.warning("skipped malformed retailer API deal: %s", exc)
     for source_name, info in api_sources.items():
         source_started = api_started - float(info.get("duration") or 0)
         state[source_name] = _source_record(
@@ -3700,7 +3788,10 @@ def _refresh_deals_inner():
 
     for source, url in EXTRA_DEAL_FEEDS:
         started = _time.time()
-        count, error = _fetch_rss_deals(source, url, deals, seen)
+        try:
+            count, error = _fetch_rss_deals(source, url, deals, seen)
+        except Exception as exc:
+            count, error = 0, str(exc)
         state[source] = _source_record(started, count, error)
 
     reddit_enabled = bool(
@@ -3709,7 +3800,10 @@ def _refresh_deals_inner():
     )
     if reddit_enabled:
         started = _time.time()
-        count, error, note = _fetch_reddit_deals(deals, seen)
+        try:
+            count, error, note = _fetch_reddit_deals(deals, seen)
+        except Exception as exc:
+            count, error, note = 0, str(exc), None
         state["r/buildapcsales"] = _source_record(started, count, error, note)
 
     now = _time.time()
@@ -3757,8 +3851,7 @@ def _refresh_deals_inner():
     try:
         deal_store.save({"_saved_at": cache_at, "_saved_at_iso": cache_iso,
                          "deals": deals, "sources": state},
-                        remote=(not used_previous and bool(deals)
-                                and not remote_load_failed))
+                        remote=(not used_previous and bool(deals)))
     except Exception as exc:
         logger.warning("could not save deal snapshot: %s", exc)
 
@@ -5842,7 +5935,9 @@ def account_verify():
 
 @app.route("/account/logout", methods=["POST"])
 def account_logout():
-    account_store.logout(_account_session_token())
+    token = _account_session_token()
+    if token and not account_store.logout(token):
+        logger.warning("account logout revocation did not persist")
     response = redirect(url_for("index"))
     response.delete_cookie(account_store.SESSION_COOKIE, path="/")
     return response, 303, _ACCOUNT_HEADERS
@@ -5923,7 +6018,8 @@ def api_push_unsubscribe():
         return _rate_response(retry)
     data = request.get_json(silent=True) or {}
     endpoint = str((data.get("endpoint") if isinstance(data, dict) else "") or "")
-    if not push_store.unsubscribe(endpoint):
+    result = push_store.unsubscribe(endpoint)
+    if result is None:
         return jsonify({"ok": False}), 503
     return jsonify({"ok": True})
 

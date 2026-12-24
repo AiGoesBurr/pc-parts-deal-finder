@@ -91,7 +91,18 @@ def _resolve_public_ips(host, port=443):
     for info in infos:
         address = str(info[4][0]).split("%", 1)[0]
         try:
-            if not ipaddress.ip_address(address).is_global:
+            parsed = ipaddress.ip_address(address)
+            if parsed.version == 6 and parsed.ipv4_mapped:
+                parsed = parsed.ipv4_mapped
+            if (
+                parsed.is_multicast
+                or parsed.is_reserved
+                or parsed.is_unspecified
+                or parsed.is_loopback
+                or parsed.is_link_local
+                or parsed.is_private
+                or not parsed.is_global
+            ):
                 raise _UnsafeTarget()
         except ValueError as exc:
             raise _UnsafeTarget() from exc

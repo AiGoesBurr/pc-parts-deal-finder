@@ -98,6 +98,7 @@ _mem_cache = {}
 _meta_cache = {}
 MEM_CACHE_MAX_REGIONS = 2
 META_CACHE_MAX_REGIONS = 64
+HISTORY_MEM_MAX_REGIONS = 2
 _cache_locks = {}
 _cache_locks_guard = threading.Lock()
 _cache_state_lock = threading.RLock()
@@ -253,8 +254,13 @@ def save_cache(payload, region="us"):
 def _save_cache(payload, region):
     _ensure_dir()
     payload = _clean_cache(payload)
-    payload["_saved_at"] = time.time()
-    payload["_saved_at_iso"] = datetime.now().isoformat(timespec="seconds")
+    preserve_saved_at = bool(payload.pop("_preserve_saved_at", False))
+    if not preserve_saved_at:
+        payload["_saved_at"] = time.time()
+        payload["_saved_at_iso"] = datetime.now().isoformat(timespec="seconds")
+    else:
+        payload.setdefault("_saved_at", None)
+        payload.setdefault("_saved_at_iso", None)
     payload["_region"] = region
     path = _cache_path(region)
     tmp = path + ".tmp"
@@ -291,6 +297,13 @@ def _price_map(cache):
             m[k] = pm
     return m
 
+def _evict_history_mem():
+    # Caller holds _history_lock. Keep the most recently used regions only.
+    while len(_history_mem) > HISTORY_MEM_MAX_REGIONS:
+        oldest = next(iter(_history_mem))
+        _history_mem.pop(oldest, None)
+
+
 def _load_history(region="us"):
     path = _history_path(region)
     candidates = []
@@ -304,8 +317,11 @@ def _load_history(region="us"):
     for mtime, candidate, is_gz in candidates:
         with _history_lock:
             cached = _history_mem.get(region)
-        if cached and cached[0] == (candidate, mtime):
-            return cached[1]
+            if cached and cached[0] == (candidate, mtime):
+                # Refresh LRU position.
+                _history_mem.pop(region, None)
+                _history_mem[region] = cached
+                return cached[1]
         try:
             if is_gz:
                 with gzip.open(candidate, "rt", encoding="utf-8") as handle:
@@ -315,7 +331,9 @@ def _load_history(region="us"):
                     data = json.load(handle)
             if isinstance(data, list):
                 with _history_lock:
+                    _history_mem.pop(region, None)
                     _history_mem[region] = ((candidate, mtime), data)
+                    _evict_history_mem()
                 return data
         except Exception as exc:
             logger.warning("could not load price history %s: %s", candidate, exc)
@@ -498,11 +516,19 @@ def _do_scrape(region="us"):
         from scrapers.passmark import scrape_cpus, scrape_gpus
         from scrapers.pcpp import scrape_parts
         payload = {}
+        source_stats = {}
+        source_errors = {}
         try:
-            payload["cpus"] = scrape_cpus()
+            rows = scrape_cpus()
+            if not isinstance(rows, list):
+                raise ValueError("CPU scraper returned a non-list result")
+            payload["cpus"] = rows
+            source_stats["cpu"] = len(rows)
         except Exception as e:
             payload["cpus"] = []
             payload["cpu_error"] = str(e)
+            source_stats["cpu"] = 0
+            source_errors["cpu"] = str(e)
         # merge core counts / socket / tdp from PCPartPicker where possible
         try:
             from scrapers.pcpp import scrape_cpu_cores
@@ -584,11 +610,17 @@ def _do_scrape(region="us"):
         except Exception as e:
             logger.warning("TechPowerUp merge failed: %s", e)
         try:
-            payload["gpus"] = scrape_gpus()
+            rows = scrape_gpus()
+            if not isinstance(rows, list):
+                raise ValueError("GPU scraper returned a non-list result")
+            payload["gpus"] = rows
+            source_stats["gpu"] = len(rows)
         except Exception as e:
             logger.warning("GPU scrape failed: %s", e)
             payload["gpus"] = []
             payload["gpu_error"] = str(e)
+            source_stats["gpu"] = 0
+            source_errors["gpu"] = str(e)
         # merge vram/length from PCPartPicker where matched (by chipset)
         try:
             from scrapers.pcpp import scrape_gpu_specs
@@ -612,10 +644,17 @@ def _do_scrape(region="us"):
             payload["gpu_spec_error"] = str(e)
         try:
             parts = scrape_parts(region)
+            if not isinstance(parts, dict):
+                raise ValueError("PCPartPicker scraper returned a non-object result")
             payload.update(parts)
+            source_stats["parts"] = sum(
+                len(rows) for rows in parts.values() if isinstance(rows, list)
+            )
         except Exception as e:
             logger.warning("PCPartPicker scrape failed: %s", e)
             payload["parts_error"] = str(e)
+            source_stats["parts"] = 0
+            source_errors["parts"] = str(e)
         # merge curated modern parts (AM5/LGA1700 boards, DDR5 memory, current NVMe/PSUs)
         try:
             mp_path = os.path.join(os.path.dirname(__file__), "datasets", "modern_parts.json")
@@ -628,11 +667,17 @@ def _do_scrape(region="us"):
             logger.warning("modern parts merge failed: %s", e)
         try:
             from scrapers.prebuilt import scrape_prebuilts
-            payload["prebuilts"] = scrape_prebuilts()
+            rows = scrape_prebuilts()
+            if not isinstance(rows, list):
+                raise ValueError("Prebuilt scraper returned a non-list result")
+            payload["prebuilts"] = rows
+            source_stats["prebuilt"] = len(rows)
         except Exception as e:
             logger.warning("Prebuilt scrape failed: %s", e)
             payload["prebuilts"] = []
             payload["prebuilt_error"] = str(e)
+            source_stats["prebuilt"] = 0
+            source_errors["prebuilt"] = str(e)
         for k in DATA_KEYS:
             payload.setdefault(k, [])
         # Convert USD-native sources before the keep-old merge. Retained rows
@@ -706,28 +751,56 @@ def _do_scrape(region="us"):
                     r["price_change_pct"] = round((r["price"] - old) / old * 100, 2)
                 else:
                     r["price_change_pct"] = None
-        # append one price history snapshot per day, per region
-        try:
-            from datetime import date
-            today = date.today().isoformat()
-            h = _load_history(region)
-            if not h or h[-1].get("date") != today:
-                snap = {"date": today, "ts": time.time(), "region": region, "prices": {}}
-                for k, rows in payload.items():
-                    if not isinstance(rows, list):
-                        continue
-                    pm = {}
-                    for r in rows:
-                        if isinstance(r, dict) and r.get("name") and r.get("price") is not None:
-                            pm[r["name"]] = r["price"]
-                    if pm:
-                        snap["prices"][k] = pm
-                h.append(snap)
-                h = h[-365:]
-                _save_history(h, region)
-        except Exception as exc:
-            logger.warning("could not update price history: %s", exc)
+        fresh_data = sum(source_stats.values()) > 0
+        if not fresh_data:
+            # All scrapers failed or returned no rows. Keep any previous rows,
+            # mark the snapshot stale, and never advance its freshness stamp or
+            # record a synthetic history observation for retained prices.
+            payload["_stale"] = True
+            payload["_refresh_failed_at"] = time.time()
+            payload["_refresh_errors"] = dict(source_errors)
+            if cache and cache.get("_saved_at") is not None:
+                payload["_saved_at"] = cache.get("_saved_at")
+                payload["_saved_at_iso"] = cache.get("_saved_at_iso")
+            else:
+                payload["_saved_at"] = None
+                payload["_saved_at_iso"] = None
+            payload["_preserve_saved_at"] = True
+        # append one price history snapshot per day, per region, but only for
+        # categories whose rows came from a fresh scrape.
+        if fresh_data:
+            try:
+                from datetime import date
+                today = date.today().isoformat()
+                h = _load_history(region)
+                if not h or h[-1].get("date") != today:
+                    snap = {"date": today, "ts": time.time(), "region": region, "prices": {}}
+                    retained_keys = set(kept)
+                    for k, rows in payload.items():
+                        if not isinstance(rows, list) or k in retained_keys:
+                            continue
+                        pm = {}
+                        for r in rows:
+                            if isinstance(r, dict) and r.get("name") and r.get("price") is not None:
+                                pm[r["name"]] = r["price"]
+                        if pm:
+                            snap["prices"][k] = pm
+                    if snap["prices"]:
+                        h.append(snap)
+                        h = h[-365:]
+                        _save_history(h, region)
+            except Exception as exc:
+                logger.warning("could not update price history: %s", exc)
         save_cache(payload, region)
+        return {
+            "region": region,
+            "ok": bool(fresh_data),
+            "stale": not fresh_data,
+            "fresh_rows": sum(source_stats.values()),
+            "kept_previous": list(kept),
+            "errors": dict(source_errors),
+            "saved_at": payload.get("_saved_at"),
+        }
     finally:
         pass
 
@@ -771,4 +844,6 @@ def cache_info(cache):
     kept = cache.get("_kept_previous") or []
     if kept:
         notes.append("Some sources failed on the last refresh, so the last good data is shown for: " + ", ".join(kept) + ".")
+    if cache.get("_stale"):
+        notes.append("The last refresh did not obtain fresh data; showing retained data.")
     return {"saved_at": cache.get("_saved_at_iso"), "counts": counts, "notes": notes}

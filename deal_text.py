@@ -13,6 +13,11 @@ _SKIP_AFTER_RE = re.compile(
 _NON_PRICE_BEFORE_RE = re.compile(
     r"(?:gift\s*card|coupon|rebate|store\s*credit)\s*$"
 )
+_THRESHOLD_BEFORE_RE = re.compile(
+    r"(?:free\s+shipping\s+(?:on|over|above|of)|"
+    r"shipping\s+(?:on|over|above|of)|"
+    r"(?:on\s+)?orders?\s+(?:over|above|of|from))\s*$"
+)
 _RANGE_AFTER_RE = re.compile(r"\s*(?:-|\u2013|\u2014|\bto\b)\s*\$\s*[\d,]")
 _RANGE_BEFORE_RE = re.compile(
     r"\$\s*[\d,]+(?:\.\d{2})?\s*(?:-|\u2013|\u2014|\bto\b)\s*$"
@@ -38,6 +43,8 @@ def parse_price(title):
         if "gift card" in before or "rebate" in before:
             continue
         if re.search(r"(?:purchase|spend|order)\s*$", before):
+            continue
+        if _THRESHOLD_BEFORE_RE.search(before):
             continue
         if _RANGE_AFTER_RE.match(after):
             continue
