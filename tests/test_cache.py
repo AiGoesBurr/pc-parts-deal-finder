@@ -23,7 +23,7 @@ def test_clean_cache_drops_malformed_rows():
     cleaned = cache._clean_cache(data)
     assert cleaned["cpus"] == [{"name": "ok"}]
     assert cleaned["gpus"] == [{"name": "gpu"}]
-    assert cleaned["memory"] == "not-a-list"
+    assert cleaned["memory"] == []
     assert cleaned["_saved_at"] == 123
 
 

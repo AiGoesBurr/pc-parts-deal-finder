@@ -33,7 +33,7 @@ PUSH_HOSTS = (
     "notify.windows.com",
     "web.push.apple.com",
 )
-_LOCK = threading.RLock()
+_LOCK = threading.RLock()  # legacy lock object; kept for compatibility/tests
 _MUTATION_LOCK = threading.Lock()
 logger = logging.getLogger(__name__)
 
@@ -232,10 +232,12 @@ def subscribe(raw, region="us", topics=None, client_key=None):
             records.append(record)
         return True, records
 
-    return bool(optimistic_update(
+    # None means the store could not be read/written; False means invalid
+    # input or the per-client cap.
+    return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
-        unavailable=False, write_failed=False,
-    ))
+        unavailable=None, write_failed=None,
+    )
 
 
 def unsubscribe(endpoint):
@@ -344,35 +346,40 @@ def send(deals, base_url):
             logger.warning("push send failed: %s", exc)
 
     if sent or failed or removed:
-        current = _load_strict()
-        if current is None:
-            return {
+        def merge(current):
+            merged = []
+            for record in current:
+                endpoint = str(record.get("endpoint") or "")
+                if endpoint in removed_endpoints:
+                    continue
+                candidate = updated.get(endpoint)
+                if candidate is None:
+                    merged.append(record)
+                    continue
+                try:
+                    current_ts = float(record.get("updated_at") or 0)
+                except (TypeError, ValueError):
+                    current_ts = 0.0
+                try:
+                    candidate_ts = float(candidate.get("updated_at") or 0)
+                except (TypeError, ValueError):
+                    candidate_ts = 0.0
+                merged.append(record if current_ts > candidate_ts else candidate)
+            return None, merged
+
+        outcome = optimistic_update(
+            _load_strict, _save, merge, _MUTATION_LOCK,
+            unavailable={
                 "ok": False,
                 "error": "push send completed but the store is unreadable",
                 "sent": sent, "failed": failed, "removed": removed,
-            }
-        merged = []
-        for record in current:
-            endpoint = str(record.get("endpoint") or "")
-            if endpoint in removed_endpoints:
-                continue
-            candidate = updated.get(endpoint)
-            if candidate is None:
-                merged.append(record)
-                continue
-            try:
-                current_ts = float(record.get("updated_at") or 0)
-            except (TypeError, ValueError):
-                current_ts = 0.0
-            try:
-                candidate_ts = float(candidate.get("updated_at") or 0)
-            except (TypeError, ValueError):
-                candidate_ts = 0.0
-            merged.append(record if current_ts > candidate_ts else candidate)
-        if not _save(merged):
-            return {
+            },
+            write_failed={
                 "ok": False,
                 "error": "push send completed but the store write failed",
                 "sent": sent, "failed": failed, "removed": removed,
-            }
+            },
+        )
+        if outcome is not None:
+            return outcome
     return {"ok": True, "sent": sent, "failed": failed, "removed": removed}

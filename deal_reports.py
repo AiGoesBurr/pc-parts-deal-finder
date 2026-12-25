@@ -5,8 +5,10 @@ optional details. They are mirrored to Upstash when configured so they survive
 a Render deploy; the local file is a development/fallback store.
 """
 
+import hashlib
 import json
 import logging
+import math
 import os
 import secrets
 import threading
@@ -28,6 +30,8 @@ FILTER_FILE = os.path.join(DATA_DIR, "custom_deal_filters.json")
 CACHE_SECONDS = 30
 _LOCK = threading.RLock()
 _MUTATION_LOCK = threading.Lock()
+_HIDDEN_MUTATION_LOCK = threading.Lock()
+_FILTER_MUTATION_LOCK = threading.Lock()
 _HIDDEN_CACHE = {"at": 0.0, "links": set()}
 _FILTER_CACHE = {"at": 0.0, "words": []}
 logger = logging.getLogger(__name__)
@@ -118,7 +122,7 @@ def hide_link(link):
     result = optimistic_update(
         lambda: _load_list(HIDDEN_KEY, HIDDEN_FILE),
         lambda values: _save_list(HIDDEN_KEY, HIDDEN_FILE, values),
-        mutate, _MUTATION_LOCK,
+        mutate, _HIDDEN_MUTATION_LOCK,
         unavailable=None, write_failed=None,
     )
     if result is None:
@@ -138,7 +142,7 @@ def unhide_link(link):
     result = optimistic_update(
         lambda: _load_list(HIDDEN_KEY, HIDDEN_FILE),
         lambda values: _save_list(HIDDEN_KEY, HIDDEN_FILE, values),
-        mutate, _MUTATION_LOCK,
+        mutate, _HIDDEN_MUTATION_LOCK,
         unavailable=None, write_failed=None,
     )
     if result is None:
@@ -188,7 +192,7 @@ def add_filter(word):
     result = optimistic_update(
         lambda: _load_list(FILTER_KEY, FILTER_FILE),
         lambda values: _save_list(FILTER_KEY, FILTER_FILE, values),
-        mutate, _MUTATION_LOCK,
+        mutate, _FILTER_MUTATION_LOCK,
         unavailable=None, write_failed=None,
     )
     if result is None:
@@ -212,7 +216,7 @@ def remove_filter(word):
     result = optimistic_update(
         lambda: _load_list(FILTER_KEY, FILTER_FILE),
         lambda values: _save_list(FILTER_KEY, FILTER_FILE, values),
-        mutate, _MUTATION_LOCK,
+        mutate, _FILTER_MUTATION_LOCK,
         unavailable=None, write_failed=None,
     )
     if result is None:
@@ -227,6 +231,37 @@ def matches_custom(text):
     return any(word in low for word in custom_filters())
 
 
+def _safe_at(value):
+    try:
+        timestamp = float(value.get("at") or 0) if isinstance(value, dict) else 0.0
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return timestamp if math.isfinite(timestamp) else None
+
+
+def _clean_record(value):
+    if not isinstance(value, dict):
+        return None
+    timestamp = _safe_at(value)
+    if timestamp is None:
+        return None
+    cleaned = dict(value)
+    cleaned["at"] = timestamp
+    cleaned["link"] = str(value.get("link") or "")[:2000]
+    cleaned["title"] = str(value.get("title") or "")[:300]
+    cleaned["source"] = str(value.get("source") or "")[:100]
+    cleaned["reason"] = str(value.get("reason") or "other")[:40]
+    cleaned["details"] = str(value.get("details") or "")[:500]
+    if not isinstance(cleaned.get("id"), str) or not cleaned.get("id"):
+        # Deterministic fallback id so repeated reads stay comparable during
+        # optimistic-update conflict checks.
+        seed = f"{cleaned['link']}|{cleaned['reason']}|{cleaned['at']}"
+        cleaned["id"] = "auto-" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
+    if not isinstance(cleaned.get("status"), str) or not cleaned.get("status"):
+        cleaned["status"] = "open"
+    return cleaned
+
+
 def _load():
     """Return reports, or None when a configured store is unreadable."""
     if upstash.configured():
@@ -238,14 +273,16 @@ def _load():
         if data is None:
             return []
         if isinstance(data, list):
-            return [item for item in data if isinstance(item, dict)]
+            return [entry for item in data
+                    for entry in (_clean_record(item),) if entry is not None]
         logger.warning("deal report store has unexpected shape: %s", type(data).__name__)
         return None
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
         if isinstance(data, list):
-            return [item for item in data if isinstance(item, dict)]
+            return [entry for item in data
+                    for entry in (_clean_record(item),) if entry is not None]
         logger.warning("deal report file has unexpected shape: %s", type(data).__name__)
         return None
     except FileNotFoundError:
@@ -290,14 +327,16 @@ def add(report, now=None):
 
     def mutate(records):
         cutoff = now - TTL
-        records = [
-            item for item in records
-            if float(item.get("at") or 0) >= cutoff
-        ]
+        active = []
+        for item in records:
+            entry = _clean_record(item)
+            if entry is not None and entry["at"] >= cutoff:
+                active.append(entry)
+        records = active
         duplicate = any(
             item.get("link") == report.get("link")
             and item.get("reason") == report.get("reason")
-            and now - float(item.get("at") or 0) < DEDUPE_WINDOW
+            and now - item["at"] < DEDUPE_WINDOW
             for item in records
         )
         if duplicate:
@@ -343,7 +382,8 @@ def recent(limit=50, now=None, include_resolved=False):
         return []
     records = [
         item for item in records
-        if now - float(item.get("at") or 0) < TTL
+        if _safe_at(item) is not None
+        and now - _safe_at(item) < TTL
         and (include_resolved or item.get("status") != "resolved")
     ]
     try:

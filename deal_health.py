@@ -9,6 +9,7 @@ from __future__ import annotations
 import concurrent.futures
 import ipaddress
 import json
+import math
 import os
 import socket
 import ssl
@@ -49,6 +50,48 @@ def link_key(link):
     return host + path
 
 
+def _finite(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _clean_entry(value):
+    """Return a safe link-health record, or None for malformed entries."""
+    if not isinstance(value, dict):
+        return None
+    link = value.get("link")
+    link = link if isinstance(link, str) else ""
+    status = value.get("status")
+    if status not in ("alive", "dead", "blocked", "unknown", "error"):
+        status = "unknown"
+    http_status = value.get("http_status")
+    try:
+        http_status = int(http_status) if http_status is not None else None
+    except (TypeError, ValueError, OverflowError):
+        http_status = None
+    errors = value.get("errors")
+    try:
+        errors = max(0, int(errors or 0))
+    except (TypeError, ValueError, OverflowError):
+        errors = 0
+    cleaned = dict(value)
+    cleaned.update({
+        "link": link,
+        "status": status,
+        "http_status": http_status,
+        "checked_at": _finite(value.get("checked_at")),
+        "last_ok": _finite(value.get("last_ok")),
+        "first_dead": _finite(value.get("first_dead")),
+        "errors": errors,
+    })
+    return cleaned
+
+
 def load(path):
     """Return the stored entries, or None when the file cannot be read.
 
@@ -60,7 +103,14 @@ def load(path):
             data = json.load(handle)
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    entries = {}
+    for key, value in data.items():
+        entry = _clean_entry(value)
+        if entry is not None:
+            entries[str(key)] = entry
+    return entries
 
 
 def save(path, entries):
@@ -246,12 +296,17 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
     cover the whole feed instead of hammering the same links.
     """
     now = time.time() if now is None else now
-    previous = dict(previous or {})
+    previous = {}
+    if isinstance(previous, dict):
+        for key, value in previous.items():
+            entry = _clean_entry(value)
+            if entry is not None:
+                previous[str(key)] = entry
     unique = {}
     for deal in deals or []:
         if not isinstance(deal, dict):
             continue
-        link = (deal.get("link") or "").strip()
+        link = str(deal.get("link") or "").strip()
         if not link.startswith(("http://", "https://")):
             continue
         key = link_key(link)
@@ -259,7 +314,7 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
             unique[key] = link
     ordered = sorted(
         unique.items(),
-        key=lambda item: float((previous.get(item[0]) or {}).get("checked_at") or 0),
+        key=lambda item: _finite((previous.get(item[0]) or {}).get("checked_at")) or 0.0,
     )[: max(1, int(limit))]
 
     results = {}
@@ -275,7 +330,7 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
     entries = dict(previous)
     for key, link in ordered:
         status, http_status = results.get(key, ("error", None))
-        old = entries.get(key) or {}
+        old = _clean_entry(entries.get(key)) or {}
         entry = {
             "link": link,
             "status": status,
@@ -283,7 +338,7 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
             "checked_at": now,
             "last_ok": old.get("last_ok"),
             "first_dead": old.get("first_dead"),
-            "errors": int(old.get("errors") or 0),
+            "errors": max(0, int(old.get("errors") or 0)),
         }
         if status == "alive":
             entry["last_ok"] = now
@@ -306,7 +361,7 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
     cutoff = now - 60 * 86400
     entries = {
         key: value for key, value in entries.items()
-        if float((value or {}).get("checked_at") or 0) >= cutoff
+        if (_finite((value or {}).get("checked_at")) or 0.0) >= cutoff
     }
     counts = {"alive": 0, "dead": 0, "blocked": 0, "unknown": 0, "error": 0}
     for entry in entries.values():

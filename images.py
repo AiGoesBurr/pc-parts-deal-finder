@@ -26,6 +26,8 @@ THUMB_SIZES = (240, 480)
 HIT_TTL = 30 * 86400
 MISS_TTL = 3 * 86400
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
+MAX_HTML_BYTES = 1024 * 1024
+_OG_IMAGE_RE = re.compile(r'<meta property="og:image" content="(https://[^"]+)"')
 TRUSTED_HOSTS = (
     "amazon.com", "amazon.co.uk", "amazon.ca", "amazon.de", "amazon.fr",
     "amazon.it", "amazon.es", "amazon.com.au", "amazon.co.jp", "amazon.com.mx",
@@ -140,12 +142,78 @@ def pick_photo(name, results):
     return None
 
 
+def _close_response(response):
+    close = getattr(response, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception:
+            pass
+
+
+def _decode_text(chunks, response):
+    raw = b"".join(chunks)
+    encoding = getattr(response, "encoding", None) or "utf-8"
+    try:
+        return raw.decode(encoding, errors="replace")
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
+
+
+def _limited_text(response, limit=MAX_HTML_BYTES, stop_predicate=None):
+    """Read a response body with a hard byte cap and optional early stop."""
+    headers = getattr(response, "headers", None)
+    if headers is not None:
+        try:
+            length = int(headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            length = 0
+        if length > limit:
+            raise requests.RequestException("response body too large")
+    iter_content = getattr(response, "iter_content", None)
+    if callable(iter_content):
+        chunks = []
+        total = 0
+        for chunk in iter_content(64 * 1024):
+            if not chunk:
+                continue
+            if isinstance(chunk, str):
+                chunk = chunk.encode("utf-8")
+            total += len(chunk)
+            if total > limit:
+                raise requests.RequestException("response body too large")
+            chunks.append(chunk)
+            if stop_predicate is not None:
+                text = _decode_text(chunks, response)
+                if stop_predicate(text):
+                    return text
+        return _decode_text(chunks, response)
+    text = getattr(response, "text", None)
+    if text is None:
+        content = getattr(response, "content", b"")
+        if isinstance(content, bytes):
+            text = content.decode("utf-8", errors="replace")
+        else:
+            text = str(content or "")
+    if len(text.encode("utf-8", errors="ignore")) > limit:
+        raise requests.RequestException("response body too large")
+    return text
+
+
+def _head_stop(text):
+    return bool(_OG_IMAGE_RE.search(text)) or "</head>" in text.lower()
+
+
 def _bing_results(query):
     url = "https://www.bing.com/images/search?q=" + quote(query) + "&form=HDRSC2"
-    r = requests.get(url, headers=HEADERS, timeout=12)
-    r.raise_for_status()
+    response = requests.get(url, headers=HEADERS, timeout=12, stream=True)
+    try:
+        response.raise_for_status()
+        text = _limited_text(response)
+    finally:
+        _close_response(response)
     results = []
-    for m in re.finditer(r'm="(\{.*?\})"', r.text):
+    for m in re.finditer(r'm="(\{.*?\})"', text):
         try:
             results.append(json.loads(html.unescape(m.group(1))))
         except ValueError:
@@ -157,11 +225,13 @@ def _deal_photo(link):
     url = url_guard.normalize_http_url(link, ("slickdeals.net",))
     if not url:
         return None
-    response = None
-    try:
-        for _ in range(5):
+    html_text = None
+    for _ in range(5):
+        response = None
+        try:
             response = requests.get(
-                url, headers=HEADERS, timeout=12, allow_redirects=False
+                url, headers=HEADERS, timeout=12, allow_redirects=False,
+                stream=True,
             )
             if response.status_code in (301, 302, 303, 307, 308):
                 location = response.headers.get("Location")
@@ -174,17 +244,19 @@ def _deal_photo(link):
                     return None
                 continue
             response.raise_for_status()
+            html_text = _limited_text(response, stop_predicate=_head_stop)
             break
-        else:
+        except requests.RequestException as e:
+            logger.info("deal page fetch failed: %s", e)
             return None
-    except requests.RequestException as e:
-        logger.info("deal page fetch failed: %s", e)
+        finally:
+            if response is not None:
+                _close_response(response)
+    else:
         return None
-    finally:
-        close = getattr(response, "close", None)
-        if close:
-            close()
-    m = re.search(r'<meta property="og:image" content="(https://[^"]+)"', response.text)
+    if html_text is None:
+        return None
+    m = _OG_IMAGE_RE.search(html_text)
     return html.unescape(m.group(1)) if m else None
 
 

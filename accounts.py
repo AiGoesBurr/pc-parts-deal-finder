@@ -14,7 +14,6 @@ import os
 import secrets
 import threading
 import time
-from contextlib import nullcontext
 from datetime import datetime, timezone
 
 from lib import redis as upstash
@@ -43,14 +42,9 @@ CATEGORY_CODES = {
     "network", "ups", "sound", "webcam", "speakers", "external_storage",
     "router", "thermal_paste", "surge_protector",
 }
-_LOCK = threading.RLock()
+_LOCK = threading.RLock()  # legacy lock object; kept for compatibility/tests
 _MUTATION_LOCK = threading.Lock()
 logger = logging.getLogger(__name__)
-
-
-def _store_lock():
-    # Do not hold the module lock while Upstash HTTP calls are in flight.
-    return nullcontext() if upstash.configured() else _LOCK
 
 
 def _now():
@@ -59,6 +53,26 @@ def _now():
 
 def _hash(value):
     return hashlib.sha256(str(value or "").encode("utf-8")).hexdigest()
+
+
+def _safe_timestamp(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _hash_equal(stored, digest):
+    left, right = str(stored or ""), str(digest or "")
+    if not left or not right:
+        return False
+    try:
+        return secrets.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
+    except (TypeError, ValueError, UnicodeEncodeError):
+        return False
 
 
 def _normalise_email(value):
@@ -258,20 +272,24 @@ def request_magic(email, base_url):
         day_ago = now - 86400
         sends = []
         if record is not None:
-            for value in record.get("magic_sends") or []:
+            raw_sends = record.get("magic_sends")
+            if not isinstance(raw_sends, list):
+                raw_sends = []
+            for value in raw_sends:
                 try:
                     sent_at = float(value)
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):
                     continue
-                if sent_at >= day_ago:
+                if math.isfinite(sent_at) and sent_at >= day_ago:
                     sends.append(sent_at)
             legacy = record.get("magic_sent_at")
             if legacy is not None:
                 try:
                     sent_at = float(legacy)
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):
                     sent_at = 0.0
-                if sent_at >= day_ago and sent_at not in sends:
+                if (math.isfinite(sent_at) and sent_at >= day_ago
+                        and sent_at not in sends):
                     sends.append(sent_at)
             sends.sort()
             email_allowed = (
@@ -367,17 +385,25 @@ def verify_magic(token):
 
     def mutate(records):
         for record in records:
-            if not record.get("magic_hash") or float(record.get("magic_expires") or 0) < now:
+            if not isinstance(record, dict):
                 continue
-            if not secrets.compare_digest(str(record.get("magic_hash")), digest):
+            expires = _safe_timestamp(record.get("magic_expires"))
+            if not record.get("magic_hash") or expires is None or expires < now:
+                continue
+            if not _hash_equal(record.get("magic_hash"), digest):
                 continue
             record.pop("magic_hash", None)
             record.pop("magic_expires", None)
             session_token = secrets.token_urlsafe(32)
-            sessions = [
-                item for item in record.get("sessions") or []
-                if isinstance(item, dict) and float(item.get("expires") or 0) > now
-            ]
+            sessions = []
+            raw_sessions = record.get("sessions")
+            if isinstance(raw_sessions, list):
+                for item in raw_sessions:
+                    if not isinstance(item, dict):
+                        continue
+                    item_expires = _safe_timestamp(item.get("expires"))
+                    if item_expires is not None and item_expires > now:
+                        sessions.append(item)
             sessions.append({"hash": _hash(session_token), "expires": now + SESSION_TTL})
             record["sessions"] = sessions[-MAX_SESSIONS:]
             record["updated_at"] = now
@@ -400,12 +426,18 @@ def lookup_session(token):
     if not records:
         return None
     for record in records:
-        for item in record.get("sessions") or []:
+        if not isinstance(record, dict):
+            continue
+        raw_sessions = record.get("sessions")
+        if not isinstance(raw_sessions, list):
+            continue
+        for item in raw_sessions:
             if not isinstance(item, dict):
                 continue
-            if float(item.get("expires") or 0) <= now:
+            expires = _safe_timestamp(item.get("expires"))
+            if expires is None or expires <= now:
                 continue
-            if secrets.compare_digest(str(item.get("hash") or ""), digest):
+            if _hash_equal(item.get("hash"), digest):
                 return record
     return None
 
@@ -417,7 +449,7 @@ def save_state(token, raw_state):
 
     def mutate(records):
         for item in records:
-            if item.get("id") == record.get("id"):
+            if isinstance(item, dict) and item.get("id") == record.get("id"):
                 item["state"] = _sanitise_state(raw_state)
                 item["updated_at"] = _now()
                 return public_state(item), records
@@ -435,12 +467,16 @@ def logout(token):
     def mutate(records):
         changed = False
         for record in records:
+            if not isinstance(record, dict):
+                continue
+            raw_sessions = record.get("sessions")
+            sessions_list = raw_sessions if isinstance(raw_sessions, list) else []
             kept = [
-                item for item in record.get("sessions") or []
+                item for item in sessions_list
                 if isinstance(item, dict)
-                and not secrets.compare_digest(str(item.get("hash") or ""), digest)
+                and not _hash_equal(item.get("hash"), digest)
             ]
-            if len(kept) != len(record.get("sessions") or []):
+            if kept != raw_sessions:
                 record["sessions"] = kept
                 changed = True
         if not changed:

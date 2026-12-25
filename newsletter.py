@@ -12,7 +12,6 @@ import re
 import secrets
 import threading
 import time
-from contextlib import nullcontext
 from datetime import date, timedelta
 
 import requests
@@ -54,8 +53,9 @@ EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
 EMAIL_CONFIRMATIONS_PER_DAY = 20
 MAX_CONFIRMATION_SENDS = 20
 NEWSLETTER_POSTAL_ADDRESS = os.environ.get("NEWSLETTER_POSTAL_ADDRESS", "")
-_LOCK = threading.RLock()
+_LOCK = threading.RLock()  # legacy lock object; kept for compatibility/tests
 _MUTATION_LOCK = threading.Lock()
+STORAGE_ERROR = object()
 logger = __import__("logging").getLogger(__name__)
 
 
@@ -65,11 +65,6 @@ def _postal_address():
         or NEWSLETTER_POSTAL_ADDRESS
         or "PC Parts Deal Finder (postal address not configured)"
     ).split())[:300]
-
-
-def _store_lock():
-    # Do not hold the module lock across Upstash HTTP calls.
-    return nullcontext() if upstash.configured() else _LOCK
 
 
 def _load_strict():
@@ -180,11 +175,17 @@ def subscribe(email, base_url):
     now = time.time()
 
     def mutate(records):
-        records = [
-            record for record in records
-            if record.get("confirmed")
-            or now - float(record.get("created_at") or 0) < UNCONFIRMED_TTL
-        ]
+        active = []
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            try:
+                created_at = float(record.get("created_at") or 0)
+            except (TypeError, ValueError, OverflowError):
+                created_at = 0.0
+            if record.get("confirmed") or now - created_at < UNCONFIRMED_TTL:
+                active.append(record)
+        records = active
         existing = next((r for r in records if r.get("email") == email), None)
         if existing and existing.get("confirmed"):
             return True, None
@@ -286,8 +287,11 @@ def lookup(token):
     token = str(token or "")
     if not token:
         return None
+    records = _load_strict()
+    if records is None:
+        return STORAGE_ERROR
     return next(
-        (record for record in _load() if _token_equal(
+        (record for record in records if _token_equal(
             record.get("token"), token
         )),
         None,
@@ -312,7 +316,7 @@ def confirm(token):
 
     return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
-        unavailable=None, write_failed=None,
+        unavailable=STORAGE_ERROR, write_failed=STORAGE_ERROR,
     )
 
 
@@ -330,10 +334,10 @@ def unsubscribe(token):
             return False, None
         return True, kept
 
-    return bool(optimistic_update(
+    return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
-        unavailable=False, write_failed=False,
-    ))
+        unavailable=None, write_failed=None,
+    )
 
 
 def suppress(email, persist=True):

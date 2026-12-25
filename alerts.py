@@ -13,7 +13,6 @@ import re
 import secrets
 import threading
 import time
-from contextlib import nullcontext
 from datetime import date
 
 import requests
@@ -41,18 +40,13 @@ CONFIRMATION_COOLDOWN = 60
 # flood an inbox or burn the email provider quota.
 EMAIL_CONFIRMATION_COOLDOWN = 5 * 60
 EMAIL_CONFIRMATIONS_PER_DAY = 20
-_LOCK = threading.RLock()
+_LOCK = threading.RLock()  # legacy lock object; kept for compatibility/tests
 _MUTATION_LOCK = threading.Lock()
+_SUPPRESSION_MUTATION_LOCK = threading.Lock()
 _RUN_LOCK = threading.Lock()
 SUPPRESS_FILE = os.path.join(DATA_DIR, "alert_suppressions.json")
 SUPPRESS_KEY = "pcparts:alert_suppressions"
 MAX_SUPPRESSED = 5000
-
-
-def _store_lock():
-    # Upstash calls must not run under the module lock; local-file tests/development
-    # keep the serialization lock because those operations are fast.
-    return nullcontext() if upstash.configured() else _LOCK
 
 
 def enabled():
@@ -211,18 +205,24 @@ def suppress(email, reason="bounce"):
         return 0
     if _load_all() is None:
         return None
-    suppressions = _load_suppressed()
-    if suppressions is None:
-        return None
-    suppressions = [
-        item for item in suppressions if item.get("email") != email
-    ]
-    suppressions.append({
-        "email": email,
-        "reason": str(reason)[:40],
-        "at": time.time(),
-    })
-    if not _save_suppressed(suppressions):
+
+    def add_suppression(suppressions):
+        suppressions = [
+            item for item in suppressions
+            if isinstance(item, dict) and item.get("email") != email
+        ]
+        suppressions.append({
+            "email": email,
+            "reason": str(reason)[:40],
+            "at": time.time(),
+        })
+        return True, suppressions[-MAX_SUPPRESSED:]
+
+    if not optimistic_update(
+        _load_suppressed, _save_suppressed, add_suppression,
+        _SUPPRESSION_MUTATION_LOCK,
+        unavailable=False, write_failed=False,
+    ):
         return None
 
     def mutate(records):

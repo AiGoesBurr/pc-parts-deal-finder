@@ -60,8 +60,9 @@ def test_newsletter_malformed_store_is_not_overwritten(monkeypatch):
     )
     assert newsletter._load_strict() is None
     assert newsletter.subscribe("x@example.com", "https://example.com") is False
-    assert newsletter.confirm("token") is None
-    assert newsletter.unsubscribe("token") is False
+    assert newsletter.lookup("token") is newsletter.STORAGE_ERROR
+    assert newsletter.confirm("token") is newsletter.STORAGE_ERROR
+    assert newsletter.unsubscribe("token") is None
     assert writes == []
 
 

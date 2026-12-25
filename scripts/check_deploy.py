@@ -61,17 +61,22 @@ def check_version(version, commit_time=None, head_sha=None):
     started = _parse_started(started_at)
     if started is None:
         failures.append("/version response is missing a valid started_at")
-    elif commit_time is not None and started.timestamp() < float(commit_time):
+    elif commit_time is None:
+        failures.append("could not determine the HEAD commit time")
+    elif started.timestamp() < float(commit_time):
         failures.append(
             "running process started before the HEAD commit "
             f"({started_at} < {datetime.fromtimestamp(float(commit_time), tz=timezone.utc).isoformat()})"
         )
     commit = str(version.get("commit") or "").strip()
-    if head_sha and commit:
-        if not str(head_sha).lower().startswith(commit.lower()):
-            failures.append(
-                f"running commit {commit} does not match HEAD {str(head_sha)[:12]}"
-            )
+    if not head_sha:
+        failures.append("could not determine the HEAD commit")
+    elif not commit:
+        failures.append("/version response is missing a commit")
+    elif not str(head_sha).lower().startswith(commit.lower()):
+        failures.append(
+            f"running commit {commit} does not match HEAD {str(head_sha)[:12]}"
+        )
     return failures
 
 

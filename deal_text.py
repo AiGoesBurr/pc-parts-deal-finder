@@ -8,15 +8,18 @@ _SKIP_BEFORE_RE = re.compile(
     r"starts?\s+at|between|before)\s*(?:price)?\s*:?\s*$"
 )
 _SKIP_AFTER_RE = re.compile(
-    r"\s*(?:off|less|savings|gift\s*card|rebate|coupon|store\s*credit)\b"
+    r"\s*(?:off|less|savings|gift\s*card|rebate|coupon|store\s*credit|"
+    r"\+\s*(?:free\s+shipping|ship(?:ping)?\s+free))\b"
 )
 _NON_PRICE_BEFORE_RE = re.compile(
     r"(?:gift\s*card|coupon|rebate|store\s*credit)\s*$"
 )
 _THRESHOLD_BEFORE_RE = re.compile(
-    r"(?:free\s+shipping\s+(?:on|over|above|of)|"
+    r"\b(?:free\s+shipping\s+(?:on|over|above|of)|"
     r"shipping\s+(?:on|over|above|of)|"
-    r"(?:on\s+)?orders?\s+(?:over|above|of|from))\s*$"
+    r"(?:on\s+)?orders?\s+(?:over|above|of|from)|"
+    r"spend\s+(?:over|above)|"
+    r"orders?)\s*$"
 )
 _RANGE_AFTER_RE = re.compile(r"\s*(?:-|\u2013|\u2014|\bto\b)\s*\$\s*[\d,]")
 _RANGE_BEFORE_RE = re.compile(

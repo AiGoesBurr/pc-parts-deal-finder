@@ -9,6 +9,7 @@ close. It never hides a deal just because a retailer blocks the check.
 import concurrent.futures
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -54,6 +55,56 @@ _CACHE = {"at": 0.0, "checks": {}}
 logger = logging.getLogger(__name__)
 
 
+def _checked_at(value):
+    if not isinstance(value, dict):
+        return 0.0
+    try:
+        timestamp = float(value.get("checked_at") or 0)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+    return timestamp if math.isfinite(timestamp) else 0.0
+
+
+def _clean_check(value):
+    if not isinstance(value, dict):
+        return None
+    raw_timestamp = value.get("checked_at")
+    if raw_timestamp in (None, ""):
+        timestamp = 0.0
+    else:
+        try:
+            timestamp = float(raw_timestamp)
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if not math.isfinite(timestamp):
+        return None
+    cleaned = dict(value)
+    cleaned["checked_at"] = timestamp
+    for field in ("price", "listed_price", "delta_pct"):
+        if field in cleaned and cleaned[field] is not None:
+            try:
+                number = float(cleaned[field])
+            except (TypeError, ValueError, OverflowError):
+                cleaned[field] = None
+            else:
+                cleaned[field] = number if math.isfinite(number) else None
+    if not isinstance(cleaned.get("status"), str) or not cleaned.get("status"):
+        cleaned["status"] = "unknown"
+    cleaned["changed"] = bool(cleaned.get("changed"))
+    return cleaned
+
+
+def _clean_checks(data):
+    if not isinstance(data, dict):
+        return None
+    cleaned = {}
+    for link, value in data.items():
+        entry = _clean_check(value)
+        if entry is not None:
+            cleaned[str(link)] = entry
+    return cleaned
+
+
 def _load():
     """Return checks, or None when a configured store is unreadable."""
     if upstash_configured():
@@ -65,14 +116,14 @@ def _load():
         if data is None:
             return {}
         if isinstance(data, dict):
-            return data
+            return _clean_checks(data)
         logger.warning("price checks store has unexpected shape: %s", type(data).__name__)
         return None
     try:
         with open(STORE_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
         if isinstance(data, dict):
-            return data
+            return _clean_checks(data)
         logger.warning("price checks file has unexpected shape: %s", type(data).__name__)
         return None
     except FileNotFoundError:
@@ -84,13 +135,19 @@ def _load():
 def _save(checks):
     """Persist checks. Return False when a configured write fails."""
     now = time.time()
-    checks = {
-        link: value for link, value in checks.items()
-        if isinstance(value, dict) and now - float(value.get("checked_at") or 0) < TTL
-    }
+    if not isinstance(checks, dict):
+        return False
+    cleaned = {}
+    for link, value in checks.items():
+        entry = _clean_check(value)
+        if entry is None:
+            continue
+        if now - entry["checked_at"] < TTL:
+            cleaned[str(link)] = entry
+    checks = cleaned
     if len(checks) > MAX_RECORDS:
         ordered = sorted(
-            checks.items(), key=lambda item: item[1].get("checked_at") or 0,
+            checks.items(), key=lambda item: _checked_at(item[1]),
             reverse=True,
         )[:MAX_RECORDS]
         checks = dict(ordered)
@@ -139,6 +196,10 @@ def load_checks():
         generation = _CACHE.get("generation", 0)
     checks = _load()
     with _LOCK:
+        if _CACHE.get("generation", 0) != generation:
+            # A concurrent check write (or another load) updated the cache while
+            # this read was in flight; keep the newer cache instead of clobbering it.
+            return dict(_CACHE["checks"])
         if now - _CACHE["at"] < CACHE_SECONDS:
             return dict(_CACHE["checks"])
         if checks is None:
@@ -153,7 +214,8 @@ def load_checks():
 
 
 def check_for(link):
-    return load_checks().get(str(link or "").strip())
+    value = load_checks().get(str(link or "").strip())
+    return value if isinstance(value, dict) else None
 
 
 def _number(value):
@@ -313,9 +375,7 @@ def check_deals(deals, limit=20, workers=4, now=None):
         deal for deal in (deals or [])
         if isinstance(deal, dict) and deal.get("link") and _is_direct(deal)
     ]
-    candidates.sort(key=lambda deal: float(
-        (checks.get(deal["link"]) or {}).get("checked_at") or 0
-    ))
+    candidates.sort(key=lambda deal: _checked_at(checks.get(deal["link"])))
     selected = candidates[:max(1, min(100, int(limit)))]
 
     def run(deal):

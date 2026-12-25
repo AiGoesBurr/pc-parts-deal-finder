@@ -158,6 +158,7 @@ async function load(){
   try {
     const params = new URLSearchParams();
     [...selected].forEach(name => params.append("name", name));
+    params.set("region", REGION);
     const res = await fetch("/api/compare-parts/"+CAT+"?"+params.toString());
     if (!res.ok) throw new Error("HTTP " + res.status);
     j = await res.json();

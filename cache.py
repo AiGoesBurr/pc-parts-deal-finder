@@ -1,4 +1,4 @@
-import gzip, json, os, re, time, threading, logging
+import gzip, json, math, os, re, time, threading, logging
 logger = logging.getLogger("pcparts.cache")
 from datetime import datetime
 from ranking import cpu_model_key, gpu_model_key
@@ -64,17 +64,49 @@ PART_DEDUPE_KEYS = (
 )
 
 
+NUMERIC_ROW_FIELDS = (
+    "price", "value", "mark", "rank", "cores", "threads", "tdp",
+    "vram_gb", "length", "capacity_gb", "price_per_gb", "module_size_gb",
+    "speed_ghz", "modules", "cas_timing", "wattage", "price_per_watt",
+    "max_ram_gb", "ram_slots", "psu_wattage", "radiator_size", "size",
+    "refresh_rate", "response_time", "max_dpi", "capacity_va", "capacity_w",
+    "joule_rating", "outlets",
+)
+
+
+def _finite_number(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        number = float(value)
+        if math.isfinite(number):
+            return value
+        return None
+    try:
+        number = float(str(value).strip())
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def _clean_cache(data):
-    """Drop malformed and exact-duplicate rows from a cache payload."""
+    """Drop malformed rows, normalize bad shapes and timestamps."""
     if not isinstance(data, dict):
         return data
     dropped = deduped = 0
     for key in DATA_KEYS:
+        if key not in data:
+            continue
         rows = data.get(key)
         if not isinstance(rows, list):
+            data[key] = []
             continue
         good = [row for row in rows if isinstance(row, dict)]
         dropped += len(rows) - len(good)
+        for row in good:
+            for field in NUMERIC_ROW_FIELDS:
+                if field in row and row[field] is not None:
+                    row[field] = _finite_number(row[field])
         seen = set()
         unique = []
         for row in good:
@@ -86,6 +118,11 @@ def _clean_cache(data):
             unique.append(row)
         if len(unique) != len(rows):
             data[key] = unique
+    if "_saved_at" in data:
+        data["_saved_at"] = _finite_number(data.get("_saved_at"))
+    if "_saved_at_iso" in data and data["_saved_at_iso"] is not None:
+        if not isinstance(data["_saved_at_iso"], str):
+            data["_saved_at_iso"] = None
     if dropped or deduped:
         logger.warning(
             "cache cleanup: dropped %d malformed, %d duplicate rows",
@@ -279,7 +316,7 @@ def _save_cache(payload, region):
 def is_stale(cache):
     if not cache:
         return True
-    saved = cache.get("_saved_at")
+    saved = _finite_number(cache.get("_saved_at"))
     if not saved:
         return True
     return (time.time() - saved) > CACHE_TTL
@@ -302,6 +339,38 @@ def _evict_history_mem():
     while len(_history_mem) > HISTORY_MEM_MAX_REGIONS:
         oldest = next(iter(_history_mem))
         _history_mem.pop(oldest, None)
+
+
+def _clean_history(data):
+    """Keep only snapshots/price maps with safe dict/string shapes."""
+    if not isinstance(data, list):
+        return []
+    cleaned = []
+    for snap in data:
+        if not isinstance(snap, dict):
+            continue
+        prices = snap.get("prices")
+        if not isinstance(prices, dict):
+            continue
+        clean_prices = {}
+        for key, group in prices.items():
+            if not isinstance(group, dict):
+                continue
+            clean_group = {}
+            for name, price in group.items():
+                if not isinstance(name, str) or price is None:
+                    continue
+                number = _finite_number(price)
+                if number is not None:
+                    clean_group[name] = number
+            if clean_group:
+                clean_prices[key] = clean_group
+        copy = dict(snap)
+        copy["prices"] = clean_prices
+        if "ts" in copy and copy["ts"] is not None:
+            copy["ts"] = _finite_number(copy["ts"])
+        cleaned.append(copy)
+    return cleaned
 
 
 def _load_history(region="us"):
@@ -330,6 +399,7 @@ def _load_history(region="us"):
                 with open(candidate, "r", encoding="utf-8") as handle:
                     data = json.load(handle)
             if isinstance(data, list):
+                data = _clean_history(data)
                 with _history_lock:
                     _history_mem.pop(region, None)
                     _history_mem[region] = ((candidate, mtime), data)
@@ -362,11 +432,17 @@ def get_price_history(cat, name, region="us"):
     h = _load_history(_valid_region(region))
     key = HISTORY_KEY_BY_CAT.get(cat, cat)
     out = []
-    for snap in h:
-        prices = snap.get("prices", {}) or {}
-        group = prices.get(key) or prices.get(cat) or {}
+    for snap in h or []:
+        if not isinstance(snap, dict):
+            continue
+        prices = snap.get("prices")
+        if not isinstance(prices, dict):
+            continue
+        group = prices.get(key) or prices.get(cat)
+        if not isinstance(group, dict):
+            continue
         price = group.get(name)
-        if price is not None:
+        if price is not None and _finite_number(price) is not None:
             out.append({"ts": snap.get("ts"), "price": price})
     return out
 
@@ -752,11 +828,16 @@ def _do_scrape(region="us"):
                 else:
                     r["price_change_pct"] = None
         fresh_data = sum(source_stats.values()) > 0
-        if not fresh_data:
-            # All scrapers failed or returned no rows. Keep any previous rows,
-            # mark the snapshot stale, and never advance its freshness stamp or
-            # record a synthetic history observation for retained prices.
+        partial = bool(source_errors or kept)
+        complete = fresh_data and not partial
+        if not complete:
+            # Total failure or a partial failure (some source errored or a
+            # category was retained from an older snapshot). Keep previous
+            # rows, mark the snapshot stale, preserve the prior timestamp and
+            # never pretend the retained category was freshly observed.
             payload["_stale"] = True
+            if partial and fresh_data:
+                payload["_partial_refresh"] = True
             payload["_refresh_failed_at"] = time.time()
             payload["_refresh_errors"] = dict(source_errors)
             if cache and cache.get("_saved_at") is not None:
@@ -794,8 +875,9 @@ def _do_scrape(region="us"):
         save_cache(payload, region)
         return {
             "region": region,
-            "ok": bool(fresh_data),
-            "stale": not fresh_data,
+            "ok": bool(complete),
+            "partial": bool(partial and fresh_data),
+            "stale": not complete,
             "fresh_rows": sum(source_stats.values()),
             "kept_previous": list(kept),
             "errors": dict(source_errors),

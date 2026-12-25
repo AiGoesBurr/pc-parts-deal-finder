@@ -513,7 +513,7 @@ document.getElementById("next").onclick = ()=>{ if((page+1)*PAGE_SIZE < totalCou
 })();
 
 // Populate filter options from the dataset.
-fetch("/api/meta/"+CAT).then(r=>r.json()).then(j=>{
+fetch("/api/meta/"+CAT+"?region="+encodeURIComponent(REGION)).then(r=>r.json()).then(j=>{
   const sel = document.getElementById("brand");
   (j.brand||[]).forEach(b=>{ const o=document.createElement("option"); o.value=b; o.textContent=b; sel.appendChild(o); });
   const ff = document.getElementById("formFactor");

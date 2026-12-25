@@ -49,6 +49,11 @@ function replaceNonce(response, html) {
   };
 }
 
+function isCacheableResponse(response) {
+  const cacheControl = (response.headers.get("Cache-Control") || "").toLowerCase();
+  return !cacheControl.includes("no-store") && !cacheControl.includes("private");
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -76,6 +81,7 @@ export default {
     const cache = caches.default;
 
     let response = isTest ? null : await cache.match(key);
+    const fromCache = Boolean(response);
     if (!response) {
       // Ask the origin for gzip so large HTML pages use less origin egress.
       // fetch() hands us a decoded body, so the cached copy stays plain text.
@@ -93,14 +99,16 @@ export default {
         response = await fetch(originRequest);
       }
       const type = response.headers.get("Content-Type") || "";
-      if (response.ok && type.includes("text/html") && !isTest) {
+      const originCacheControl = response.headers.get("Cache-Control") || "";
+      const effectiveCacheControl = originCacheControl || cacheControl;
+      if (response.ok && type.includes("text/html") && !isTest && isCacheableResponse(response)) {
         const body = await response.clone().text();
         const cachedHeaders = new Headers(response.headers);
         cachedHeaders.delete("Set-Cookie");
         cachedHeaders.delete("Content-Length");
         // The body was decoded above; never attach a stale gzip header to it.
         cachedHeaders.delete("Content-Encoding");
-        cachedHeaders.set("Cache-Control", cacheControl);
+        cachedHeaders.set("Cache-Control", effectiveCacheControl);
         ctx.waitUntil(cache.put(
           key,
           new Response(body, { status: response.status, headers: cachedHeaders }),
@@ -111,15 +119,18 @@ export default {
     const type = response.headers.get("Content-Type") || "";
     if (!type.includes("text/html")) return response;
 
+    const originCacheControl = response.headers.get("Cache-Control") || "";
     const html = await response.text();
     const replaced = replaceNonce(response, html);
     const headers = new Headers(response.headers);
     headers.delete("Content-Length");
-    headers.delete("Set-Cookie");
+    if (fromCache) headers.delete("Set-Cookie");
     headers.delete("Content-Encoding");
     headers.set("X-Edge-Cache", isTest ? "test" : "worker");
     headers.set("Content-Security-Policy", replaced.csp);
-    headers.set("Cache-Control", isTest ? "no-store" : cacheControl);
+    headers.set("Cache-Control", isTest
+      ? "no-store"
+      : (originCacheControl || cacheControl));
     return new Response(replaced.html, { status: response.status, headers });
   },
 };

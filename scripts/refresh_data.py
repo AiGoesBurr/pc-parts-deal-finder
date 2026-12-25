@@ -64,10 +64,21 @@ def main(argv=None):
                     )
                 else:
                     detail = str(errors or "")
-                print(
-                    f"refresh failed for {region}: no fresh data obtained"
-                    + (f" ({detail})" if detail else "")
-                )
+                if status.get("partial"):
+                    retained = status.get("kept_previous") or []
+                    if retained:
+                        detail = (detail + "; " if detail else "") + (
+                            "retained: " + ", ".join(retained)
+                        )
+                    print(
+                        f"refresh failed for {region}: partial data obtained"
+                        + (f" ({detail})" if detail else "")
+                    )
+                else:
+                    print(
+                        f"refresh failed for {region}: no fresh data obtained"
+                        + (f" ({detail})" if detail else "")
+                    )
                 continue
             if args.publish:
                 print("wrote", _gzip(cache._cache_path(region)))

@@ -75,7 +75,7 @@ def test_push_malformed_store_is_not_overwritten(monkeypatch):
         push.upstash, "set_json", lambda key, value: writes.append(value)
     )
     assert push._load_strict() is None
-    assert push.subscribe(_subscription()) is False
+    assert push.subscribe(_subscription()) is None
     assert push.unsubscribe(_subscription()["endpoint"]) is None
     assert writes == []
 
@@ -146,8 +146,8 @@ def test_push_send_preserves_subscriptions_added_during_send(monkeypatch):
         "endpoint": "https://fcm.googleapis.com/fcm/send/b",
         "keys": {"p256dh": "p" * 20, "auth": "a" * 20},
     }
-    loads = [[first], [first, second]]
-    monkeypatch.setattr(push, "_load_strict", lambda: loads.pop(0))
+    loads = iter([[first], [first, second], [first, second], [first, second]])
+    monkeypatch.setattr(push, "_load_strict", lambda: [dict(r) for r in next(loads)])
     saved = []
     monkeypatch.setattr(
         push, "_save", lambda records: saved.append(records) or True
@@ -183,8 +183,7 @@ def test_push_send_prefers_newer_concurrent_subscription(monkeypatch):
         "keys": {"p256dh": "new-p", "auth": "new-a"},
         "updated_at": 2,
     }
-    loads = [[snapshot], [current]]
-    monkeypatch.setattr(push, "_load_strict", lambda: loads.pop(0))
+    monkeypatch.setattr(push, "_load_strict", lambda: [dict(current)])
     saved = []
     monkeypatch.setattr(
         push, "_save", lambda records: saved.append(records) or True

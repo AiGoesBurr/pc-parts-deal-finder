@@ -323,6 +323,17 @@ def _rate_response(retry):
     return jsonify({"error": "rate limited", "retry_after": retry}), 429, {"Retry-After": str(retry)}
 
 
+def _token_equal(stored, supplied):
+    """Constant-time comparison that accepts arbitrary user-supplied text."""
+    left, right = str(stored or ""), str(supplied or "")
+    if not left or not right:
+        return False
+    try:
+        return secrets.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
+    except (TypeError, ValueError, UnicodeEncodeError):
+        return False
+
+
 _CSP_CONTROL_RE = _re.compile(r"[\x00-\x1f\x7f]+")
 
 
@@ -387,7 +398,7 @@ def csp_summary():
     if not expected:
         return jsonify({"error": "not configured"}), 404
     token = request.headers.get("X-CSP-Token") or ""
-    if not secrets.compare_digest(str(token), str(expected)):
+    if not _token_equal(token, expected):
         return jsonify({"error": "forbidden"}), 403
     now = _time.time()
     with _CSP_LOCK:
@@ -406,7 +417,7 @@ def _vitals_authorised():
     if not expected:
         return False
     token = request.headers.get("X-RUM-Token") or ""
-    return bool(token) and secrets.compare_digest(str(token), str(expected))
+    return _token_equal(token, expected)
 
 
 @app.route("/api/vitals", methods=["POST"])
@@ -1154,10 +1165,10 @@ def _go_signature(url, secret=None):
 def _go_signature_valid(url, signature):
     if not signature:
         return False
-    if hmac.compare_digest(signature, _go_signature(url)):
+    if _token_equal(signature, _go_signature(url)):
         return True
     if _GO_SECRET_PREVIOUS:
-        return hmac.compare_digest(
+        return _token_equal(
             signature, _go_signature(url, _GO_SECRET_PREVIOUS)
         )
     return False
@@ -1478,7 +1489,7 @@ def _insights_authorised():
     if not expected:
         return False
     token = request.headers.get("X-Insights-Token") or ""
-    return bool(token) and secrets.compare_digest(str(token), str(expected))
+    return _token_equal(token, expected)
 
 
 @app.route("/go")
@@ -1541,7 +1552,7 @@ def _authorized(request):
     if not expected:
         return False
     token = request.headers.get("X-Scrape-Token") or request.form.get("token")
-    return bool(token) and secrets.compare_digest(str(token), str(expected))
+    return _token_equal(token, expected)
 
 @app.route("/api/scrape", methods=["POST"])
 def api_scrape():
@@ -1721,17 +1732,25 @@ def _healthy_prices(price, was_price):
     return price, was_price, _deal_discount({"price": price, "was_price": was_price})
 
 
+def _deal_health_ts(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+    return number if math.isfinite(number) else 0.0
+
+
 def _ensure_deal_health_loaded():
     if _deal_health.get("loaded"):
         return
     now = _time.time()
-    if now - float(_deal_health.get("attempted_at") or 0) < DEAL_HEALTH_RETRY_SECONDS:
+    if now - _deal_health_ts(_deal_health.get("attempted_at")) < DEAL_HEALTH_RETRY_SECONDS:
         return
     with _deal_health_lock:
         if _deal_health.get("loaded"):
             return
         now = _time.time()
-        if now - float(_deal_health.get("attempted_at") or 0) < DEAL_HEALTH_RETRY_SECONDS:
+        if now - _deal_health_ts(_deal_health.get("attempted_at")) < DEAL_HEALTH_RETRY_SECONDS:
             return
         _deal_health["attempted_at"] = now
         entries = deal_health.load(DEAL_HEALTH_PATH)
@@ -1746,7 +1765,9 @@ def _ensure_deal_health_loaded():
             return
         _deal_health["entries"] = entries
         _deal_health["checked_at"] = max(
-            (float(item.get("checked_at") or 0) for item in entries.values()), default=0
+            (_deal_health_ts(item.get("checked_at"))
+             for item in entries.values() if isinstance(item, dict)),
+            default=0,
         ) or None
         _deal_health["last_error"] = None
         _deal_health["loaded"] = True
@@ -1755,7 +1776,9 @@ def _ensure_deal_health_loaded():
 def _deal_health_entry(deal):
     _ensure_deal_health_loaded()
     key = deal_health.link_key(deal.get("link") or "")
-    return (_deal_health.get("entries") or {}).get(key) or {}
+    entries = _deal_health.get("entries")
+    entry = entries.get(key) if isinstance(entries, dict) else None
+    return entry if isinstance(entry, dict) else {}
 
 
 def _deal_is_dead(deal):
@@ -1763,17 +1786,21 @@ def _deal_is_dead(deal):
     if entry.get("status") != "dead":
         return False
     # Re-check stale failures before hiding a deal forever.
-    return (_time.time() - float(entry.get("checked_at") or 0)) < 30 * 86400
+    return (_time.time() - _deal_health_ts(entry.get("checked_at"))) < 30 * 86400
 
 
 def _annotate_deal_health(deal):
     entry = _deal_health_entry(deal)
     deal.pop("link_dead", None)
     if entry:
-        if entry.get("last_ok"):
-            deal["last_verified"] = datetime.fromtimestamp(
-                float(entry["last_ok"]), tz=timezone.utc
-            ).isoformat()
+        last_ok = _deal_health_ts(entry.get("last_ok"))
+        if last_ok:
+            try:
+                deal["last_verified"] = datetime.fromtimestamp(
+                    last_ok, tz=timezone.utc
+                ).isoformat()
+            except (OverflowError, OSError, ValueError):
+                pass
         if entry.get("status") == "dead":
             deal["link_dead"] = True
     return deal
@@ -1813,7 +1840,7 @@ def _deal_link_authorised():
     if not expected:
         return False
     token = request.headers.get("X-Deal-Link-Token") or ""
-    return bool(token) and secrets.compare_digest(str(token), str(expected))
+    return _token_equal(token, expected)
 SYSTEM_KEYWORDS = ["lifepo4", "solar panel", "solar generator", "power station", "inverter", "car battery", "marine battery", "12v battery", "trolling motor", "gaming a16", "gaming a18", "rog zephyrus", "rog flow", "tuf gaming a1", "tuf gaming f1", "apple m4", "apple m5", "unified memory", "handheld", "anbernic", "emulator", "retro handheld", "game console", "raspberry pi", "office chair", "gaming chair", "desk", "baby", "infant", "toddler", "nursery", "stroller", "potty", "pull-up", "pull-ups", "pull ups", "training pants", "diaper", "diapers", "wipes", "pampers", "huggies", "easy ups", "toothbrush", "flosser", "hair dryer", "flat iron", "curling iron", "shaver", "epilator", "handbag", "backpack", "luggage", "duvet", "comforter", "pillowcase", "slipper", "slippers", "laptop", "notebook", "chromebook", "macbook", "mac mini", "mac pro", "imac", "prebuilt", "gaming pc", "desktop computer", "desktop pc", "desktop w/", "desktop:", "all-in-one", "thinkpad", "omnibook", "aspire", "yoga", "swift", "predator", "helios", "aegis", "loq", "alienware", "omen", "victus", "legion", "ideapad", "thinkcentre", "optiplex", "vostro", "latitude", "precision", "surface", "lego", "soup", "chowder", "clam", "grocery", "pantry", "drill", "mattress", "smartwatch", "filament", "picture frame", "phone", "mini pc", "car refrigerator", "portable fridge", "refrigerator", "beverage", "scanner", "soft-sided", "soft cooler", "hard cooler", "can cooler", "ozark", "trail", "insulated", "removable hard liner", "marine cooler", "3d", "printer", "marine cooler", "soft cooler", "hard cooler", "cooler cup", "mini fridge", "wine cooler", "insulated", "liquid death", "coleman", "stanley", "aurora", "dog", "cat", "pet", "puppy", "kitten", "feeder", "food", "dispenser", "bowl", "fish", "bird", "animal", "poultry", "livestock", "hamster", "rabbit", "reptile", "aquarium", "terrarium", "cage", "kennel", "litter", "groom", "leash", "collar", "treat", "molly", "cody", "disney", "minnie", "mickey", "earring", "earrings", "jewelry", "jewellery", "rhinestone", "necklace", "bracelet", "pendant", "brooch", "hoop earring", "mousetrap", "mouse trap", "rodent", "pest", "toy", "plush", "doll", "collectible", "costume", "cosplay", "apparel", "clothing", "shirt", "hoodie", "beanie", "headwear", "wearable", "sneakers", "boots", "sandals", "perfume", "makeup", "cosmetic", "skincare", "grill", "smoker", "pellet", "charcoal", "bbq", "barbecue", "pit boss", "air fryer", "pressure cooker", "slow cooker", "coffee maker", "espresso", "blender", "toaster", "microwave", "oven", "stove", "dishwasher", "vacuum", "lawn mower", "trimmer", "leaf blower", "generator", "patio", "furniture", "sofa", "mattress", "pillow", "blanket", "curtain", "rug", "lamp", "light bulb", "ceiling fan", "heater", "air conditioner", "humidifier", "dehumidifier", "appliance", "floor-standing", "floorstanding", "floor standing", "home theater", "home cinema", "home audio", "hi-fi", "hifi", "soundbar", "av receiver", "tower speaker", "portable speaker", "waterproof speaker", "outdoor speaker", "bluetooth speaker", "carabiner", "security camera", "surveillance", "cctv", "ip camera", "doorbell", "dashcam", "dash cam", "dash camera", "trail camera", "action camera", "nvr", "poe camera", "security cam", "reolink", "docking station", "displaylink", "usb-c dock", "usb dock", "usb docking", "usb hub", "thunderbolt dock", "projector", "carplay", "android auto", "car adapter", "blood glucose", "glucose", "co2", "air quality", "humidity", "blood pressure", "heart rate", "oximeter", "thermometer", "woodworking", "ryobi", "cordless router", "trim router", "plunge router", "compact router", "wallet", "rfid", "credit card", "card holder"]
 
 POWER_TOOL_ROUTER_RE = _re.compile(
@@ -3617,58 +3644,69 @@ def _fetch_reddit_deals(deals, seen):
 def _ensure_deals_loaded():
     """Load the last persisted deal snapshot once per process."""
     global _deals_cache, _deals_load_event
-    if _deals_cache.get("loaded") or _deals_cache.get("data"):
-        return
-    with _deals_lock:
+    for _attempt in range(3):
         if _deals_cache.get("loaded") or _deals_cache.get("data"):
             return
-        event = _deals_load_event
-        if event is None:
-            event = _deals_load_event = _threading.Event()
-            loader = True
-        else:
-            loader = False
-    if not loader:
-        event.wait(timeout=30)
-        return
-    try:
-        snapshot, remote_load_failed = deal_store.load_with_status()
-        stored = snapshot.get("deals") if isinstance(snapshot.get("deals"), list) else []
-        deals = []
-        for deal in stored:
-            if not isinstance(deal, dict) or not deal.get("title"):
-                continue
-            if not _safe_http_url(deal.get("link")):
-                continue
-            if _is_known_non_pc_deal(deal.get("title")):
-                continue
-            price, was_price, discount = _healthy_prices(
-                deal.get("price"), deal.get("was_price")
-            )
-            deal["price"], deal["was_price"] = price, was_price
-            deal["discount_pct"] = discount
-            _annotate_deal_health(deal)
-            deals.append(_correct_deal_category(deal))
-        deals = _dedupe_deals(deals)
+        with _deals_lock:
+            if _deals_cache.get("loaded") or _deals_cache.get("data"):
+                return
+            event = _deals_load_event
+            if event is None:
+                event = _deals_load_event = _threading.Event()
+                loader = True
+            else:
+                loader = False
+        if not loader:
+            finished = event.wait(timeout=30)
+            if not finished:
+                # The loader exceeded the wait; abandon its event so this
+                # request can retry the load on the next bounded attempt.
+                with _deals_lock:
+                    if (_deals_load_event is event
+                            and not (_deals_cache.get("loaded")
+                                     or _deals_cache.get("data"))):
+                        _deals_load_event = None
+                        event.set()
+            continue
         try:
-            saved_at = float(snapshot.get("_saved_at") or 0)
-        except (TypeError, ValueError):
-            saved_at = 0.0
-        new_cache = {
-            "at": saved_at,
-            "data": deals,
-            "loading": False,
-            "sources": snapshot.get("sources") if isinstance(snapshot.get("sources"), dict) else {},
-            "loaded": True,
-            "remote_load_failed": remote_load_failed,
-        }
-        with _deals_lock:
-            _deals_cache = new_cache
-    finally:
-        with _deals_lock:
-            if _deals_load_event is event:
-                _deals_load_event = None
-            event.set()
+            snapshot, remote_load_failed = deal_store.load_with_status()
+            stored = snapshot.get("deals") if isinstance(snapshot.get("deals"), list) else []
+            deals = []
+            for deal in stored:
+                if not isinstance(deal, dict) or not deal.get("title"):
+                    continue
+                if not _safe_http_url(deal.get("link")):
+                    continue
+                if _is_known_non_pc_deal(deal.get("title")):
+                    continue
+                price, was_price, discount = _healthy_prices(
+                    deal.get("price"), deal.get("was_price")
+                )
+                deal["price"], deal["was_price"] = price, was_price
+                deal["discount_pct"] = discount
+                _annotate_deal_health(deal)
+                deals.append(_correct_deal_category(deal))
+            deals = _dedupe_deals(deals)
+            try:
+                saved_at = float(snapshot.get("_saved_at") or 0)
+            except (TypeError, ValueError):
+                saved_at = 0.0
+            new_cache = {
+                "at": saved_at,
+                "data": deals,
+                "loading": False,
+                "sources": snapshot.get("sources") if isinstance(snapshot.get("sources"), dict) else {},
+                "loaded": True,
+                "remote_load_failed": remote_load_failed,
+            }
+            with _deals_lock:
+                _deals_cache = new_cache
+            return
+        finally:
+            with _deals_lock:
+                if _deals_load_event is event:
+                    _deals_load_event = None
+                event.set()
 
 
 def _source_record(started, count, error=None, note=None):
@@ -4091,8 +4129,8 @@ def _moderation_authorised():
     auth = request.authorization
     return bool(
         auth
-        and secrets.compare_digest(str(auth.username or ""), username)
-        and secrets.compare_digest(str(auth.password or ""), password)
+        and _token_equal(auth.username, username)
+        and _token_equal(auth.password, password)
     )
 
 
@@ -4115,7 +4153,7 @@ def _admin_csrf_token():
 def _admin_csrf_valid():
     supplied = request.form.get("csrf_token") or ""
     expected = _admin_csrf_token()
-    return bool(supplied) and secrets.compare_digest(str(supplied), expected)
+    return _token_equal(supplied, expected)
 
 
 @app.route("/admin/deal-reports", methods=["GET", "POST"])
@@ -4539,21 +4577,42 @@ def _trim_history_outliers(points):
     """
     if len(points) < 3:
         return points
-    median = statistics.median([p["price"] for p in points])
+    prices = [p.get("price") for p in points
+              if isinstance(p, dict) and isinstance(p.get("price"), (int, float))
+              and math.isfinite(p["price"])]
+    if not prices:
+        return points
+    median = statistics.median(prices)
     if median <= 0:
         return points
     low = median * HISTORY_LOW_OUTLIER_RATIO
     high = median * HISTORY_HIGH_OUTLIER_RATIO
-    kept = [p for p in points if low <= p["price"] <= high]
+    kept = [
+        p for p in points
+        if isinstance(p, dict) and isinstance(p.get("price"), (int, float))
+        and math.isfinite(p["price"]) and low <= p["price"] <= high
+    ]
     return kept or points
 
 
 def _part_history_stats(history):
     points = []
     for item in history or []:
-        price = item.get("price")
-        if price is not None:
-            points.append({"ts": item.get("ts"), "price": price})
+        if not isinstance(item, dict):
+            continue
+        try:
+            price = float(item.get("price"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not math.isfinite(price):
+            continue
+        try:
+            ts = float(item.get("ts"))
+        except (TypeError, ValueError, OverflowError):
+            ts = None
+        if ts is not None and not math.isfinite(ts):
+            ts = None
+        points.append({"ts": ts, "price": price})
     points.sort(key=lambda item: item.get("ts") or 0)
     points = _trim_history_outliers(points)
     prices = [p["price"] for p in points]
@@ -4573,9 +4632,9 @@ def _price_signal(cat, name, current_price, region="us"):
     """Small buy/wait hint based on the recorded 90-day low."""
     try:
         current = float(current_price)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
-    if current <= 0:
+    if not math.isfinite(current) or current <= 0:
         return None
     stats = _part_history_stats(get_price_history(cat, name, region))
     low = stats.get("low90")
@@ -5101,13 +5160,17 @@ def health():
         }
     _ensure_deal_health_loaded()
     with _deal_health_lock:
-        entries = list((_deal_health.get("entries") or {}).values())
+        entries_map = _deal_health.get("entries")
+        entries = (
+            [item for item in entries_map.values() if isinstance(item, dict)]
+            if isinstance(entries_map, dict) else []
+        )
         body["deal_links"] = {
             "checked_at": _deal_health.get("checked_at"),
             "stored": len(entries),
-            "alive": sum(1 for e in entries if e.get("status") == "alive"),
-            "dead": sum(1 for e in entries if e.get("status") == "dead"),
-            "blocked": sum(1 for e in entries if e.get("status") == "blocked"),
+            "alive": sum(1 for e in entries if isinstance(e, dict) and e.get("status") == "alive"),
+            "dead": sum(1 for e in entries if isinstance(e, dict) and e.get("status") == "dead"),
+            "blocked": sum(1 for e in entries if isinstance(e, dict) and e.get("status") == "blocked"),
         }
         if _deal_health.get("last_error"):
             body["deal_links"]["error"] = _deal_health["last_error"]
@@ -5799,7 +5862,7 @@ def _resend_signature_ok(raw):
         ).digest()
     ).decode("ascii")
     for part in signatures.split():
-        if part.startswith("v1,") and hmac.compare_digest(part[3:], expected):
+        if part.startswith("v1,") and _token_equal(part[3:], expected):
             return True
     return False
 
@@ -5848,7 +5911,7 @@ def api_alerts_digest():
     if not expected:
         return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
     token = request.headers.get("X-Alert-Token") or request.form.get("token")
-    if not token or not secrets.compare_digest(token, expected):
+    if not _token_equal(token, expected):
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not alert_store.enabled():
         return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
@@ -5866,7 +5929,7 @@ def api_alerts_run():
     if not expected:
         return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
     token = request.headers.get("X-Alert-Token") or request.form.get("token")
-    if not token or not secrets.compare_digest(token, expected):
+    if not _token_equal(token, expected):
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not alert_store.enabled():
         return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
@@ -6000,13 +6063,17 @@ def api_push_subscribe():
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
         return jsonify({"ok": False, "error": "invalid body"}), 400
-    ok = push_store.subscribe(
+    result = push_store.subscribe(
         data.get("subscription") if isinstance(data.get("subscription"), dict) else data,
         region=str(data.get("region") or "us"),
         topics=data.get("topics") if isinstance(data.get("topics"), list) else [],
         client_key=_client_ip(),
     )
-    if not ok:
+    if result is None:
+        return jsonify({
+            "ok": False, "error": "push store is unavailable",
+        }), 503
+    if not result:
         return jsonify({"ok": False, "error": "invalid subscription"}), 400
     return jsonify({"ok": True, "message": "Browser notifications are enabled."})
 
@@ -6030,7 +6097,7 @@ def api_push_send():
     if not expected:
         return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
     token = request.headers.get("X-Alert-Token") or request.form.get("token")
-    if not token or not secrets.compare_digest(token, expected):
+    if not _token_equal(token, expected):
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not push_store.enabled():
         return jsonify({"ok": False, "error": "push is not configured"}), 503
@@ -6090,12 +6157,18 @@ def newsletter_confirm():
     token = (request.values.get("token") or "").strip()
     if request.method == "GET":
         record = newsletter_store.lookup(token) if token else None
+        if record is newsletter_store.STORAGE_ERROR:
+            return render_template("newsletter_result.html", action="error",
+                                   message="We could not reach the newsletter store. Please try again in a few minutes."), 503, _NEWSLETTER_HEADERS
         if not record:
             return render_template("newsletter_result.html", action="confirm",
                                    ok=False), 404, _NEWSLETTER_HEADERS
         return render_template("newsletter_result.html", action="confirm_pending",
                                token=token, email=record.get("email")), 200, _NEWSLETTER_HEADERS
     record = newsletter_store.confirm(token) if token else None
+    if record is newsletter_store.STORAGE_ERROR:
+        return render_template("newsletter_result.html", action="error",
+                               message="We could not reach the newsletter store. Please try again in a few minutes."), 503, _NEWSLETTER_HEADERS
     return render_template(
         "newsletter_result.html", action="confirm", ok=bool(record),
         email=record.get("email") if record else "",
@@ -6107,12 +6180,18 @@ def newsletter_unsubscribe():
     token = (request.values.get("token") or "").strip()
     if request.method == "GET":
         record = newsletter_store.lookup(token) if token else None
+        if record is newsletter_store.STORAGE_ERROR:
+            return render_template("newsletter_result.html", action="error",
+                                   message="We could not reach the newsletter store. Please try again in a few minutes."), 503, _NEWSLETTER_HEADERS
         if not record:
             return render_template("newsletter_result.html", action="unsubscribe",
                                    ok=False), 404, _NEWSLETTER_HEADERS
         return render_template("newsletter_result.html", action="unsubscribe_pending",
                                token=token, email=record.get("email")), 200, _NEWSLETTER_HEADERS
     ok = newsletter_store.unsubscribe(token) if token else False
+    if ok is None:
+        return render_template("newsletter_result.html", action="error",
+                               message="We could not reach the newsletter store. Please try again in a few minutes."), 503, _NEWSLETTER_HEADERS
     return render_template("newsletter_result.html", action="unsubscribe", ok=ok), (
         200 if ok else 404
     ), _NEWSLETTER_HEADERS
@@ -6124,7 +6203,7 @@ def api_newsletter_digest():
     if not expected:
         return jsonify({"ok": False, "error": "alert cron token is not configured"}), 403
     token = request.headers.get("X-Alert-Token") or request.form.get("token")
-    if not token or not secrets.compare_digest(token, expected):
+    if not _token_equal(token, expected):
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not newsletter_store.enabled():
         return jsonify({"ok": False, "error": "email is not configured"}), 503
