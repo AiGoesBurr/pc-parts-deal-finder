@@ -1900,8 +1900,8 @@ def test_rate_limiter_bucket_cap(monkeypatch):
     monkeypatch.setattr(app_module, "RATE_BUCKETS_MAX", 2)
     app_module._RATE_BUCKETS.clear()
     for ip in ("203.0.113.1", "203.0.113.2", "203.0.113.3"):
-        with app.test_request_context("/api/data/gpu",
-                                      headers={"True-Client-IP": ip}):
+        with app.test_request_context("/api/data/gpu", headers={
+                "True-Client-IP": ip, "CF-Ray": "test-ray"}):
             assert app_module._rate_limited("cap", 1) == 0
     assert len(app_module._RATE_BUCKETS) == 2
     keys = list(app_module._RATE_BUCKETS)
@@ -1911,18 +1911,23 @@ def test_rate_limiter_bucket_cap(monkeypatch):
 
 
 def test_client_ip_validation_and_fallback():
-    with app.test_request_context("/", headers={"True-Client-IP": "203.0.113.7"},
-                                  environ_base={"REMOTE_ADDR": "192.0.2.7"}):
+    with app.test_request_context("/", headers={
+            "True-Client-IP": "203.0.113.7", "CF-Ray": "test-ray"},
+            environ_base={"REMOTE_ADDR": "192.0.2.7"}):
         assert app_module._client_ip() == "203.0.113.7"
     with app.test_request_context("/", headers={
             "CF-Connecting-IP": "203.0.113.8",
-            "True-Client-IP": "203.0.113.7"},
+            "True-Client-IP": "203.0.113.7", "CF-Ray": "test-ray"},
             environ_base={"REMOTE_ADDR": "192.0.2.7"}):
         assert app_module._client_ip() == "203.0.113.8"
     with app.test_request_context("/", headers={"True-Client-IP": "not-an-ip"},
                                   environ_base={"REMOTE_ADDR": "192.0.2.7"}):
         assert app_module._client_ip() == "192.0.2.7"
     with app.test_request_context("/", headers={"X-Forwarded-For": "203.0.113.99"},
+                                  environ_base={"REMOTE_ADDR": "192.0.2.7"}):
+        assert app_module._client_ip() == "192.0.2.7"
+    # Without the Cloudflare proxy marker, spoofed forwarding headers are ignored.
+    with app.test_request_context("/", headers={"CF-Connecting-IP": "203.0.113.9"},
                                   environ_base={"REMOTE_ADDR": "192.0.2.7"}):
         assert app_module._client_ip() == "192.0.2.7"
 

@@ -13,9 +13,11 @@ import os
 import socket
 import threading
 import time
+from datetime import date
 from urllib.parse import urlsplit
 
 import url_guard
+from cache import REGION_CURRENCY
 from lib import redis as upstash
 from store_sync import optimistic_update
 
@@ -35,6 +37,7 @@ PUSH_HOSTS = (
 )
 _LOCK = threading.RLock()  # legacy lock object; kept for compatibility/tests
 _MUTATION_LOCK = threading.Lock()
+_RUN_LOCK = threading.Lock()
 logger = logging.getLogger(__name__)
 
 
@@ -237,6 +240,7 @@ def subscribe(raw, region="us", topics=None, client_key=None):
     return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=STORE_KEY,
     )
 
 
@@ -259,6 +263,7 @@ def unsubscribe(endpoint):
     return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=STORE_KEY,
     )
 
 
@@ -266,120 +271,199 @@ def count():
     return len(_load())
 
 
-def _payload(deals, base_url):
+def _safe_float(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+    return number if number == number else 0.0
+
+
+def _record_region(record):
+    region = str(record.get("region") or "us").strip().lower()
+    return region if region in REGION_CURRENCY else "us"
+
+
+def _record_topics(record):
+    raw = record.get("topics")
+    if not isinstance(raw, list):
+        return []
+    topics = []
+    for item in raw:
+        text = str(item or "").strip().lower()[:30]
+        if text and text not in topics:
+            topics.append(text)
+    return topics[:12]
+
+
+def _payload(deals, base_url, region="us", topics=None):
     deals = [deal for deal in (deals or []) if isinstance(deal, dict) and deal.get("title")]
+    region = region if region in REGION_CURRENCY else "us"
+    prefix = "" if region == "us" else "/" + region
+    topics = [str(t).strip().lower() for t in (topics or []) if str(t).strip()]
+    specific = [t for t in topics if t not in ("deals", "all", "any")]
+    category_topics = [
+        t for t in specific
+        if t in {"cpu", "gpu", "memory", "storage", "psu", "motherboard",
+                 "case", "cooler", "prebuilt", "monitor", "keyboard", "mouse",
+                 "headphones", "network", "ups", "sound", "webcam", "speakers",
+                 "external_storage", "router", "thermal_paste", "surge_protector"}
+    ]
+    if specific:
+        filtered = [
+            deal for deal in deals
+            if str(deal.get("cat") or "").lower() in specific
+        ]
+        if filtered:
+            deals = filtered
+        elif specific:
+            # The subscriber asked only for topics not present in this batch.
+            return None
     if not deals:
         return None
-    top = deals[0]
     lines = []
     for deal in deals[:3]:
         price = deal.get("price")
-        price_text = f"${float(price):.2f}" if price else ""
+        try:
+            price_text = f"${float(price):.2f}" if price is not None else ""
+        except (TypeError, ValueError):
+            price_text = ""
         lines.append(" ".join(part for part in (price_text, str(deal.get("title") or "")) if part))
     body = "\n".join(lines)
+    if len(category_topics) == 1:
+        path = prefix + "/category/" + category_topics[0]
+    else:
+        path = prefix + "/deals"
     return {
-        "title": "Today's PC deals",
+        "title": "Today's PC deals" if region == "us" else f"Today's PC deals ({region.upper()})",
         "body": body[:220],
-        "url": (base_url or "").rstrip("/") + "/deals",
-        "tag": "pcparts-deals",
+        "url": (base_url or "").rstrip("/") + path,
+        "tag": "pcparts-deals" + ("" if region == "us" else "-" + region),
     }
 
 
 def send(deals, base_url):
     if not enabled():
         return {"ok": False, "error": "push is not configured", "sent": 0, "failed": 0}
-    payload = _payload(deals, base_url)
-    if not payload:
-        return {"ok": True, "sent": 0, "failed": 0, "removed": 0}
-    from pywebpush import WebPushException, webpush
-
-    sent = failed = removed = 0
-    removed_endpoints = set()
-    updated = {}
-    records = _load_strict()
-    if records is None:
+    if not _RUN_LOCK.acquire(blocking=False):
         return {
-            "ok": False, "error": "push store is unavailable",
+            "ok": False, "error": "push send already running",
             "sent": 0, "failed": 0, "removed": 0,
         }
-    for record in records:
-        original_endpoint = str(record.get("endpoint") or "")
-        endpoint = _allowed_endpoint(record.get("endpoint"))
-        if not endpoint:
-            removed += 1
-            removed_endpoints.add(original_endpoint)
-            continue
-        addresses = _resolve_host(urlsplit(endpoint).hostname or "")
-        if not addresses:
-            failed += 1
-            updated[endpoint] = dict(record, endpoint=endpoint)
-            continue
-        if not all(_is_public_address(address) for address in addresses):
-            removed += 1
-            removed_endpoints.update({original_endpoint, endpoint})
-            continue
-        record = dict(record, endpoint=endpoint)
-        try:
-            webpush(
-                subscription_info={
-                    "endpoint": endpoint,
-                    "keys": record.get("keys") or {},
-                },
-                data=json.dumps(payload),
-                vapid_private_key=_private_key(),
-                vapid_claims={"sub": _subject()},
-                timeout=12,
-            )
-            sent += 1
-            updated[endpoint] = record
-        except WebPushException as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status in (404, 410):
+    try:
+        from pywebpush import WebPushException, webpush
+
+        sent = failed = removed = 0
+        removed_endpoints = set()
+        removed_versions = {}
+        updated = {}
+        records = _load_strict()
+        if records is None:
+            return {
+                "ok": False, "error": "push store is unavailable",
+                "sent": 0, "failed": 0, "removed": 0,
+            }
+        today = date.today().isoformat()
+        for record in records:
+            original_endpoint = str(record.get("endpoint") or "")
+            observed_ts = _safe_float(record.get("updated_at"))
+
+            def mark_removed(*endpoints):
+                for item in endpoints:
+                    if item:
+                        removed_endpoints.add(item)
+                        removed_versions[item] = max(
+                            removed_versions.get(item, 0.0), observed_ts
+                        )
+
+            endpoint = _allowed_endpoint(record.get("endpoint"))
+            if not endpoint:
                 removed += 1
-                removed_endpoints.update({original_endpoint, endpoint})
-            else:
+                mark_removed(original_endpoint)
+                continue
+            addresses = _resolve_host(urlsplit(endpoint).hostname or "")
+            if not addresses:
+                failed += 1
+                updated[endpoint] = dict(record, endpoint=endpoint)
+                continue
+            if not all(_is_public_address(address) for address in addresses):
+                removed += 1
+                mark_removed(original_endpoint, endpoint)
+                continue
+            region = _record_region(record)
+            topics = _record_topics(record)
+            payload = _payload(deals, base_url, region=region, topics=topics)
+            if not payload:
+                continue
+            data = json.dumps(payload)
+            marker = today + ":" + hashlib.sha256(data.encode("utf-8")).hexdigest()[:16]
+            if record.get("last_sent") == marker:
+                # Retry of the same batch: this subscription already received it.
+                continue
+            record = dict(record, endpoint=endpoint, last_sent=marker)
+            try:
+                webpush(
+                    subscription_info={
+                        "endpoint": endpoint,
+                        "keys": record.get("keys") or {},
+                    },
+                    data=data,
+                    vapid_private_key=_private_key(),
+                    vapid_claims={"sub": _subject()},
+                    timeout=12,
+                )
+                sent += 1
+                updated[endpoint] = record
+            except WebPushException as exc:
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status in (404, 410):
+                    removed += 1
+                    mark_removed(original_endpoint, endpoint)
+                else:
+                    failed += 1
+                    updated[endpoint] = record
+            except Exception as exc:
                 failed += 1
                 updated[endpoint] = record
-        except Exception as exc:
-            failed += 1
-            updated[endpoint] = record
-            logger.warning("push send failed: %s", exc)
+                logger.warning("push send failed: %s", exc)
 
-    if sent or failed or removed:
-        def merge(current):
-            merged = []
-            for record in current:
-                endpoint = str(record.get("endpoint") or "")
-                if endpoint in removed_endpoints:
-                    continue
-                candidate = updated.get(endpoint)
-                if candidate is None:
-                    merged.append(record)
-                    continue
-                try:
-                    current_ts = float(record.get("updated_at") or 0)
-                except (TypeError, ValueError):
-                    current_ts = 0.0
-                try:
-                    candidate_ts = float(candidate.get("updated_at") or 0)
-                except (TypeError, ValueError):
-                    candidate_ts = 0.0
-                merged.append(record if current_ts > candidate_ts else candidate)
-            return None, merged
+        if sent or failed or removed:
+            def merge(current):
+                merged = []
+                for record in current:
+                    endpoint = str(record.get("endpoint") or "")
+                    current_ts = _safe_float(record.get("updated_at"))
+                    if endpoint in removed_endpoints:
+                        if current_ts <= removed_versions.get(endpoint, 0.0):
+                            continue
+                        # The browser re-subscribed with newer keys while the
+                        # old endpoint was in flight; keep the fresh record.
+                        merged.append(record)
+                        continue
+                    candidate = updated.get(endpoint)
+                    if candidate is None:
+                        merged.append(record)
+                        continue
+                    candidate_ts = _safe_float(candidate.get("updated_at"))
+                    merged.append(record if current_ts > candidate_ts else candidate)
+                return None, merged
 
-        outcome = optimistic_update(
-            _load_strict, _save, merge, _MUTATION_LOCK,
-            unavailable={
-                "ok": False,
-                "error": "push send completed but the store is unreadable",
-                "sent": sent, "failed": failed, "removed": removed,
-            },
-            write_failed={
-                "ok": False,
-                "error": "push send completed but the store write failed",
-                "sent": sent, "failed": failed, "removed": removed,
-            },
-        )
-        if outcome is not None:
-            return outcome
-    return {"ok": True, "sent": sent, "failed": failed, "removed": removed}
+            outcome = optimistic_update(
+                _load_strict, _save, merge, _MUTATION_LOCK,
+                unavailable={
+                    "ok": False,
+                    "error": "push send completed but the store is unreadable",
+                    "sent": sent, "failed": failed, "removed": removed,
+                },
+                write_failed={
+                    "ok": False,
+                    "error": "push send completed but the store write failed",
+                    "sent": sent, "failed": failed, "removed": removed,
+                },
+                remote_lock_key=STORE_KEY,
+            )
+            if outcome is not None:
+                return outcome
+        return {"ok": True, "sent": sent, "failed": failed, "removed": removed}
+    finally:
+        _RUN_LOCK.release()

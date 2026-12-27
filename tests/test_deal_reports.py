@@ -32,8 +32,14 @@ def test_upstash_failure_is_negatively_cached(monkeypatch):
         raise RuntimeError("upstash unavailable")
 
     monkeypatch.setattr(deal_reports.upstash, "get_json_strict", broken)
-    monkeypatch.setattr(deal_reports, "_FILTER_CACHE", {"at": 0.0, "words": ["cached"]})
-    monkeypatch.setattr(deal_reports, "_HIDDEN_CACHE", {"at": 0.0, "links": set()})
+    monkeypatch.setattr(
+        deal_reports, "_FILTER_CACHE",
+        {"at": 0.0, "words": ["cached"], "loaded": True, "refreshing": False, "generation": 0},
+    )
+    monkeypatch.setattr(
+        deal_reports, "_HIDDEN_CACHE",
+        {"at": 0.0, "links": set(), "loaded": True, "refreshing": False, "generation": 0},
+    )
     for _ in range(20):
         assert deal_reports.custom_filters() == ["cached"]
     assert calls.count(deal_reports.FILTER_KEY) == 1

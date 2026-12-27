@@ -392,11 +392,11 @@ def test_version_and_vitals_endpoints(monkeypatch):
     app_module._VITALS["LCP"].clear()
     assert client.post(
         "/api/vitals", json={"name": "LCP", "value": 5000},
-        headers={"CF-Connecting-IP": "1.1.1.1"},
+        headers={"CF-Connecting-IP": "1.1.1.1", "CF-Ray": "test-1"},
     ).status_code == 204
     assert client.post(
         "/api/vitals", json={"name": "LCP", "value": 6000},
-        headers={"CF-Connecting-IP": "2.2.2.2"},
+        headers={"CF-Connecting-IP": "2.2.2.2", "CF-Ray": "test-2"},
     ).status_code == 204
     summary = client.get(
         "/api/vitals-summary", headers={"X-RUM-Token": "rum-secret"}

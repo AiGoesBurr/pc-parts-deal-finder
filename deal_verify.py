@@ -193,9 +193,15 @@ def load_checks():
     with _LOCK:
         if now - _CACHE["at"] < CACHE_SECONDS:
             return dict(_CACHE["checks"])
+        if _CACHE.get("refreshing"):
+            # Another thread is already fetching; use the previous snapshot
+            # instead of blocking every concurrent request on the same GET.
+            return dict(_CACHE["checks"])
+        _CACHE["refreshing"] = True
         generation = _CACHE.get("generation", 0)
     checks = _load()
     with _LOCK:
+        _CACHE["refreshing"] = False
         if _CACHE.get("generation", 0) != generation:
             # A concurrent check write (or another load) updated the cache while
             # this read was in flight; keep the newer cache instead of clobbering it.
@@ -226,7 +232,9 @@ def _number(value):
     return number if 0 < number < 1_000_000 else None
 
 
-def _json_ld_price(node):
+def _json_ld_price(node, depth=0):
+    if depth > 64:
+        return None
     if isinstance(node, dict):
         kind = node.get("@type")
         if kind in ("Product", "Offer", "AggregateOffer"):
@@ -235,12 +243,12 @@ def _json_ld_price(node):
                 if value:
                     return value
         for value in node.values():
-            found = _json_ld_price(value)
+            found = _json_ld_price(value, depth + 1)
             if found:
                 return found
     elif isinstance(node, list):
         for value in node:
-            found = _json_ld_price(value)
+            found = _json_ld_price(value, depth + 1)
             if found:
                 return found
     return None
@@ -257,7 +265,7 @@ def extract_price(html):
         for script in soup.select('script[type="application/ld+json"]'):
             try:
                 data = json.loads(script.string or "")
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, RecursionError):
                 continue
             value = _json_ld_price(data)
             if value:
@@ -379,7 +387,11 @@ def check_deals(deals, limit=20, workers=4, now=None):
     selected = candidates[:max(1, min(100, int(limit)))]
 
     def run(deal):
-        status, price = fetch_price(deal["link"])
+        try:
+            status, price = fetch_price(deal["link"])
+        except Exception as exc:
+            logger.warning("price check failed for %s: %s", deal.get("link"), exc)
+            status, price = "error", None
         listed = _number(deal.get("price"))
         delta = None
         if price is not None and listed:
@@ -410,6 +422,7 @@ def check_deals(deals, limit=20, workers=4, now=None):
     outcome = optimistic_update(
         _load, _save, mutate, _MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=STORE_KEY,
     )
     if outcome is None:
         return {

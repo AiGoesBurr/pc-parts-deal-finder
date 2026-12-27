@@ -35,9 +35,13 @@ jobs:
           pip install --no-deps -r pcpartpicker-no-deps.txt
 
       - name: Refresh parts data
+        id: refresh
         run: python scripts/refresh_data.py --publish
 
+      # Publish whatever regions succeeded even when one region failed, so a
+      # single bad market cannot leave every live cache stale.
       - name: Commit refreshed data
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -50,6 +54,7 @@ jobs:
           fi
 
       - name: Trigger live scrape
+        if: always()
         env:
           SCRAPE_TOKEN: ${{ secrets.SCRAPE_TOKEN }}
           REGIONS: us,uk,ca,au,de

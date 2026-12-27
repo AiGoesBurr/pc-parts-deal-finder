@@ -8,6 +8,7 @@ category placeholder instead.
 import html
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -278,13 +279,41 @@ def _lookup(name, link):
     return pick_photo(name, results), True
 
 
+def _valid_store_entry(entry):
+    if not isinstance(entry, dict):
+        return None
+    try:
+        timestamp = float(entry.get("at", 0))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(timestamp):
+        return None
+    url = entry.get("url")
+    if not isinstance(url, str):
+        return None
+    return {"url": url, "at": timestamp}
+
+
+def _clean_store(payload):
+    if not isinstance(payload, dict):
+        return {}
+    cleaned = {}
+    for key, entry in payload.items():
+        if not isinstance(key, str):
+            continue
+        valid = _valid_store_entry(entry)
+        if valid is not None:
+            cleaned[key] = valid
+    return cleaned
+
+
 def _load_store():
     global _store
     if _store is None:
         try:
             with open(CACHE_PATH, encoding="utf-8") as f:
                 payload = json.load(f)
-            _store = payload if isinstance(payload, dict) else {}
+            _store = _clean_store(payload)
         except (OSError, ValueError):
             _store = {}
     return _store
@@ -383,10 +412,10 @@ def find_photo(name, link=None):
         return manual
     key = " ".join(name.lower().split()) + "|" + (link or "")
     with _lock:
-        entry = _load_store().get(key)
+        entry = _valid_store_entry(_load_store().get(key))
     if isinstance(entry, dict):
         ttl = HIT_TTL if entry.get("url") else MISS_TTL
-        if time.time() - float(entry.get("at", 0)) < ttl:
+        if time.time() - entry["at"] < ttl:
             return entry.get("url") or None
     url, settled = _lookup(name, link)
     if settled:
@@ -394,11 +423,14 @@ def find_photo(name, link=None):
             store = _load_store()
             store[key] = {"url": url or "", "at": time.time()}
             if len(store) > MAX_STORE_ENTRIES:
+                def safe_at(item):
+                    entry = item[1] if isinstance(item[1], dict) else {}
+                    try:
+                        return float(entry.get("at") or 0)
+                    except (TypeError, ValueError, OverflowError):
+                        return 0.0
                 oldest = sorted(
-                    store.items(),
-                    key=lambda item: float(
-                        (item[1] if isinstance(item[1], dict) else {}).get("at") or 0
-                    ),
+                    store.items(), key=safe_at,
                 )[: len(store) - MAX_STORE_ENTRIES]
                 for stale_key, _ in oldest:
                     store.pop(stale_key, None)

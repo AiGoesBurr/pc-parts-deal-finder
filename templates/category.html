@@ -6,7 +6,7 @@
   <div class="d-flex align-items-center gap-2">
     {% if data_age_days is not none %}<span class="muted small">Prices updated {{ data_saved_ts|ago }}</span>{% endif %}
     {% set best_budget = 1000 if cat in ('cpu', 'gpu', 'prebuilt') else 300 %}
-    <a class="btn btn-sm btn-outline-light" href="/best/{{ cat }}/under/{{ best_budget }}">Best under ${{ best_budget }}</a>
+    <a class="btn btn-sm btn-outline-light" href="/best/{{ cat }}/under/{{ best_budget }}">Best under {{ currency_symbol }}{{ best_budget }}</a>
     <a class="btn btn-sm btn-outline-light" href="/cheapest/{{ cat }}">Cheapest</a>
     <a class="btn btn-sm btn-primary" href="/export/{{ cat }}.csv">Export CSV</a>
   </div>
@@ -136,14 +136,14 @@ function normalizeSelectionName(n){
   if (typeof n !== "string" || !/%[0-9A-Fa-f]{2}/.test(n)) return n;
   try { return decodeURIComponent(n); } catch (e) { return n; }
 }
-let selected = new Set(JSON.parse(localStorage.getItem(SEL_KEY) || "[]").map(normalizeSelectionName));
+let selected = new Set(readStoredList(SEL_KEY).filter(n => typeof n === "string").map(normalizeSelectionName));
 function toggleSel(name, on){ if(on) selected.add(name); else selected.delete(name); localStorage.setItem(SEL_KEY, JSON.stringify([...selected])); }
 function updateCompareBtn(){ const b=document.getElementById("compareBtn"); if(!b) return; b.textContent = "Compare ("+selected.size+")"; b.disabled = selected.size < 2; }
-function getWatchlist(){ return JSON.parse(localStorage.getItem("watchlist")||"[]"); }
+function getWatchlist(){ return readStoredList("watchlist").filter(x => x && typeof x === "object" && x.cat && x.name); }
 function saveWatchlist(w){ localStorage.setItem("watchlist", JSON.stringify(w)); }
 function isWatched(cat,name){ return getWatchlist().some(x=>x.cat===cat && x.name===name); }
 function toggleWatch(cat,name,btn){
-  name=decodeURIComponent(name);
+  name=safeDecode(name);
   let w=getWatchlist();
   const idx=w.findIndex(x=>x.cat===cat && x.name===name);
   if (idx>=0){ w.splice(idx,1); btn.textContent="☆"; btn.classList.remove("btn-warning"); btn.classList.add("btn-outline-warning"); }
@@ -152,7 +152,7 @@ function toggleWatch(cat,name,btn){
 }
 function goCompare(){ if(selected.size<2) return; window.location.href = regionPath("/compare?cat="+CAT+"&parts="+encodeURIComponent(JSON.stringify([...selected]))); }
 async function showHistory(name){
-  name = decodeURIComponent(name);
+  name = safeDecode(name);
   document.getElementById("histTitle").textContent = "Price history: "+name;
   document.getElementById("histMsg").textContent = "Loading...";
   const modal = new bootstrap.Modal(document.getElementById("histModal"));
@@ -374,7 +374,7 @@ function render(){
   }).join("") + "</tr>";
   const sa = document.getElementById("selectAll");
   if (sa) sa.onchange = (e) => {
-    document.querySelectorAll(".rowSel").forEach(cb => { cb.checked = e.target.checked; toggleSel(decodeURIComponent(cb.dataset.name), cb.checked); });
+    document.querySelectorAll(".rowSel").forEach(cb => { cb.checked = e.target.checked; toggleSel(safeDecode(cb.dataset.name), cb.checked); });
     updateCompareBtn();
   };
   const tbody = document.getElementById("tbody");
@@ -430,7 +430,7 @@ function render(){
     [...tr.children].forEach((td, i) => { td.dataset.label = labels[i] || ""; });
   });
   document.querySelectorAll(".rowSel").forEach(cb=>{
-    cb.onchange = (e) => { toggleSel(decodeURIComponent(cb.dataset.name), cb.checked); updateCompareBtn(); };
+    cb.onchange = (e) => { toggleSel(safeDecode(cb.dataset.name), cb.checked); updateCompareBtn(); };
   });
   document.getElementById("count").textContent = totalCount + (totalCount === 1 ? " part" : " parts");
   document.getElementById("pageinfo").textContent = `Page ${page+1} of ${Math.max(1, Math.ceil(totalCount/PAGE_SIZE))}`;
@@ -483,9 +483,9 @@ document.getElementById("prev").onclick = ()=>{ if(page>0){page--; loadData();} 
 document.getElementById("compareBtn").addEventListener("click", goCompare);
 document.getElementById("tbody").addEventListener("click", (event) => {
   const hist = event.target.closest("button[data-history]");
-  if (hist) { showHistory(decodeURIComponent(hist.dataset.history)); return; }
+  if (hist) { showHistory(hist.dataset.history); return; }
   const watch = event.target.closest("button[data-watch]");
-  if (watch) toggleWatch(CAT, decodeURIComponent(watch.dataset.watch), watch);
+  if (watch) toggleWatch(CAT, watch.dataset.watch, watch);
 });
 document.getElementById("next").onclick = ()=>{ if((page+1)*PAGE_SIZE < totalCount){page++; loadData();} };
 

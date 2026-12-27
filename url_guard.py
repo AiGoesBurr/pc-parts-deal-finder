@@ -48,3 +48,30 @@ def normalize_http_url(value, allowed_hosts=None, allowed_ports=DEFAULT_PORTS,
                    for item in allowed_hosts):
             return None
     return prepared
+
+
+def is_public_host(host, port=443):
+    """True only when every DNS answer is a public unicast address."""
+    try:
+        from pinned_http import resolve_public_ips
+        resolve_public_ips(str(host), int(port))
+        return True
+    except Exception:
+        return False
+
+
+def public_http_url(value, allowed_hosts=None, allowed_ports=DEFAULT_PORTS):
+    """Return a normalized HTTP(S) URL whose host resolves only to public IPs."""
+    normalized = normalize_http_url(
+        value, allowed_hosts=allowed_hosts, allowed_ports=allowed_ports,
+    )
+    if not normalized:
+        return None
+    try:
+        parts = urlsplit(normalized)
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        return None
+    if not parts.hostname or not is_public_host(parts.hostname, port):
+        return None
+    return normalized

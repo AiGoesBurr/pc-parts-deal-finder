@@ -251,6 +251,7 @@ def suppress(email, persist=True):
     return bool(optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=False, write_failed=False,
+        remote_lock_key=STORE_KEY,
     ))
 
 
@@ -322,6 +323,7 @@ def request_magic(email, base_url):
     outcome = optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=False, write_failed=False,
+        remote_lock_key=STORE_KEY,
     )
     if not isinstance(outcome, dict):
         return False
@@ -350,24 +352,39 @@ def request_magic(email, base_url):
         # A provider failure must not reserve the per-address cooldown or leave
         # an unusable one-time hash attached to the account.
         def rollback(records):
-            restored = []
             changed = False
+            magic_fields = (
+                "magic_hash", "magic_expires", "magic_sent_at", "magic_sends",
+            )
+            kept = []
             for item in records:
-                if (item.get("email") == email
+                if not (item.get("email") == email
                         and item.get("magic_hash") == reserved_hash):
-                    changed = True
-                    if previous is not None:
-                        restored.append(previous)
-                else:
-                    restored.append(item)
+                    kept.append(item)
+                    continue
+                changed = True
+                if previous is None:
+                    # The account was created by this failed request; remove
+                    # it only if it still carries the reserved magic hash.
+                    continue
+                # Restore only the magic-link fields. Concurrent state/session
+                # updates made while the email was in flight must survive.
+                for field in magic_fields:
+                    if field in previous:
+                        value = previous[field]
+                        item[field] = list(value) if isinstance(value, list) else value
+                    else:
+                        item.pop(field, None)
+                kept.append(item)
             if not changed:
                 return None, None
-            return None, restored
+            return None, kept
 
         try:
             optimistic_update(
                 _load_strict, _save, rollback, _MUTATION_LOCK,
                 unavailable=None, write_failed=None,
+                remote_lock_key=STORE_KEY,
             )
         except Exception:
             pass
@@ -413,6 +430,7 @@ def verify_magic(token):
     return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=(None, None), write_failed=(None, None),
+        remote_lock_key=STORE_KEY,
     )
 
 
@@ -458,6 +476,7 @@ def save_state(token, raw_state):
     return optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=STORE_KEY,
     )
 
 
@@ -486,6 +505,7 @@ def logout(token):
     return bool(optimistic_update(
         _load_strict, _save, mutate, _MUTATION_LOCK,
         unavailable=False, write_failed=False,
+        remote_lock_key=STORE_KEY,
     ))
 
 

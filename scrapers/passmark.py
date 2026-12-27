@@ -3,6 +3,8 @@ import time
 import requests
 from bs4 import BeautifulSoup
 
+import http_limits
+
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
 
 def _clean_num(s):
@@ -19,17 +21,24 @@ def _clean_num(s):
 def scrape_cpus():
     items = []
     seen = set()
+    failures = []
     for url in ("https://cpubenchmark.net/cpu-list/intel", "https://cpubenchmark.net/cpu-list/amd", "https://cpubenchmark.net/cpu-list/other"):
         time.sleep(1)
+        r = None
         try:
-            r = requests.get(url, headers=UA, timeout=90)
+            r = requests.get(url, headers=UA, timeout=90, stream=True)
             r.raise_for_status()
-            soup = BeautifulSoup(r.text, "html.parser")
-        except Exception:
-            # One blocked vendor page should not discard the other vendors.
+            text = http_limits.read_text(r)
+            soup = BeautifulSoup(text, "html.parser")
+        except Exception as exc:
+            failures.append(f"{url}: {exc}")
             continue
+        finally:
+            if r is not None:
+                http_limits.close_response(r)
         tables = [t for t in soup.find_all("table") if "CPU Name" in t.get_text()]
         if not tables:
+            failures.append(f"{url}: CPU table not found")
             continue
         table = tables[0]
         for tr in table.find_all("tr")[1:]:
@@ -72,6 +81,10 @@ def scrape_cpus():
                 "source": "PassMark CPU Benchmarks",
                 "source_url": url,
             })
+    if failures:
+        raise RuntimeError("CPU scrape incomplete: " + "; ".join(failures))
+    if not items:
+        raise RuntimeError("CPU scrape returned no rows")
     return items
 
 GPU_TIER_URLS = [
@@ -83,9 +96,15 @@ GPU_TIER_URLS = [
 ]
 
 def _parse_tier_page(url):
-    r = requests.get(url, headers=UA, timeout=90)
-    r.raise_for_status()
-    soup = BeautifulSoup(r.text, "html.parser")
+    r = None
+    try:
+        r = requests.get(url, headers=UA, timeout=90, stream=True)
+        r.raise_for_status()
+        text = http_limits.read_text(r)
+    finally:
+        if r is not None:
+            http_limits.close_response(r)
+    soup = BeautifulSoup(text, "html.parser")
     txt = soup.get_text("\n")
     lines = [l.strip() for l in txt.splitlines() if l.strip()]
     items = []
@@ -140,12 +159,17 @@ def _parse_tier_page(url):
 def scrape_gpus():
     all_items = []
     seen = set()
+    failures = []
     for url in GPU_TIER_URLS:
         time.sleep(1)
         try:
             page_items = _parse_tier_page(url)
-        except Exception:
-            page_items = []
+        except Exception as exc:
+            failures.append(f"{url}: {exc}")
+            continue
+        if not page_items:
+            failures.append(f"{url}: no GPU rows parsed")
+            continue
         for it in page_items:
             if it["name"] in seen:
                 continue
@@ -156,4 +180,8 @@ def scrape_gpus():
             else:
                 it["value"] = None
             all_items.append(it)
+    if failures:
+        raise RuntimeError("GPU scrape incomplete: " + "; ".join(failures))
+    if not all_items:
+        raise RuntimeError("GPU scrape returned no rows")
     return all_items

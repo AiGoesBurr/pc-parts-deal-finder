@@ -152,10 +152,15 @@ def test_confirmed_alert_update_requires_reconfirmation(tmp_path, monkeypatch):
     old_token = record["token"]
     assert alerts.subscribe(target=900, **kwargs)[0]
     updated = alerts._load_all()[0]
-    assert updated["target"] == 900
-    assert updated["confirmed"] is False
-    assert updated["token"] != old_token
-    assert alerts.confirm(old_token) is None
+    # The confirmed target stays active until the pending address link is confirmed.
+    assert updated["target"] == 500
+    assert updated["confirmed"] is True
+    assert updated["token"] == old_token
+    assert updated["pending_target"] == 900
+    pending_token = updated["pending_token"]
+    confirmed = alerts.confirm(pending_token)
+    assert confirmed and confirmed["target"] == 900 and confirmed["confirmed"] is True
+    assert "pending_token" not in alerts._load_all()[0]
     assert len(sent) == 2
 
 
@@ -262,7 +267,8 @@ def test_confirmation_emails_are_throttled_per_address(tmp_path, monkeypatch):
     assert len(sent) == 1
 
     records = alerts._load_all()
-    assert len(records) == 2
+    # The throttled second request must not create an orphan record.
+    assert len(records) == 1
     assert all(not record["confirmed"] for record in records)
 
 
@@ -509,7 +515,15 @@ def test_upstash_storage_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setattr(alerts.upstash, "set",
                         lambda key, value: store.__setitem__(key, value) or "OK")
     monkeypatch.setattr(alerts.upstash, "get", lambda key: store.get(key))
-    records = [{"token": "t", "email": "a@example.com"}]
+    records = [{
+        "token": "t", "email": "a@example.com", "cat": "cpu", "name": "CPU",
+        "slug": "cpu", "target": 100, "region": "us", "confirmed": False,
+        "created_at": 1, "last_sent": None, "confirmation_sent_at": 0,
+    }]
     alerts._save_all(records)
-    assert alerts._load_all() == records
+    loaded = alerts._load_all()
+    assert len(loaded) == 1
+    assert loaded[0]["email"] == "a@example.com"
+    assert loaded[0]["token"] == "t"
+    assert loaded[0]["target"] == 100.0
     assert alerts.storage_label() == "upstash"

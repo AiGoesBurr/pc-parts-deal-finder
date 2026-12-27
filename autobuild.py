@@ -1,3 +1,4 @@
+import hashlib
 import threading
 
 from ranking import (
@@ -291,9 +292,36 @@ def _build(cache, budget):
     }
 
 
+def _cache_fingerprint(cache):
+    """Hash the fields that can change a build result.
+
+    Partial refreshes deliberately keep the previous ``_saved_at``, so the
+    timestamp alone cannot safely key the result cache.
+    """
+    if not isinstance(cache, dict):
+        return None
+    fields = (
+        "name", "price", "value", "mark", "score", "tdp", "socket",
+        "module_type", "capacity_gb", "price_per_gb", "storage_type",
+        "wattage", "price_per_watt", "efficiency", "form_factor",
+        "radiator_size", "max_ram_gb", "color", "psu_wattage",
+    )
+    digest = hashlib.blake2b(digest_size=16)
+    for name in ("cpus", "gpus", "motherboard", "memory", "storage",
+                 "psu", "case", "cooler"):
+        rows = cache.get(name) or []
+        digest.update(name.encode("ascii"))
+        digest.update(str(len(rows)).encode("ascii"))
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            digest.update(repr(tuple(row.get(field) for field in fields)).encode("utf-8"))
+    return digest.hexdigest()
+
+
 def build_within_budget(cache, budget):
     key = (round(float(budget), 2), (cache or {}).get("_saved_at"),
-           (cache or {}).get("_region"))
+           (cache or {}).get("_region"), _cache_fingerprint(cache))
     with _results_lock:
         cached = _results.get(key)
         if cached is not None:

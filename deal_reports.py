@@ -32,8 +32,14 @@ _LOCK = threading.RLock()
 _MUTATION_LOCK = threading.Lock()
 _HIDDEN_MUTATION_LOCK = threading.Lock()
 _FILTER_MUTATION_LOCK = threading.Lock()
-_HIDDEN_CACHE = {"at": 0.0, "links": set()}
-_FILTER_CACHE = {"at": 0.0, "words": []}
+_HIDDEN_CACHE = {
+    "at": 0.0, "links": set(), "loaded": False, "refreshing": False,
+    "generation": 0,
+}
+_FILTER_CACHE = {
+    "at": 0.0, "words": [], "loaded": False, "refreshing": False,
+    "generation": 0,
+}
 logger = logging.getLogger(__name__)
 
 
@@ -88,22 +94,42 @@ def _save_list(key, path, values):
 
 
 def hidden_links():
+    """Return hidden links, last-known values during an outage, or None.
+
+    ``None`` means no successful moderation read has ever completed and the
+    store is currently unreadable; callers must fail closed rather than show
+    potentially fraudulent links. At most one thread refreshes an expired
+    snapshot while concurrent readers use the previous snapshot.
+    """
     now = time.time()
     with _LOCK:
-        if now - _HIDDEN_CACHE["at"] < CACHE_SECONDS:
-            return set(_HIDDEN_CACHE["links"])
-        cached_at = _HIDDEN_CACHE["at"]
+        cache = _HIDDEN_CACHE
+        if now - cache.get("at", 0.0) < CACHE_SECONDS:
+            return set(cache.get("links") or set()) if cache.get("loaded") else None
+        if cache.get("refreshing"):
+            return set(cache.get("links") or set()) if cache.get("loaded") else None
+        cache["refreshing"] = True
+        generation = cache.get("generation", 0)
     links = _load_list(HIDDEN_KEY, HIDDEN_FILE)
     with _LOCK:
-        if _HIDDEN_CACHE["at"] != cached_at and now - _HIDDEN_CACHE["at"] < CACHE_SECONDS:
-            return set(_HIDDEN_CACHE["links"])
+        cache = _HIDDEN_CACHE
+        cache["refreshing"] = False
+        if cache.get("generation", 0) != generation:
+            return (
+                set(cache.get("links") or set())
+                if cache.get("loaded") else None
+            )
+        cache["at"] = now
+        cache["generation"] = generation + 1
         if links is None:
             # Negative-cache the outage for the cache window so per-deal
             # filtering does not retry a down store for every row.
-            _HIDDEN_CACHE["at"] = now
-            return set(_HIDDEN_CACHE["links"])
+            return (
+                set(cache.get("links") or set())
+                if cache.get("loaded") else None
+            )
         links = {str(link) for link in links if link}
-        _HIDDEN_CACHE.update(at=now, links=links)
+        cache.update(loaded=True, links=links)
         return set(links)
 
 
@@ -124,11 +150,15 @@ def hide_link(link):
         lambda values: _save_list(HIDDEN_KEY, HIDDEN_FILE, values),
         mutate, _HIDDEN_MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=HIDDEN_KEY,
     )
     if result is None:
         return False
     with _LOCK:
-        _HIDDEN_CACHE.update(at=0.0, links=set(result))
+        _HIDDEN_CACHE.update(
+            at=0.0, links=set(result), loaded=True,
+            generation=_HIDDEN_CACHE.get("generation", 0) + 1,
+        )
     return True
 
 
@@ -144,33 +174,51 @@ def unhide_link(link):
         lambda values: _save_list(HIDDEN_KEY, HIDDEN_FILE, values),
         mutate, _HIDDEN_MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=HIDDEN_KEY,
     )
     if result is None:
         return False
     with _LOCK:
-        _HIDDEN_CACHE.update(at=0.0, links=set(result))
+        _HIDDEN_CACHE.update(
+            at=0.0, links=set(result), loaded=True,
+            generation=_HIDDEN_CACHE.get("generation", 0) + 1,
+        )
     return True
 
 
 def custom_filters():
+    """Return custom filters, last-known values during an outage, or None."""
     now = time.time()
     with _LOCK:
-        if now - _FILTER_CACHE["at"] < CACHE_SECONDS:
-            return list(_FILTER_CACHE["words"])
-        cached_at = _FILTER_CACHE["at"]
+        cache = _FILTER_CACHE
+        if now - cache.get("at", 0.0) < CACHE_SECONDS:
+            return list(cache.get("words") or []) if cache.get("loaded") else None
+        if cache.get("refreshing"):
+            return list(cache.get("words") or []) if cache.get("loaded") else None
+        cache["refreshing"] = True
+        generation = cache.get("generation", 0)
     words = _load_list(FILTER_KEY, FILTER_FILE)
     with _LOCK:
-        if _FILTER_CACHE["at"] != cached_at and now - _FILTER_CACHE["at"] < CACHE_SECONDS:
-            return list(_FILTER_CACHE["words"])
+        cache = _FILTER_CACHE
+        cache["refreshing"] = False
+        if cache.get("generation", 0) != generation:
+            return (
+                list(cache.get("words") or [])
+                if cache.get("loaded") else None
+            )
+        cache["at"] = now
+        cache["generation"] = generation + 1
         if words is None:
-            _FILTER_CACHE["at"] = now
-            return list(_FILTER_CACHE["words"])
+            return (
+                list(cache.get("words") or [])
+                if cache.get("loaded") else None
+            )
         words = [
             " ".join(str(word).lower().split())[:80]
             for word in words
             if str(word).strip()
         ]
-        _FILTER_CACHE.update(at=now, words=words[-100:])
+        cache.update(loaded=True, words=words[-100:])
         return list(words)
 
 
@@ -194,11 +242,15 @@ def add_filter(word):
         lambda values: _save_list(FILTER_KEY, FILTER_FILE, values),
         mutate, _FILTER_MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=FILTER_KEY,
     )
     if result is None:
         return False
     with _LOCK:
-        _FILTER_CACHE.update(at=0.0, words=result)
+        _FILTER_CACHE.update(
+            at=0.0, words=result, loaded=True,
+            generation=_FILTER_CACHE.get("generation", 0) + 1,
+        )
     return True
 
 
@@ -218,17 +270,27 @@ def remove_filter(word):
         lambda values: _save_list(FILTER_KEY, FILTER_FILE, values),
         mutate, _FILTER_MUTATION_LOCK,
         unavailable=None, write_failed=None,
+        remote_lock_key=FILTER_KEY,
     )
     if result is None:
         return False
     with _LOCK:
-        _FILTER_CACHE.update(at=0.0, words=result)
+        _FILTER_CACHE.update(
+            at=0.0, words=result, loaded=True,
+            generation=_FILTER_CACHE.get("generation", 0) + 1,
+        )
     return True
 
 
 def matches_custom(text):
+    words = custom_filters()
+    if words is None:
+        # Fail closed: while moderation state has never been readable, do not
+        # publish new deals that might match a custom blocklist.
+        logger.warning("custom filters unavailable; treating deal as filtered")
+        return True
     low = str(text or "").lower()
-    return any(word in low for word in custom_filters())
+    return any(word in low for word in words)
 
 
 def _safe_at(value):
@@ -352,6 +414,7 @@ def add(report, now=None):
     return optimistic_update(
         _load, _save, mutate, _MUTATION_LOCK,
         unavailable="unavailable", write_failed="unavailable",
+        remote_lock_key=STORE_KEY,
     )
 
 
@@ -371,6 +434,7 @@ def resolve(report_id):
     return optimistic_update(
         _load, _save, mutate, _MUTATION_LOCK,
         unavailable=False, write_failed=False,
+        remote_lock_key=STORE_KEY,
     )
 
 

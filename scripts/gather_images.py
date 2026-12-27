@@ -49,6 +49,7 @@ if ROOT not in sys.path:
 import cache  # noqa: E402
 import images as image_utils  # noqa: E402
 import og_image  # noqa: E402
+import url_guard  # noqa: E402
 from ranking import (  # noqa: E402
     board_form_ok,
     cpu_model_key,
@@ -346,22 +347,16 @@ def _host(url):
 
 
 def _public_url(url, image=False):
-    """Only fetch public HTTP(S) URLs; reject credentials and private hosts."""
+    """Only fetch public HTTP(S) URLs; resolve DNS and reject private hosts."""
+    normalized = url_guard.public_http_url(url)
+    if not normalized:
+        return None
     try:
-        parts = urlsplit(str(url or "").strip())
+        parts = urlsplit(normalized)
     except ValueError:
         return None
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return None
-    if parts.username or parts.password:
-        return None
-    host = parts.hostname.lower()
-    if not IMAGE_HOST_RE.match(host):
-        return None
-    if (host in ("localhost", "localhost.localdomain") or host.endswith(".local")
-            or host.startswith(("127.", "10.", "192.168.", "169.254."))):
-        return None
-    if re.match(r"^172\.(?:1[6-9]|2\d|3[01])\.", host):
+    host = (parts.hostname or "").lower()
+    if not host or not IMAGE_HOST_RE.match(host):
         return None
     if parts.scheme == "http":
         parts = parts._replace(scheme="https")
@@ -960,7 +955,29 @@ class Harvester:
         for attempt in range(2):
             self._wait()
             try:
-                response = self.session.get(url, headers=headers, timeout=self.timeout)
+                current = url
+                response = None
+                for _ in range(6):
+                    response = self.session.get(
+                        current, headers=headers, timeout=self.timeout,
+                        allow_redirects=False,
+                    )
+                    if response.status_code in (301, 302, 303, 307, 308):
+                        location = response.headers.get("Location")
+                        close = getattr(response, "close", None)
+                        if close:
+                            close()
+                        if not location:
+                            return None
+                        current = _public_url(urljoin(current, location))
+                        if not current:
+                            return None
+                        continue
+                    break
+                else:
+                    return None
+                if response is None:
+                    return None
                 response.raise_for_status()
                 if not _looks_like_challenge(response.text):
                     return response
@@ -1108,12 +1125,34 @@ def rank_candidates(candidates, per_part):
 
 def save_thumbnail(session, candidate, folder):
     """Download one image and save a small local review copy."""
-    url = candidate["image_url"]
+    url = _public_url(candidate.get("image_url"), image=True)
+    if not url:
+        return None
     referer = candidate.get("page_url") or ""
+    response = None
     try:
-        response = session.get(
-            url, headers={**HEADERS, "Referer": referer}, timeout=25, stream=True
-        )
+        for _ in range(6):
+            response = session.get(
+                url, headers={**HEADERS, "Referer": referer}, timeout=25,
+                stream=True, allow_redirects=False,
+            )
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                close = getattr(response, "close", None)
+                if close:
+                    close()
+                if not location:
+                    return None
+                url = _public_url(urljoin(url, location), image=True)
+                if not url:
+                    return None
+                response = None
+                continue
+            break
+        else:
+            return None
+        if response is None:
+            return None
         response.raise_for_status()
         ctype = (response.headers.get("Content-Type") or "").lower()
         if ctype and not ctype.startswith("image/"):

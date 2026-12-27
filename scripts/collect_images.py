@@ -36,12 +36,15 @@ import sys
 from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
 from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import url_guard
 OUT_DIR = ROOT / "data" / "image_candidates" / "oneclick"
 VERIFIED_PATH = ROOT / "datasets" / "verified_images.json"
 STATIC_PARTS_DIR = ROOT / "static" / "img" / "parts"
@@ -126,8 +129,34 @@ def download_bytes(url, referer=""):
     headers = dict(HEADERS)
     if referer.startswith(("http://", "https://")):
         headers["Referer"] = referer
+    current = url_guard.public_http_url(url)
+    if not current:
+        raise ValueError("blocked image URL")
     try:
-        with requests.get(url, headers=headers, stream=True, timeout=25) as response:
+        response = None
+        for _ in range(6):
+            response = requests.get(
+                current, headers=headers, stream=True, timeout=25,
+                allow_redirects=False,
+            )
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                close = getattr(response, "close", None)
+                if close:
+                    close()
+                if not location:
+                    raise ValueError("redirect without Location")
+                current = url_guard.public_http_url(urljoin(current, location))
+                if not current:
+                    raise ValueError("blocked redirect target")
+                response = None
+                continue
+            break
+        else:
+            raise ValueError("too many redirects")
+        if response is None:
+            raise ValueError("empty response")
+        try:
             if response.status_code >= 400:
                 raise ValueError(f"HTTP {response.status_code}")
             ctype = (response.headers.get("Content-Type") or "").lower()
@@ -144,6 +173,10 @@ def download_bytes(url, referer=""):
                     raise ValueError("image is larger than 12 MB")
                 chunks.append(chunk)
             data = b"".join(chunks)
+        finally:
+            close = getattr(response, "close", None)
+            if close:
+                close()
     except requests.RequestException as exc:
         raise ValueError(str(exc)) from exc
     if not data:

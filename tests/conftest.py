@@ -27,6 +27,18 @@ def _isolate_local_stores(tmp_path, monkeypatch):
     monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
     monkeypatch.setattr(push, "STORE_FILE", str(tmp_path / "push.json"))
     monkeypatch.setattr(alerts, "SUPPRESS_FILE", str(tmp_path / "suppressions.json"))
-    deal_reports._HIDDEN_CACHE.update(at=0.0, links=set())
-    deal_reports._FILTER_CACHE.update(at=0.0, words=[])
-    deal_verify._CACHE.update(at=0.0, checks={})
+    deal_reports._HIDDEN_CACHE.clear()
+    deal_reports._HIDDEN_CACHE.update(
+        at=0.0, links=set(), loaded=False, refreshing=False, generation=0,
+    )
+    deal_reports._FILTER_CACHE.clear()
+    deal_reports._FILTER_CACHE.update(
+        at=0.0, words=[], loaded=False, refreshing=False, generation=0,
+    )
+    deal_verify._CACHE.clear()
+    deal_verify._CACHE.update(at=0.0, checks={}, refreshing=False, generation=0)
+    try:
+        import app as app_module
+        app_module._RATE_BUCKETS.clear()
+    except Exception:
+        pass

@@ -128,7 +128,8 @@ def test_case_fit():
 def test_board_ram():
     assert ranking.board_ram_type({"socket": "AM4"}) == "DDR4"
     assert ranking.board_ram_type({"socket": "LGA1700", "name": "X D4"}) == "DDR4"
-    assert ranking.board_ram_type({"socket": "LGA1700", "name": "X"}) is None
+    assert ranking.board_ram_type({"socket": "LGA1700", "name": "X /D5"}) == "DDR5"
+    assert ranking.board_ram_type({"socket": "LGA1700", "name": "X"}) == "DDR5"
 
 def test_psu():
     assert ranking.psu_required_watts({"tdp": 65}, {"score": 10000}) == 65 + 180 + 150

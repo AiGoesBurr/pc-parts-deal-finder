@@ -135,7 +135,11 @@ def test_untrusted_host_is_rejected(monkeypatch):
     assert client.get("/", base_url="https://evil.example").status_code == 400
     assert client.get(
         "/", base_url="https://pc-parts-an-deals.onrender.com"
-    ).status_code == 200
+    ).status_code == 400
+    # The Render health probe path remains reachable on the onrender host.
+    assert client.get(
+        "/health", base_url="https://pc-parts-an-deals.onrender.com"
+    ).status_code in (200, 503)
 
 
 def test_sitemaps_do_not_skew_page_latency(monkeypatch):

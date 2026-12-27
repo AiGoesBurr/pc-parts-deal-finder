@@ -26,8 +26,47 @@ function htmlCacheControl(path) {
   return HTML_CACHE_CONTROL;
 }
 
-function cacheKey(request, region) {
+const KNOWN_REGIONS = new Set([
+  "us", "uk", "ca", "au", "de", "fr", "es", "it", "in", "nz", "ie", "be", "se",
+]);
+const ALLOWED_SORTS = new Set(["newest", "oldest", "discount", "price_asc", "price_desc"]);
+const ALLOWED_ORDERS = new Set(["asc", "desc"]);
+
+function canonicalQuery(url) {
+  // Return a sorted, validated copy of the cache-shaping query parameters, or
+  // null when the request uses an unknown value or repeated parameter.
+  const values = {};
+  for (const key of new Set(url.searchParams.keys())) {
+    const all = url.searchParams.getAll(key);
+    if (all.length !== 1) return null;
+    const value = all[0];
+    if (key === "page") {
+      if (!/^\d+$/.test(value)) return null;
+      const page = Number(value);
+      if (!Number.isSafeInteger(page) || page < 1 || page > 1000) return null;
+      values.page = String(page);
+    } else if (key === "sort") {
+      if (!ALLOWED_SORTS.has(value)) return null;
+      values.sort = value;
+    } else if (key === "order") {
+      if (!ALLOWED_ORDERS.has(value)) return null;
+      values.order = value;
+    } else if (key === "region") {
+      if (!KNOWN_REGIONS.has(value)) return null;
+      values.region = value;
+    } else {
+      return null;
+    }
+  }
+  return values;
+}
+
+function cacheKey(request, region, query) {
   const url = new URL(request.url);
+  url.search = "";
+  for (const key of Object.keys(query).sort()) {
+    url.searchParams.set(key, query[key]);
+  }
   url.searchParams.set("__edge_region", region);
   return new Request(url.toString(), { method: "GET" });
 }
@@ -35,7 +74,13 @@ function cacheKey(request, region) {
 function regionFrom(request) {
   const cookie = request.headers.get("Cookie") || "";
   const match = cookie.match(/(?:^|;\s*)region=([a-z]{2})(?:;|$)/);
-  return match ? match[1] : "us";
+  const region = match ? match[1] : "us";
+  return KNOWN_REGIONS.has(region) ? region : "us";
+}
+
+function isDealsLoading(html) {
+  return html.includes("Gathering deals from the PC hardware feeds")
+    || html.includes("location.reload(), 8000");
 }
 
 function replaceNonce(response, html) {
@@ -65,10 +110,8 @@ export default {
       return fetch(request);
     }
     // Avoid unbounded cache entries from arbitrary search/filter parameters.
-    const allowedParams = new Set(["page", "sort", "order", "region"]);
-    for (const key of url.searchParams.keys()) {
-      if (!allowedParams.has(key)) return fetch(request);
-    }
+    const query = canonicalQuery(url);
+    if (!query) return fetch(request);
     const cookies = request.headers.get("Cookie") || "";
     if (cookies.includes("pcparts_session=")) {
       return fetch(request);
@@ -77,11 +120,22 @@ export default {
     // Test-mode requests are rewritten to the real path and always bypass the
     // shared cache so a deployment can be checked without polluting it.
     const region = regionFrom(request);
-    const key = cacheKey(request, region);
+    const key = cacheKey(request, region, query);
     const cache = caches.default;
 
     let response = isTest ? null : await cache.match(key);
-    const fromCache = Boolean(response);
+    let fromCache = Boolean(response);
+    let loadingHtml = false;
+    if (fromCache) {
+      const cachedHtml = await response.clone().text();
+      if (isDealsLoading(cachedHtml)) {
+        try {
+          if (typeof cache.delete === "function") await cache.delete(key);
+        } catch (err) {}
+        response = null;
+        fromCache = false;
+      }
+    }
     if (!response) {
       // Ask the origin for gzip so large HTML pages use less origin egress.
       // fetch() hands us a decoded body, so the cached copy stays plain text.
@@ -103,16 +157,20 @@ export default {
       const effectiveCacheControl = originCacheControl || cacheControl;
       if (response.ok && type.includes("text/html") && !isTest && isCacheableResponse(response)) {
         const body = await response.clone().text();
-        const cachedHeaders = new Headers(response.headers);
-        cachedHeaders.delete("Set-Cookie");
-        cachedHeaders.delete("Content-Length");
-        // The body was decoded above; never attach a stale gzip header to it.
-        cachedHeaders.delete("Content-Encoding");
-        cachedHeaders.set("Cache-Control", effectiveCacheControl);
-        ctx.waitUntil(cache.put(
-          key,
-          new Response(body, { status: response.status, headers: cachedHeaders }),
-        ));
+        if (isDealsLoading(body)) {
+          loadingHtml = true;
+        } else {
+          const cachedHeaders = new Headers(response.headers);
+          cachedHeaders.delete("Set-Cookie");
+          cachedHeaders.delete("Content-Length");
+          // The body was decoded above; never attach a stale gzip header to it.
+          cachedHeaders.delete("Content-Encoding");
+          cachedHeaders.set("Cache-Control", effectiveCacheControl);
+          ctx.waitUntil(cache.put(
+            key,
+            new Response(body, { status: response.status, headers: cachedHeaders }),
+          ));
+        }
       }
     }
 
@@ -121,6 +179,7 @@ export default {
 
     const originCacheControl = response.headers.get("Cache-Control") || "";
     const html = await response.text();
+    if (isDealsLoading(html)) loadingHtml = true;
     const replaced = replaceNonce(response, html);
     const headers = new Headers(response.headers);
     headers.delete("Content-Length");
@@ -128,7 +187,7 @@ export default {
     headers.delete("Content-Encoding");
     headers.set("X-Edge-Cache", isTest ? "test" : "worker");
     headers.set("Content-Security-Policy", replaced.csp);
-    headers.set("Cache-Control", isTest
+    headers.set("Cache-Control", isTest || loadingHtml
       ? "no-store"
       : (originCacheControl || cacheControl));
     return new Response(replaced.html, { status: response.status, headers });

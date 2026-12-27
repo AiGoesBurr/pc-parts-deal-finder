@@ -1,3 +1,4 @@
+import math
 import re
 
 BRONZE_PLUS = {"80+ Bronze", "80+ Silver", "80+ Gold", "80+ Platinum", "80+ Titanium"}
@@ -7,7 +8,9 @@ PLATFORM_RAM = {"AM4": "DDR4", "LGA1200": "DDR4", "AM5": "DDR5", "LGA1851": "DDR
 RYZEN_RE = re.compile(r"Ryzen (?:AI )?(?:\d )?(?:PRO )?(\d)(\d{3})")
 INTEL_RE = re.compile(r"Core i([3579])-(\d{4,5})")
 ULTRA_RE = re.compile(r"Core Ultra [579] (\d{3})")
-MOBILE_RE = re.compile(r"\d{3,5}(?:HX3D|HX|HK|HS|H|U|Y|P|V|G\d)(?![A-Za-z0-9])")
+MOBILE_RE = re.compile(
+    r"\d{3,5}(?:HRE|HX3D|HX|HL|HE|HK|HS|H|U|Y|P|V|G\d)(?![A-Za-z0-9])"
+)
 # Server and workstation parts are not useful "best value" picks for a desktop
 # builder, even when they happen to have a price.
 SERVER_RE = re.compile(
@@ -109,6 +112,16 @@ DESKTOP_MEMORY_BAD_RE = re.compile(
 )
 
 
+def _finite_num(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def _intel_gen(digits):
     return int(digits[:2]) if len(digits) == 5 else int(digits[0])
 
@@ -122,7 +135,7 @@ def cpu_model_key(name):
     m = re.search(r"core\s+ultra\s+([579])\s+(\d{3}[a-z]*)", n)
     if m:
         return f"ultra{m.group(1)}{m.group(2)}"
-    m = re.search(r"core\s+i([3579])-(\d{4,5}[a-z]*)", n)
+    m = re.search(r"core\s+i([3579])-(\d{4,5}[a-z0-9]*)", n)
     if m:
         return f"i{m.group(1)}-{m.group(2)}"
     m = re.search(r"threadripper\s+(?:pro\s+)?(\d{4}[a-z]*)", n)
@@ -222,9 +235,27 @@ def is_nvme_storage(r):
     return interface == "m.2 (m)" or "pcie" in interface
 
 
+STORAGE_HDD_NAME_RE = re.compile(
+    r"\bhdd\b|hard\s*(?:disk\s*)?drive|\bhard\s+disk\b|"
+    r"\b(?:5400|5900|7200|10000|15000)\s*rpm\b|\b7\.2k\s*rpm\b|\bsas\b",
+    re.I,
+)
+STORAGE_SSD_NAME_RE = re.compile(r"\bssd\b|solid\s*state", re.I)
+
+
+def looks_like_hdd_name(name):
+    """True for HDD/SAS names not explicitly marked as a solid-state drive."""
+    text = str(name or "")
+    return bool(STORAGE_HDD_NAME_RE.search(text)) and not bool(
+        STORAGE_SSD_NAME_RE.search(text)
+    )
+
+
 def is_current_storage(r):
     """A current/reputable NVMe family, not a discontinued QLC or budget drive."""
     if r.get("storage_type") not in (None, "SSD"):
+        return False
+    if looks_like_hdd_name(r.get("name")):
         return False
     if not is_nvme_storage(r):
         return False
@@ -259,7 +290,7 @@ def is_desktop_memory(r):
     if (DESKTOP_MEMORY_BAD_RE.search(name) or SODIMM_RE.search(name)
             or CRUCIAL_SODIMM_RE.search(name)):
         return False
-    return (r.get("capacity_gb") or 0) >= 16
+    return (_finite_num(r.get("capacity_gb")) or 0) >= 16
 
 
 def is_consumer_memory(r):
@@ -312,10 +343,14 @@ def board_ram_type(board):
         return PLATFORM_RAM[socket]
     if socket == "LGA1700":
         name = (board.get("name") or "").upper()
-        if "DDR5" in name or " D5" in name:
-            return "DDR5"
-        if "DDR4" in name or " D4" in name:
+        if re.search(r"DDR\s*4|(?<![A-Z0-9])D4(?![A-Z0-9])", name):
             return "DDR4"
+        if re.search(r"DDR\s*5|(?<![A-Z0-9])D5(?![A-Z0-9])", name):
+            return "DDR5"
+        # Almost all LGA1700 boards without an explicit DDR4/D4 marker are
+        # DDR5; leaving this unknown prevents autobuild from ever selecting a
+        # DDR5 platform.
+        return "DDR5"
     return None
 
 
@@ -344,23 +379,34 @@ USED_RE = re.compile(
 
 def is_eligible(cat, r):
     """Current, priced parts only. Used for dashboards, leaderboards and auto-build."""
-    if USED_RE.search(r.get("name") or ""):
+    if not isinstance(r, dict):
         return False
-    price = r.get("price")
+    if USED_RE.search(str(r.get("name") or "")):
+        return False
+    price = _finite_num(r.get("price"))
     if price is None or price <= 0:
         return False
-    name = r.get("name") or ""
+    name = str(r.get("name") or "")
     if cat == "cpu":
         return is_current_cpu(name) and price >= 40
     if cat == "gpu":
-        score = r.get("score") or 0
+        score = _finite_num(r.get("score")) or 0
         return score > 0 and is_current_gpu(name) and price >= gpu_price_floor(score)
     if cat == "memory":
         return is_desktop_memory(r) and price >= 15
     if cat == "storage":
-        return r.get("storage_type") == "SSD" and (r.get("capacity_gb") or 0) >= 250 and price >= 20
+        return (
+            r.get("storage_type") == "SSD"
+            and not looks_like_hdd_name(name)
+            and (_finite_num(r.get("capacity_gb")) or 0) >= 250
+            and price >= 20
+        )
     if cat == "psu":
-        return (r.get("wattage") or 0) >= 450 and r.get("efficiency") in BRONZE_PLUS and price >= 30
+        return (
+            (_finite_num(r.get("wattage")) or 0) >= 450
+            and r.get("efficiency") in BRONZE_PLUS
+            and price >= 30
+        )
     if cat == "motherboard":
         return r.get("socket") in SUPPORTED_PLATFORMS and price >= 60
     if cat == "case":

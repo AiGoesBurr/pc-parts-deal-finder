@@ -157,13 +157,76 @@ def _number(value):
         return None
     try:
         number = float(str(value).replace(",", "").replace("$", "").strip())
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if number != number or number == float("inf"):
         return None
     return round(number, 2) if number >= 0 else None
 
 
 def _tokens(text):
-    return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(text or "").lower())
+    value = re.sub(r"(\d+(?:\.\d+)?)\s*(gb|tb|w)\b", r"\1\2", str(text or "").lower())
+    return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", value)
+
+
+def _capacity_gb(text):
+    values = []
+    for number, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(gb|tb)\b", str(text or ""), re.I):
+        try:
+            amount = float(number)
+        except ValueError:
+            continue
+        values.append(amount * 1000 if unit.lower() == "tb" else amount)
+    return max(values) if values else None
+
+
+def _wattage(text):
+    values = []
+    for number in re.findall(r"(?<![a-z0-9])(\d{3,4})\s*w\b", str(text or ""), re.I):
+        try:
+            values.append(float(number))
+        except ValueError:
+            continue
+    return max(values) if values else None
+
+
+def _modules(text):
+    match = re.search(
+        r"(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*gb\b",
+        str(text or ""), re.I,
+    )
+    return (int(match.group(1)), float(match.group(2))) if match else None
+
+
+def _memory_type(text):
+    lowered = str(text or "").lower()
+    match = re.search(r"\b(ddr[45]|pc[45])\b", lowered)
+    if not match:
+        return None
+    value = match.group(1)
+    return "DDR" + value[-1]
+
+
+def _storage_interface(text):
+    lowered = str(text or "").lower()
+    if re.search(r"\bsas\b", lowered):
+        return "SAS"
+    if re.search(r"\bsata\b", lowered):
+        return "SATA"
+    if "nvme" in lowered or "m.2" in lowered or "pcie" in lowered or "pci-e" in lowered:
+        return "PCIE"
+    return None
+
+
+def _storage_form_factor(text):
+    lowered = str(text or "").lower()
+    if "m.2" in lowered:
+        return "M.2"
+    if re.search(r"\b3\.5\b", lowered):
+        return "3.5"
+    if re.search(r"\b2\.5\b", lowered):
+        return "2.5"
+    return None
 
 
 def _required_tokens(query):
@@ -226,6 +289,30 @@ def _matches(category, query, product):
     query_tokens = set(_tokens(query))
     for qualifier in QUALIFIERS:
         if qualifier in description_tokens and qualifier not in query_tokens:
+            return False
+    if category == "memory":
+        q_type, p_type = _memory_type(query), _memory_type(description)
+        if q_type and p_type != q_type:
+            return False
+        q_cap, p_cap = _capacity_gb(query), _capacity_gb(description)
+        if q_cap is not None and p_cap != q_cap:
+            return False
+        q_modules, p_modules = _modules(query), _modules(description)
+        if q_modules is not None and p_modules is not None and q_modules != p_modules:
+            return False
+    elif category == "storage":
+        q_cap, p_cap = _capacity_gb(query), _capacity_gb(description)
+        if q_cap is not None and p_cap != q_cap:
+            return False
+        q_if, p_if = _storage_interface(query), _storage_interface(description)
+        if q_if and p_if != q_if:
+            return False
+        q_ff, p_ff = _storage_form_factor(query), _storage_form_factor(description)
+        if q_ff and p_ff != q_ff:
+            return False
+    elif category == "psu":
+        q_w, p_w = _wattage(query), _wattage(description)
+        if q_w is not None and p_w != q_w:
             return False
     return True
 
@@ -398,6 +485,15 @@ def _quote_part(category, part):
     return item
 
 
+def _capacity_label(capacity_gb):
+    capacity = _number(capacity_gb)
+    if capacity is None or capacity <= 0:
+        return None
+    if capacity >= 1000 and capacity % 1000 == 0:
+        return f"{int(capacity // 1000)}TB"
+    return f"{capacity:g}GB"
+
+
 def query_for_part(category, row):
     """Build a search query from a catalog row without inventing model names."""
     if not isinstance(row, dict):
@@ -411,7 +507,26 @@ def query_for_part(category, row):
         bits = [name, module_type]
         if capacity:
             bits.append(f"{int(capacity)}GB")
+        modules = _number(row.get("modules"))
+        module_size = _number(row.get("module_size_gb"))
+        if modules and module_size:
+            bits.append(f"{int(modules)} x {module_size:g}GB")
         return " ".join(bit for bit in bits if bit)
+    if category == "storage":
+        bits = [name]
+        label = _capacity_label(row.get("capacity_gb"))
+        if label:
+            bits.append(label)
+        interface = _clean_name(row.get("interface"))
+        form_factor = _clean_name(row.get("form_factor"))
+        if interface:
+            bits.append(interface)
+        if form_factor:
+            bits.append(form_factor)
+        return " ".join(bit for bit in bits if bit)
+    if category == "psu":
+        wattage = _number(row.get("wattage"))
+        return f"{name} {int(wattage)}W" if wattage else name
     return name
 
 
@@ -473,7 +588,10 @@ def quote(parts, budget=None, use_case="gaming"):
     if not normalized:
         return None
     key = tuple(sorted(
-        (category, part["name"].lower(), part["query"].lower())
+        (
+            category, part["name"].lower(), part["query"].lower(),
+            part.get("catalog_price"),
+        )
         for category, part in normalized.items()
     ))
     now = time.time()

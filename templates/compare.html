@@ -51,14 +51,12 @@ function normalizeSelectionName(n){
 }
 const selected = new Set();
 function readInitialSelection(){
-  try {
-    JSON.parse(localStorage.getItem(SEL_KEY) || "[]").map(normalizeSelectionName).forEach(n => selected.add(n));
-  } catch (e) {}
+  readStoredList(SEL_KEY).filter(n => typeof n === "string").map(normalizeSelectionName).forEach(n => selected.add(n));
   const raw = new URLSearchParams(location.search).get("parts");
   if (raw) {
     try {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) parsed.forEach(n => selected.add(n));
+      if (Array.isArray(parsed)) parsed.filter(n => typeof n === "string").forEach(n => selected.add(n));
     } catch (e) {}
   }
 }

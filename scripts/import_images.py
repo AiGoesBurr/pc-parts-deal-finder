@@ -19,10 +19,14 @@ import json
 import os
 import re
 import sys
+from urllib.parse import urljoin
 
 import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import url_guard
 OUT_PATH = os.path.join(ROOT, "datasets", "verified_images.json")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 MAX_BYTES = 8 * 1024 * 1024
@@ -43,25 +47,52 @@ def _get(row, *keys):
 
 
 def _valid_url(url):
-    return isinstance(url, str) and url.startswith("https://") and len(url) < 2000
+    if not isinstance(url, str) or not url.startswith("https://") or len(url) >= 2000:
+        return False
+    return url_guard.public_http_url(url) is not None
 
 
 def _check_image(url):
     """Return (ok, message). Some CDNs reject HEAD, so use a streamed GET."""
+    current = url if _valid_url(url) else None
+    if not current:
+        return False, "blocked or invalid image URL"
     try:
-        with requests.get(url, headers=HEADERS, stream=True, timeout=15) as response:
-            if response.status_code >= 400:
-                return False, f"HTTP {response.status_code}"
-            ctype = (response.headers.get("Content-Type") or "").lower()
-            if ctype and not ctype.startswith("image/"):
-                return False, f"not an image ({ctype})"
-            length = response.headers.get("Content-Length")
-            if length and int(length) > MAX_BYTES:
-                return False, "image is larger than 8 MB"
-            chunk = next(response.iter_content(1024), b"")
-            if not chunk:
-                return False, "empty response"
-            return True, "ok"
+        for _ in range(6):
+            response = requests.get(
+                current, headers=HEADERS, stream=True, timeout=15,
+                allow_redirects=False,
+            )
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                close = getattr(response, "close", None)
+                if close:
+                    close()
+                if not location:
+                    return False, "redirect without Location"
+                next_url = urljoin(current, location)
+                if not _valid_url(next_url):
+                    return False, "blocked redirect target"
+                current = next_url
+                continue
+            try:
+                if response.status_code >= 400:
+                    return False, f"HTTP {response.status_code}"
+                ctype = (response.headers.get("Content-Type") or "").lower()
+                if ctype and not ctype.startswith("image/"):
+                    return False, f"not an image ({ctype})"
+                length = response.headers.get("Content-Length")
+                if length and int(length) > MAX_BYTES:
+                    return False, "image is larger than 8 MB"
+                chunk = next(response.iter_content(1024), b"")
+                if not chunk:
+                    return False, "empty response"
+                return True, "ok"
+            finally:
+                close = getattr(response, "close", None)
+                if close:
+                    close()
+        return False, "too many redirects"
     except Exception as exc:
         return False, str(exc)
 

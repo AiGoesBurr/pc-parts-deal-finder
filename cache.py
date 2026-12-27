@@ -1,9 +1,13 @@
-import gzip, json, math, os, re, time, threading, logging
+import copy, gzip, json, math, os, re, time, threading, logging
 logger = logging.getLogger("pcparts.cache")
 from datetime import datetime
-from ranking import cpu_model_key, gpu_model_key
+from ranking import cpu_model_key, gpu_model_key, looks_like_hdd_name
 
 REGION_CURRENCY = {"us":"USD","uk":"GBP","ca":"CAD","au":"AUD","de":"EUR","fr":"EUR","es":"EUR","it":"EUR","in":"INR","nz":"NZD","ie":"EUR","be":"EUR","se":"SEK"}
+# Regions with a scheduled scrape and committed snapshot. Other REGION_CURRENCY
+# codes are still valid formatting/retailer regions, but never trigger
+# on-demand scrapes or affect /health.
+SUPPORTED_REGIONS = ("us", "uk", "ca", "au", "de")
 CURRENCY_SYMBOL = {"USD":"$","GBP":chr(163),"CAD":"C$","AUD":"A$","EUR":chr(8364),"INR":chr(8377),"NZD":"NZ$","SEK":"kr"}
 ECB_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 CACHE_TTL = 10 * 60  # 10 minutes
@@ -65,12 +69,20 @@ PART_DEDUPE_KEYS = (
 
 
 NUMERIC_ROW_FIELDS = (
-    "price", "value", "mark", "rank", "cores", "threads", "tdp",
+    "price", "value", "mark", "rank", "score", "cores", "threads", "tdp",
     "vram_gb", "length", "capacity_gb", "price_per_gb", "module_size_gb",
     "speed_ghz", "modules", "cas_timing", "wattage", "price_per_watt",
     "max_ram_gb", "ram_slots", "psu_wattage", "radiator_size", "size",
     "refresh_rate", "response_time", "max_dpi", "capacity_va", "capacity_w",
-    "joule_rating", "outlets",
+    "joule_rating", "outlets", "decibels", "prev_price", "price_change_pct",
+    "discount_pct",
+)
+
+STRING_ROW_FIELDS = (
+    "name", "brand", "source", "socket", "form_factor", "interface",
+    "storage_type", "efficiency", "module_type", "panel_type", "color",
+    "style", "switches", "connection", "tracking", "protocol", "resolution",
+    "type", "model", "link", "source_url",
 )
 
 
@@ -78,7 +90,10 @@ def _finite_number(value):
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, (int, float)):
-        number = float(value)
+        try:
+            number = float(value)
+        except (OverflowError, ValueError):
+            return None
         if math.isfinite(number):
             return value
         return None
@@ -101,12 +116,30 @@ def _clean_cache(data):
         if not isinstance(rows, list):
             data[key] = []
             continue
-        good = [row for row in rows if isinstance(row, dict)]
-        dropped += len(rows) - len(good)
-        for row in good:
+        good = []
+        for row in rows:
+            if not isinstance(row, dict):
+                dropped += 1
+                continue
+            name = row.get("name")
+            if not isinstance(name, str) or not name.strip():
+                dropped += 1
+                continue
+            clean = dict(row)
+            for field in STRING_ROW_FIELDS:
+                if field in clean and clean[field] is not None and not isinstance(clean[field], str):
+                    clean[field] = str(clean[field])
             for field in NUMERIC_ROW_FIELDS:
-                if field in row and row[field] is not None:
-                    row[field] = _finite_number(row[field])
+                if field in clean and clean[field] is not None:
+                    clean[field] = _finite_number(clean[field])
+            if key == "storage" and looks_like_hdd_name(clean.get("name")):
+                # Existing snapshots from older importers mislabeled HDD/SAS
+                # rows as SSDs; correct them on load.
+                if clean.get("storage_type") == "SSD":
+                    clean["storage_type"] = "HDD"
+                if re.search(r"\bsas\b", str(clean.get("name") or ""), re.I):
+                    clean["interface"] = "SAS"
+            good.append(clean)
         seen = set()
         unique = []
         for row in good:
@@ -116,8 +149,7 @@ def _clean_cache(data):
                 continue
             seen.add(ident)
             unique.append(row)
-        if len(unique) != len(rows):
-            data[key] = unique
+        data[key] = unique
     if "_saved_at" in data:
         data["_saved_at"] = _finite_number(data.get("_saved_at"))
     if "_saved_at_iso" in data and data["_saved_at_iso"] is not None:
@@ -133,9 +165,9 @@ def _clean_cache(data):
 
 _mem_cache = {}
 _meta_cache = {}
-MEM_CACHE_MAX_REGIONS = 2
+MEM_CACHE_MAX_REGIONS = max(5, len(SUPPORTED_REGIONS))
 META_CACHE_MAX_REGIONS = 64
-HISTORY_MEM_MAX_REGIONS = 2
+HISTORY_MEM_MAX_REGIONS = max(5, len(SUPPORTED_REGIONS))
 _cache_locks = {}
 _cache_locks_guard = threading.Lock()
 _cache_state_lock = threading.RLock()
@@ -321,6 +353,41 @@ def is_stale(cache):
         return True
     return (time.time() - saved) > CACHE_TTL
 
+VARIANT_KEY_FIELDS = {
+    "storage": ("capacity_gb", "storage_type", "interface", "form_factor"),
+    "psu": ("wattage", "efficiency", "modular"),
+    "memory": ("capacity_gb", "module_type", "modules", "speed_ghz"),
+    "case": ("form_factor", "color", "side_panel"),
+    "cooler": ("radiator_size", "decibels"),
+}
+
+
+def _category_from_data_key(key):
+    return {"cpus": "cpu", "gpus": "gpu", "prebuilts": "prebuilt"}.get(key, key)
+
+
+def _variant_key(key, row):
+    """Stable identity for price maps/history when names repeat by variant."""
+    if not isinstance(row, dict):
+        return ""
+    name = str(row.get("name") or "")
+    category = _category_from_data_key(key)
+    fields = VARIANT_KEY_FIELDS.get(category)
+    if not fields:
+        return name
+    parts = [name]
+    for field in fields:
+        value = row.get(field)
+        if value is not None and value != "":
+            parts.append(f"{field}={value}")
+    return "|".join(parts) if len(parts) > 1 else name
+
+
+def variant_key(cat, row):
+    key = {"cpu": "cpus", "gpu": "gpus", "prebuilt": "prebuilts"}.get(cat, cat)
+    return _variant_key(key, row)
+
+
 def _price_map(cache):
     m = {}
     if not cache:
@@ -329,7 +396,7 @@ def _price_map(cache):
         pm = {}
         for r in (cache.get(k) or []):
             if isinstance(r, dict) and r.get("name") and r.get("price") is not None:
-                pm[r["name"]] = r.get("price")
+                pm[_variant_key(k, r)] = r.get("price")
         if pm:
             m[k] = pm
     return m
@@ -428,7 +495,7 @@ def _save_history(h, region="us"):
 HISTORY_KEY_BY_CAT = {"cpu": "cpus", "gpu": "gpus", "prebuilt": "prebuilts"}
 
 
-def get_price_history(cat, name, region="us"):
+def get_price_history(cat, name, region="us", variant=None):
     h = _load_history(_valid_region(region))
     key = HISTORY_KEY_BY_CAT.get(cat, cat)
     out = []
@@ -441,15 +508,29 @@ def get_price_history(cat, name, region="us"):
         group = prices.get(key) or prices.get(cat)
         if not isinstance(group, dict):
             continue
-        price = group.get(name)
+        if variant:
+            price = group.get(variant)
+            if price is None and variant != name:
+                # Backward compatibility with snapshots created before variant
+                # keys were recorded.
+                price = group.get(name)
+        else:
+            price = group.get(name)
+            if price is None:
+                matches = [
+                    value for item_key, value in group.items()
+                    if item_key.startswith(str(name) + "|")
+                ]
+                if len(matches) == 1:
+                    price = matches[0]
         if price is not None and _finite_number(price) is not None:
             out.append({"ts": snap.get("ts"), "price": price})
     return out
 
 MODERN_MERGE_KEYS = (
-    "motherboard", "memory", "storage", "psu", "network", "ups", "sound",
-    "webcam", "speakers", "external_storage", "router", "thermal_paste",
-    "surge_protector",
+    "motherboard", "memory", "storage", "psu", "case", "network", "ups",
+    "sound", "webcam", "speakers", "external_storage", "router",
+    "thermal_paste", "surge_protector",
 )
 
 
@@ -586,6 +667,13 @@ def _convert_row_price(key, row, rate):
 
 def _do_scrape(region="us"):
     region = _valid_region(region)
+    if region not in SUPPORTED_REGIONS:
+        return {
+            "region": region, "ok": False, "partial": False, "stale": True,
+            "fresh_rows": 0, "kept_previous": [],
+            "errors": {"region": "unsupported region"},
+            "saved_at": None,
+        }
     try:
         cache = load_cache(region)
         old_prices = _price_map(cache) if cache else {}
@@ -777,7 +865,7 @@ def _do_scrape(region="us"):
                 if old_rows:
                     # Keep already-converted previous rows instead of nulling
                     # every USD-native price during an FX outage.
-                    payload[key] = old_rows
+                    payload[key] = copy.deepcopy(old_rows)
                     fx_kept.append(key)
                     continue
                 for row in rows:
@@ -809,19 +897,22 @@ def _do_scrape(region="us"):
             new_rows = payload.get(k) or []
             old_rows = (cache or {}).get(k) or []
             if old_rows and len(new_rows) < 0.5 * len(old_rows):
-                payload[k] = old_rows
+                payload[k] = copy.deepcopy(old_rows)
                 if k not in kept:
                     kept.append(k)
         payload["_kept_previous"] = kept
-        # annotate price change vs previous scrape
+        # Annotate price change vs previous scrape. Retained rows keep their
+        # previous metadata and are separate copies so live cache objects are
+        # never mutated by another request thread.
+        retained = set(kept)
         for k, rows in payload.items():
-            if not isinstance(rows, list):
+            if not isinstance(rows, list) or k in retained:
                 continue
             prev = old_prices.get(k, {})
             for r in rows:
                 if not isinstance(r, dict):
                     continue
-                old = prev.get(r.get("name"))
+                old = prev.get(_variant_key(k, r))
                 r["prev_price"] = old
                 if old is not None and r.get("price") is not None and old:
                     r["price_change_pct"] = round((r["price"] - old) / old * 100, 2)
@@ -863,7 +954,7 @@ def _do_scrape(region="us"):
                         pm = {}
                         for r in rows:
                             if isinstance(r, dict) and r.get("name") and r.get("price") is not None:
-                                pm[r["name"]] = r["price"]
+                                pm[_variant_key(k, r)] = r["price"]
                         if pm:
                             snap["prices"][k] = pm
                     if snap["prices"]:
@@ -889,6 +980,10 @@ def _do_scrape(region="us"):
 def get_data(force=False, region="us"):
     """Serve stored data; refresh on a schedule (/api/scrape), not on every page view."""
     region = _valid_region(region)
+    if region not in SUPPORTED_REGIONS:
+        # Unsupported regional codes must not start untracked scrapes or load
+        # stale local files that would degrade /health.
+        return None
     cache = load_cache(region)
     if (not force) and cache and not is_stale(cache):
         return cache

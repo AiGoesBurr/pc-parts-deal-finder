@@ -113,6 +113,7 @@ def track(event, key, now=None):
         optimistic_update(
             _load, _save, mutate, _MUTATION_LOCK,
             unavailable=None, write_failed=None,
+            remote_lock_key=STORE_KEY,
         )
     except Exception as exc:
         logger.warning("analytics track failed: %s", exc)

@@ -20,8 +20,8 @@
 <link rel="canonical" href="{{ canonical_url|default(region_canonical) }}">
 <link rel="alternate" type="application/rss+xml" title="PC hardware deals" href="/deals.rss">
 {% if region_noindex %}<meta name="robots" content="noindex, follow">{% endif %}
-{% for alt in hreflang_links %}<link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.url }}">
-{% endfor %}
+{% if not region_noindex %}{% for alt in hreflang_links %}<link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.url }}">
+{% endfor %}{% endif %}
 <link rel="icon" type="image/png" href="/static/icons/icon-192.png">
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#1c1c1e">
@@ -213,6 +213,27 @@
 const CURRENCY = {{ currency_symbol|tojson }};
 const CURRENT_REGION = {{ region|tojson }};
 const ADSENSE_CLIENT = {{ adsense_client|tojson }};
+const HAS_ACCOUNT_COOKIE = {{ has_account_cookie|tojson }};
+function safeDecode(value) {
+  const text = String(value === null || value === undefined ? "" : value);
+  try { return decodeURIComponent(text); } catch (err) { return text; }
+}
+function readStoredList(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch (err) {
+    return [];
+  }
+}
+function readStoredObject(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch (err) {
+    return {};
+  }
+}
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(()=>{})); }
 // The service worker's activate handler removes old CacheStorage generations.
 
@@ -244,12 +265,7 @@ function setRegion(value){
   let applying = false;
 
   function readList(key) {
-    try {
-      const value = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(value) ? value : [];
-    } catch (err) {
-      return [];
-    }
+    return readStoredList(key);
   }
   function writeList(key, value) {
     applying = true;
@@ -382,7 +398,7 @@ function setRegion(value){
   window.accountSetOptIn = function (value) {
     if (account && account.state) account.state.alerts_opt_in = Boolean(value);
   };
-  sync(false);
+  if (HAS_ACCOUNT_COOKIE) sync(false);
 })();
 
 function applyTheme(t){

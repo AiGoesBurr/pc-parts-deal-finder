@@ -91,7 +91,11 @@ def test_parse_amazon_search_and_upscale():
     assert rows[0]["price"] == 149.99
 
 
-def test_extract_page_images_filters_logos():
+def test_extract_page_images_filters_logos(monkeypatch):
+    monkeypatch.setattr(
+        gi.url_guard, "public_http_url",
+        lambda value, **kwargs: value if str(value).startswith(("http://", "https://")) else None,
+    )
     html = """
     <meta property="og:image" content="https://cdn.example.test/990-pro.jpg">
     <meta name="twitter:image" content="https://cdn.example.test/logo.png">
@@ -174,7 +178,11 @@ class FakeSession:
         return self.response
 
 
-def test_save_thumbnail_writes_review_copy(tmp_path):
+def test_save_thumbnail_writes_review_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        gi.url_guard, "public_http_url",
+        lambda value, **kwargs: value if str(value).startswith(("http://", "https://")) else None,
+    )
     buffer = io.BytesIO()
     Image.new("RGB", (900, 600), (40, 80, 120)).save(buffer, "PNG")
     candidate = {

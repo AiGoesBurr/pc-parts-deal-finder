@@ -47,8 +47,8 @@ function setup({ cached = null, origin = null } = {}) {
   };
 }
 
-function htmlResponse(headers = {}) {
-  return new Response(HTML(), {
+function htmlResponse(headers = {}, body = HTML()) {
+  return new Response(body, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
@@ -136,4 +136,56 @@ test("cache hit strips any stale Set-Cookie and refreshes the nonce", async () =
   const csp = response.headers.get("Content-Security-Policy") || "";
   assert.match(csp, /nonce-([A-Za-z0-9_-]+)/);
   assert.ok(!csp.includes("abc123"));
+});
+
+test("non-canonical query values bypass the edge cache", async () => {
+  const harness = setup({ origin: htmlResponse() });
+  for (const url of [
+    "https://example.test/deals?page=999999",
+    "https://example.test/deals?sort=random",
+    "https://example.test/deals?sort=price_asc&sort=newest",
+    "https://example.test/deals?region=zz",
+    "https://example.test/deals?unknown=1",
+  ]) {
+    const response = await worker.fetch(new Request(url), {}, harness.ctx);
+    assert.equal(response.headers.get("X-Edge-Cache"), null, url);
+  }
+  await harness.flush();
+  assert.equal(harness.puts.length, 0);
+});
+
+test("loading deals HTML is not cached and is sent no-store", async () => {
+  const loading = HTML().replace("</body>", "Gathering deals from the PC hardware feeds...</body>");
+  const harness = setup({ origin: htmlResponse({}, loading) });
+  const response = await worker.fetch(
+    new Request("https://example.test/deals"),
+    {},
+    harness.ctx,
+  );
+  await harness.flush();
+  assert.equal(harness.puts.length, 0);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("a cached loading deals page is discarded in favour of the origin", async () => {
+  const loading = HTML().replace("</body>", "Gathering deals from the PC hardware feeds...</body>");
+  const cached = new Response(loading, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=0, s-maxage=900",
+      "Content-Security-Policy": "script-src 'nonce-abc123'",
+    },
+  });
+  const harness = setup({ cached, origin: htmlResponse() });
+  const response = await worker.fetch(
+    new Request("https://example.test/deals"),
+    {},
+    harness.ctx,
+  );
+  assert.equal(harness.fetchCalls, 1);
+  assert.equal(response.headers.get("X-Edge-Cache"), "worker");
+  assert.ok(!(await response.text()).includes("Gathering deals"));
+  await harness.flush();
+  assert.equal(harness.puts.length, 1);
 });

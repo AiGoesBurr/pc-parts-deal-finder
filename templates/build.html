@@ -17,7 +17,7 @@
   <input id="buildName" class="form-control form-control-sm d-inline-block ms-2 w-200" placeholder="Build name" aria-label="Build name">
 </div>
 <div class="mb-3 d-flex flex-wrap align-items-center gap-2">
-  <label class="small mb-0" for="budget">Budget $</label>
+  <label class="small mb-0" for="budget">Budget {{ currency_symbol }}</label>
   <input id="budget" class="form-control form-control-sm w-120" type="number" step="1" placeholder="1000">
   <button id="autoBuildBudgetBtn" class="btn btn-sm btn-primary">Auto-build within budget</button>
   {% if newegg_live_quote %}
@@ -174,8 +174,9 @@ function expectedRam(mb){
   if (socket.includes("AM5") || socket.includes("LGA1851")) return "DDR5";
   if (socket.includes("AM4") || socket.includes("LGA1200")) return "DDR4";
   if (socket.includes("LGA1700")) {
-    if (name.includes("DDR5") || name.includes(" D5")) return "DDR5";
-    if (name.includes("DDR4") || name.includes(" D4")) return "DDR4";
+    if (/DDR\s*4|(^|[^A-Z0-9])D4([^A-Z0-9]|$)/.test(name)) return "DDR4";
+    if (/DDR\s*5|(^|[^A-Z0-9])D5([^A-Z0-9]|$)/.test(name)) return "DDR5";
+    return "DDR5";
   }
   return null;
 }
@@ -450,7 +451,7 @@ function saveBuild(){
     const sel = document.getElementById("sel_"+cat);
     if (sel && sel.value){ selections[cat] = sel.value; const opt = sel.options[sel.selectedIndex]; total += parseFloat(opt.dataset.price||0); }
   }
-  const builds = JSON.parse(localStorage.getItem("saved_builds")||"[]");
+  const builds = readStoredList("saved_builds").filter(b => b && typeof b === "object");
   const idx = builds.findIndex(b=>b.name===name);
   const entry = {name, selections, total, savedAt: new Date().toLocaleString()};
   if (idx>=0) builds[idx]=entry; else builds.push(entry);
@@ -458,15 +459,16 @@ function saveBuild(){
   showMsg("Saved: "+name);
 }
 async function loadBuildByName(name){
-  const builds = JSON.parse(localStorage.getItem("saved_builds")||"[]");
+  const builds = readStoredList("saved_builds").filter(x => x && typeof x === "object");
   const b = builds.find(x=>x.name===name);
   if (!b) return;
+  const selections = b.selections && typeof b.selections === "object" ? b.selections : {};
   for (const cat of CAT_ORDER){
     const sel = document.getElementById("sel_"+cat);
     if (!sel) continue;
-    if (b.selections[cat]){
+    if (selections[cat]){
       for (let i=0;i<sel.options.length;i++){
-        if (sel.options[i].value === b.selections[cat]){ sel.selectedIndex = i; break; }
+        if (sel.options[i].value === selections[cat]){ sel.selectedIndex = i; break; }
       }
     } else sel.selectedIndex = 0;
   }

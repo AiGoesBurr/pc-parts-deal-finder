@@ -479,17 +479,18 @@ def test_ensure_deals_loaded_does_not_hold_deals_lock_during_remote_load(
 def test_price_history_memory_cache_is_bounded(tmp_path, monkeypatch):
     monkeypatch.setattr(cache, "_history_mem", {})
     paths = {}
-    for region in ("us", "uk", "ca", "de"):
+    regions = ("us", "uk", "ca", "de", "fr", "it", "es")
+    for region in regions:
         path = tmp_path / f"price_history_{region}.json"
         path.write_text(json.dumps([
             {"date": "2026-12-01", "ts": 1, "prices": {"cpus": {"CPU": 100}}}
         ]), encoding="utf-8")
         paths[region] = str(path)
     monkeypatch.setattr(cache, "_history_path", lambda region="us": paths[region])
-    for region in ("us", "uk", "ca", "de"):
+    for region in regions:
         assert cache._load_history(region)
     assert len(cache._history_mem) <= cache.HISTORY_MEM_MAX_REGIONS
-    assert "de" in cache._history_mem
+    assert "es" in cache._history_mem
     assert "us" not in cache._history_mem
     cache._load_history("us")
     assert "us" in cache._history_mem

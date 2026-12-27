@@ -114,3 +114,33 @@ def get_json_strict(key):
 
 def set_json(key, value):
     return set(key, json.dumps(value, ensure_ascii=False))
+
+
+_RELEASE_LOCK_SCRIPT = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] "
+    "then return redis.call('del', KEYS[1]) else return 0 end"
+)
+
+
+def set_nx(key, value, ttl_seconds=15):
+    """Atomically set ``key`` if absent with a TTL (distributed lock)."""
+    ttl = max(1, int(ttl_seconds))
+    path = (
+        f"set/{quote(str(key), safe='')}/{quote(str(value), safe='')}"
+        f"/NX/EX/{ttl}"
+    )
+    result = _request("POST", path)
+    return result in ("OK", "ok", True)
+
+
+def release_lock(key, value):
+    """Delete a lock only when it still belongs to ``value``."""
+    path = (
+        f"eval/{quote(_RELEASE_LOCK_SCRIPT, safe='')}/1/"
+        f"{quote(str(key), safe='')}/{quote(str(value), safe='')}"
+    )
+    try:
+        _request("POST", path)
+        return True
+    except Exception:
+        return False

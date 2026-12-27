@@ -3,6 +3,8 @@ import csv, glob, json, os, re, sys, argparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 DATASETS_DIR = os.path.join(ROOT, "datasets")
+sys.path.insert(0, ROOT)
+from scripts import cache_files
 
 
 def _num(s):
@@ -14,12 +16,7 @@ def _num(s):
 
 def _write_json(path, payload, indent=None):
     """Write JSON atomically so a crash cannot leave a half-written cache."""
-    temporary = path + ".tmp"
-    with open(temporary, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, ensure_ascii=False, indent=indent)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    cache_files.write_json(path, payload, indent=indent)
 
 
 def _norm_key(key):
@@ -58,6 +55,8 @@ def _interface(value):
         return None
     if "b+m" in low or "b + m" in low:
         return "M.2 (B+M)"
+    if "sas" in low:
+        return "SAS"
     if "sata" in low or "2.5" in low or "3.5" in low:
         return "SATA 6 Gb/s"
     if ("nvme" in low or "pcie" in low or "pci-e" in low
@@ -256,25 +255,40 @@ def parse_storage(row):
     if capacity is None:
         capacity = _capacity_gb(name)
     interface = _interface(_get(row, "interface") or name)
-    if interface is None and re.search(r"ssd|solid state", name, re.I) and not re.search(r"sata|2\.5|3\.5", name, re.I):
+    if interface is None and re.search(r"\bssd\b|solid\s*state", name, re.I) and not re.search(r"sata|2\.5|3\.5", name, re.I):
         interface = "M.2 (M)"
     storage_type = str(_get(row, "storage_type", "type") or "").strip() or None
     if storage_type:
         low = storage_type.lower()
-        if "ssd" in low:
+        if "ssd" in low or "solid state" in low:
             storage_type = "SSD"
-        elif "hdd" in low or "hard" in low:
+        elif "hdd" in low or "hard" in low or "sas" in low:
             storage_type = "HDD"
     if not storage_type:
-        if re.search(r"\bhdd\b|hard drive", name, re.I):
-            storage_type = "HDD"
-        elif re.search(r"ssd|solid state", name, re.I) or interface:
+        low_name = name.lower()
+        is_ssd_name = bool(re.search(r"\bssd\b|solid\s*state", low_name))
+        is_hdd_name = bool(re.search(
+            r"\bhdd\b|hard\s*(?:disk\s*)?drive|\bhard\s+disk\b|"
+            r"\b(?:5400|5900|7200|10000|15000)\s*rpm\b|\b7\.2k\s*rpm\b",
+            low_name,
+        ))
+        has_sas = bool(re.search(r"\bsas\b", low_name))
+        if is_ssd_name or "m.2" in low_name or "nvme" in low_name or interface == "M.2 (M)":
             storage_type = "SSD"
+        elif (is_hdd_name or has_sas or interface == "SAS"
+              or interface == "SATA 6 Gb/s"):
+            storage_type = "HDD"
+        else:
+            # Unknown drives default to non-SSD so mechanical/enterprise units
+            # cannot win SSD-only rankings.
+            storage_type = "HDD"
     form_factor = str(_get(row, "form_factor") or "").strip() or None
     if not form_factor:
         low_name = name.lower()
         if "m.2" in low_name:
             form_factor = "M.2-2280"
+        elif "3.5" in low_name:
+            form_factor = '3.5"'
         elif "2.5" in low_name:
             form_factor = '2.5"'
     ppb = round(price / capacity, 4) if capacity else None
@@ -610,16 +624,17 @@ def main(paths, refresh_prices=False, region="us"):
                 except Exception as e:
                     print("skip row:", e)
     print(f"Parsed {len(motherboards)} motherboards, {len(memories)} memories, {len(storages)} storage, {len(psus)} PSUs, {len(cases)} cases, {len(networks)} network adapters, {len(upses)} UPS units, {len(sounds)} sound cards, {len(webcams)} webcams, {len(speakers)} speakers, {len(externals)} external storage, {len(routers)} routers")
-    allowed_caches = ({"cache_us.json", "cache.json"} if region == "us"
-                      else {f"cache_{region}.json"})
-    for fn in os.listdir(DATA_DIR):
-        if fn not in allowed_caches:
-            continue
-        path = os.path.join(DATA_DIR, fn)
+    cache_paths = cache_files.existing_cache_paths(DATA_DIR, region)
+    if not cache_paths:
+        print("no cache file found for region", region, "in", DATA_DIR)
+        return 1
+    updated_caches = 0
+    for path in cache_paths:
+        fn = os.path.basename(path)
         try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
-        except Exception:
+            data = cache_files.load_json(path)
+        except Exception as exc:
+            print("could not read cache", fn, ":", exc)
             continue
         if not isinstance(data, dict):
             continue
@@ -875,11 +890,15 @@ def main(paths, refresh_prices=False, region="us"):
         data["external_storage"] = existing_external
         data["router"] = existing_router
         _write_json(path, data)
+        updated_caches += 1
         print("updated", fn)
+    if not updated_caches:
+        print("no readable cache file updated")
+        return 1
     # keep supplemental dataset in sync
     if region != "us":
         print("skipped global datasets/modern_parts.json sync for", region)
-        return
+        return 0
     try:
         out = os.path.join(DATASETS_DIR, "modern_parts.json")
         try:
@@ -890,14 +909,12 @@ def main(paths, refresh_prices=False, region="us"):
         for key in ("motherboard", "memory", "storage", "psu", "case", "network",
                     "ups", "sound", "webcam", "speakers", "external_storage", "router"):
             mp[key] = []
-        if region == "us":
-            src = os.path.join(DATA_DIR, "cache_us.json")
-            if not os.path.exists(src):
-                src = os.path.join(DATA_DIR, "cache.json")
-        else:
-            src = os.path.join(DATA_DIR, f"cache_{region}.json")
-        with open(src, encoding="utf-8") as f:
-            d = json.load(f)
+        src = cache_files.find_cache(DATA_DIR, region)
+        if not src:
+            raise FileNotFoundError(
+                f"no cache file found for region {region} in {DATA_DIR}"
+            )
+        d = cache_files.load_json(src)
         for m in d.get("motherboard", []):
             if m.get("source") in ("PCPartPicker (manual export)", "Newegg"):
                 mp["motherboard"].append(m)
@@ -938,6 +955,8 @@ def main(paths, refresh_prices=False, region="us"):
         print("updated datasets/modern_parts.json")
     except Exception as e:
         print("dataset sync failed:", e)
+        return 1
+    return 0
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -953,5 +972,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     paths = []
     for a in args.paths:
-        paths.extend(glob.glob(a))
-    main(paths, refresh_prices=args.refresh_prices, region=args.region)
+        paths.extend(glob.glob(a) or [a])
+    raise SystemExit(main(paths, refresh_prices=args.refresh_prices, region=args.region))

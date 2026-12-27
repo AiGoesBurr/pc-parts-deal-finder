@@ -93,14 +93,17 @@ def _clean_entry(value):
 
 
 def load(path):
-    """Return the stored entries, or None when the file cannot be read.
+    """Return stored entries, ``{}`` for a missing file, or None when unreadable.
 
-    A missing file and a corrupt/unreadable file are both reported as None so
-    the caller can retry instead of caching a false empty state.
+    A fresh checkout has no runtime link-health file yet; that is an empty
+    initial state rather than corruption. A corrupt/unreadable file still
+    returns None so the caller can retry instead of caching a false empty state.
     """
     try:
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
+    except FileNotFoundError:
+        return {}
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict):
@@ -268,7 +271,9 @@ def _check_one(url, timeout):
     try:
         for _ in range(MAX_REDIRECTS + 1):
             status, location = _pinned_get(url, timeout)
-            if status in (301, 302, 303, 307, 308) and location:
+            if status in (301, 302, 303, 307, 308):
+                if not location:
+                    return "blocked", status
                 url = url_guard.normalize_http_url(urljoin(url, location))
                 if not url or not _public_url(url):
                     return "blocked", None
@@ -282,7 +287,7 @@ def _check_one(url, timeout):
         return "error", None
     if status in DEAD_STATUSES:
         return "dead", status
-    if status is not None and 200 <= status < 400:
+    if status is not None and 200 <= status < 300:
         return "alive", status
     if status in BLOCKED_STATUSES:
         return "blocked", status

@@ -223,7 +223,8 @@ def test_cache_metadata_and_bounded_region_cache(tmp_path, monkeypatch):
 
     for region in ("us", "uk", "ca"):
         cache.load_cache(region)
-    assert len(cache._mem_cache) == cache.MEM_CACHE_MAX_REGIONS
+    assert len(cache._mem_cache) == 3
+    assert len(cache._mem_cache) <= cache.MEM_CACHE_MAX_REGIONS
     assert "ca" in cache._mem_cache
 
 

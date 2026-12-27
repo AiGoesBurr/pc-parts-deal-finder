@@ -307,7 +307,7 @@ document.addEventListener("account:ready", (event) => {
   const btn = document.getElementById("watchBtn");
   const msg = document.getElementById("actionMsg");
   function watched(){
-    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    const list = readStoredList("watchlist").filter(x => x && typeof x === "object");
     return list.some(x => x.cat === CAT && x.name === NAME);
   }
   function paint(){
@@ -318,7 +318,7 @@ document.addEventListener("account:ready", (event) => {
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   }
   btn.addEventListener("click", () => {
-    const list = JSON.parse(localStorage.getItem("watchlist") || "[]");
+    const list = readStoredList("watchlist").filter(x => x && typeof x === "object");
     const idx = list.findIndex(x => x.cat === CAT && x.name === NAME);
     if (idx >= 0) list.splice(idx, 1); else list.push({cat: CAT, name: NAME, threshold: null});
     localStorage.setItem("watchlist", JSON.stringify(list));
@@ -337,7 +337,7 @@ document.addEventListener("account:ready", (event) => {
   const compareLink = document.getElementById("compareLink");
   const compareKey = "compare_" + CAT;
   function compareNames(){
-    try { return JSON.parse(localStorage.getItem(compareKey) || "[]"); } catch (e) { return []; }
+    return readStoredList(compareKey).filter(n => typeof n === "string");
   }
   function paintCompare(){
     const on = compareNames().includes(NAME);

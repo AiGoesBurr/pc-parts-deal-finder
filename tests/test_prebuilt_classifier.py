@@ -1,3 +1,5 @@
+import pytest
+
 import scrapers.prebuilt as prebuilt
 from scrapers.prebuilt import _is_component, _is_prebuilt
 
@@ -67,7 +69,8 @@ def test_prebuilt_slickdeals_rss_uses_defusedxml_and_skips_entities(
     monkeypatch.setattr(
         prebuilt.requests, "get", lambda *a, **k: Response(evil)
     )
-    assert prebuilt.scrape_prebuilts() == []
+    with pytest.raises(RuntimeError):
+        prebuilt.scrape_prebuilts()
 
     normal = (
         b"<rss><channel><item>"

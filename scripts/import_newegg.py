@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 sys.path.insert(0, ROOT)
+from scripts import cache_files
 from scripts.import_modern_parts import parse_storage as parse_storage_row, _capacity_gb
 from ranking import cpu_model_key, gpu_model_key, cpu_socket
 
@@ -16,12 +17,7 @@ def _num(s):
 
 
 def _write_json(path, payload, indent=None):
-    temporary = path + ".tmp"
-    with open(temporary, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, ensure_ascii=False, indent=indent)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    cache_files.write_json(path, payload, indent=indent)
 
 
 def _match(pattern, value, flags=re.I):
@@ -345,6 +341,9 @@ def _looks_like_storage(name):
 
 
 def parse_storage(row):
+    name = _row_name(row)
+    if not name or _is_used(name):
+        return None
     r = parse_storage_row(row)
     if not r:
         return None
@@ -725,15 +724,17 @@ def main(paths):
           len(storages), "storage,", len(routers), "routers,",
           len(thermals), "thermal pastes,", len(surges), "surge protectors")
 
-    for fn in os.listdir(DATA_DIR):
-        # Newegg is a US retailer; don't inject USD prices into other regions.
-        if fn not in ("cache_us.json", "cache.json"):
-            continue
-        path = os.path.join(DATA_DIR, fn)
+    cache_paths = cache_files.existing_cache_paths(DATA_DIR, "us")
+    if not cache_paths:
+        print("no cache file found in", DATA_DIR)
+        return 1
+    updated_caches = 0
+    for path in cache_paths:
+        fn = os.path.basename(path)
         try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
-        except Exception:
+            data = cache_files.load_json(path)
+        except Exception as exc:
+            print("could not read cache", fn, ":", exc)
             continue
         if not isinstance(data, dict):
             continue
@@ -851,15 +852,20 @@ def main(paths):
                 keys_storage[key] = len(existing_storage) - 1
         data["storage"] = existing_storage
         _write_json(path, data)
+        updated_caches += 1
         print("updated", fn)
+    if not updated_caches:
+        print("no readable cache file updated")
+        return 1
 
     # sync supplemental dataset
     try:
-        src = os.path.join(DATA_DIR, "cache_us.json")
-        if not os.path.exists(src):
-            src = os.path.join(DATA_DIR, "cache.json")
-        with open(src, encoding="utf-8") as f:
-            d = json.load(f)
+        src = cache_files.find_cache(DATA_DIR, "us")
+        if not src:
+            raise FileNotFoundError(
+                f"no cache file found in {DATA_DIR}"
+            )
+        d = cache_files.load_json(src)
         out_path = os.path.join(ROOT, "datasets", "modern_parts.json")
         try:
             with open(out_path, encoding="utf-8") as f:
@@ -894,25 +900,20 @@ def main(paths):
 
         # Apply CPU/GPU overrides immediately so the local app reflects them
         # without waiting for the next scrape.
-        try:
-            from cache import _apply_price_overrides
-            for cache_name in ("cache_us.json", "cache.json"):
-                cache_path = os.path.join(DATA_DIR, cache_name)
-                if not os.path.exists(cache_path):
-                    continue
-                with open(cache_path, encoding="utf-8") as f:
-                    cache_data = json.load(f)
-                _apply_price_overrides(cache_data, mp)
-                _write_json(cache_path, cache_data)
-            print("applied CPU/GPU price overrides")
-        except Exception as e:
-            print("price override apply failed:", e)
+        from cache import _apply_price_overrides
+        for cache_path in cache_files.existing_cache_paths(DATA_DIR, "us"):
+            cache_data = cache_files.load_json(cache_path)
+            _apply_price_overrides(cache_data, mp)
+            _write_json(cache_path, cache_data)
+        print("applied CPU/GPU price overrides")
     except Exception as e:
         print("dataset sync failed:", e)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
     paths = []
     for a in sys.argv[1:]:
-        paths.extend(glob.glob(a))
-    main(paths)
+        paths.extend(glob.glob(a) or [a])
+    raise SystemExit(main(paths))

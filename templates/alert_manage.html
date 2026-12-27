@@ -14,7 +14,7 @@
     <input type="hidden" name="action" value="update">
     <label class="form-label small" for="alertTarget">New target price</label>
     <div class="input-group input-group-sm mb-2">
-      <span class="input-group-text">$</span>
+      <span class="input-group-text">{{ currency_symbol }}</span>
       <input class="form-control" id="alertTarget" name="target" type="number" min="1" step="0.01" value="{{ record.target }}" required>
       <button class="btn btn-primary" type="submit">Update target</button>
     </div>
