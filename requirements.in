@@ -3,7 +3,7 @@
 flask>=3.0
 gunicorn>=21.0
 requests>=2.31
-python-dotenv>=1.0
+python-dotenv>=1.2.5
 beautifulsoup4>=4.12
 cloudscraper>=1.2
 defusedxml>=0.7
