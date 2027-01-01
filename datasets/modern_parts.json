@@ -130290,26 +130290,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "i3-14100",
-      "name": "Intel Core i3-14100",
-      "price": 119.99,
-      "cores": 4,
-      "tdp": 60,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i3-14100f",
-      "name": "Intel Core i3-14100F",
-      "price": 94.99,
-      "cores": 4,
-      "tdp": 58,
-      "rating": 1,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "i3-2100",
       "name": "Intel Core i3-2100",
       "price": 66.72,
@@ -130740,52 +130720,12 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "i5-14400",
-      "name": "Intel Core i5-14400",
-      "price": 169.99,
-      "cores": 10,
-      "tdp": 65,
-      "rating": 2,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i5-14400f",
-      "name": "Intel Core i5-14400F",
-      "price": 149.99,
-      "cores": 10,
-      "tdp": 65,
-      "rating": 5,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i5-14500",
-      "name": "Intel Core i5-14500",
-      "price": 247.97,
-      "cores": 14,
-      "tdp": 65,
-      "rating": 3,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "i5-14600k",
       "name": "Intel Core i5-14600K",
       "price": 244.99,
       "cores": 14,
       "tdp": 125,
       "rating": 31,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i5-14600kf",
-      "name": "Intel Core i5-14600KF",
-      "price": 232.08,
-      "cores": 14,
-      "tdp": 125,
-      "rating": 16,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -131270,16 +131210,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "i7-12700",
-      "name": "Intel Core i7-12700",
-      "price": 309.99,
-      "cores": 12,
-      "tdp": 65,
-      "rating": 9,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "i7-12700f",
       "name": "Intel Core i7-12700F",
       "price": 354.56,
@@ -131290,72 +131220,12 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "i7-12700k",
-      "name": "Intel Core i7-12700K",
-      "price": 276.54,
-      "cores": 12,
-      "tdp": 125,
-      "rating": 154,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i7-12700kf",
-      "name": "Intel Core i7-12700KF",
-      "price": 259.58,
-      "cores": 12,
-      "tdp": 125,
-      "rating": 70,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "i7-13700kf",
       "name": "Intel Core i7-13700KF",
       "price": 419.99,
       "cores": 16,
       "tdp": 125,
       "rating": 28,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i7-14700",
-      "name": "Intel Core i7-14700",
-      "price": 344.99,
-      "cores": 20,
-      "tdp": 65,
-      "rating": 1,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i7-14700f",
-      "name": "Intel Core i7-14700F",
-      "price": 304.97,
-      "cores": 20,
-      "tdp": 65,
-      "rating": 2,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i7-14700k",
-      "name": "Intel Core i7-14700K",
-      "price": 299.99,
-      "cores": 20,
-      "tdp": 125,
-      "rating": 51,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i7-14700kf",
-      "name": "Intel Core i7-14700KF",
-      "price": 269.99,
-      "cores": 20,
-      "tdp": 125,
-      "rating": 18,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -131830,26 +131700,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "i9-12900k",
-      "name": "Intel Core i9-12900K",
-      "price": 309.99,
-      "cores": 16,
-      "tdp": 125,
-      "rating": 75,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i9-12900kf",
-      "name": "Intel Core i9-12900KF",
-      "price": 245.99,
-      "cores": 16,
-      "tdp": 125,
-      "rating": 7,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "i9-12900ks",
       "name": "Intel Core i9-12900KS",
       "price": 589.95,
@@ -131886,46 +131736,6 @@
       "cores": 24,
       "tdp": 150,
       "rating": 14,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i9-14900",
-      "name": "Intel Core i9-14900",
-      "price": 579.99,
-      "cores": 24,
-      "tdp": 65,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i9-14900f",
-      "name": "Intel Core i9-14900F",
-      "price": 540.0,
-      "cores": 24,
-      "tdp": 65,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i9-14900k",
-      "name": "Intel Core i9-14900K",
-      "price": 359.99,
-      "cores": 24,
-      "tdp": 125,
-      "rating": 43,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "i9-14900kf",
-      "name": "Intel Core i9-14900KF",
-      "price": 344.99,
-      "cores": 24,
-      "tdp": 125,
-      "rating": 16,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -132120,16 +131930,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "ryzen55500f",
-      "name": "AMD Ryzen 5 5500F",
-      "price": 89.99,
-      "cores": 6,
-      "tdp": 65,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "ryzen55500gt",
       "name": "AMD Ryzen 5 5500GT",
       "price": 270.01,
@@ -132166,16 +131966,6 @@
       "cores": 6,
       "tdp": 65,
       "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen55600x",
-      "name": "AMD Ryzen 5 5600X",
-      "price": 127.27,
-      "cores": 6,
-      "tdp": 65,
-      "rating": 732,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -132230,16 +132020,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "ryzen57600x",
-      "name": "AMD Ryzen 5 7600X",
-      "price": 159.0,
-      "cores": 6,
-      "tdp": 105,
-      "rating": 359,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "ryzen57600x3d",
       "name": "AMD Ryzen 5 7600X3D",
       "price": 249.99,
@@ -132280,26 +132060,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "ryzen59600",
-      "name": "AMD Ryzen 5 9600",
-      "price": 249.99,
-      "cores": 6,
-      "tdp": 65,
-      "rating": 1,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen59600x",
-      "name": "AMD Ryzen 5 9600X",
-      "price": 169.0,
-      "cores": 6,
-      "tdp": 65,
-      "rating": 154,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "ryzen75700",
       "name": "AMD Ryzen 7 5700",
       "price": 226.31,
@@ -132320,16 +132080,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "ryzen75700x",
-      "name": "AMD Ryzen 7 5700X",
-      "price": 169.96,
-      "cores": 8,
-      "tdp": 65,
-      "rating": 138,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "ryzen75700x3d",
       "name": "AMD Ryzen 7 5700X3D",
       "price": 499.99,
@@ -132346,66 +132096,6 @@
       "cores": 8,
       "tdp": 105,
       "rating": 365,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen75800x3d",
-      "name": "AMD Ryzen 7 5800X3D 10th Anniversary Edition",
-      "price": 319.99,
-      "cores": 8,
-      "tdp": 105,
-      "rating": 4,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen75800xt",
-      "name": "AMD Ryzen 7 5800XT",
-      "price": 219.0,
-      "cores": 8,
-      "tdp": 105,
-      "rating": 17,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen77700",
-      "name": "AMD Ryzen 7 7700",
-      "price": 309.99,
-      "cores": 8,
-      "tdp": 65,
-      "rating": 64,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen77700x",
-      "name": "AMD Ryzen 7 7700X",
-      "price": 209.0,
-      "cores": 8,
-      "tdp": 105,
-      "rating": 225,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen77700x3d",
-      "name": "AMD Ryzen 7 7700X3D",
-      "price": 299.0,
-      "cores": 8,
-      "tdp": 120,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen77800x3d",
-      "name": "AMD Ryzen 7 7800X3D",
-      "price": 339.0,
-      "cores": 8,
-      "tdp": 120,
-      "rating": 681,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -132436,26 +132126,6 @@
       "cores": 8,
       "tdp": 65,
       "rating": 127,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen79800x3d",
-      "name": "AMD Ryzen 7 9800X3D",
-      "price": 369.99,
-      "cores": 8,
-      "tdp": 120,
-      "rating": 475,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen79850x3d",
-      "name": "AMD Ryzen 7 9850X3D",
-      "price": 399.99,
-      "cores": 8,
-      "tdp": 120,
-      "rating": 21,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -132500,16 +132170,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "ryzen97900x",
-      "name": "AMD Ryzen 9 7900X",
-      "price": 314.98,
-      "cores": 12,
-      "tdp": 170,
-      "rating": 106,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "ryzen97900x3d",
       "name": "AMD Ryzen 9 7900X3D",
       "price": 669.99,
@@ -132546,36 +132206,6 @@
       "cores": 12,
       "tdp": 120,
       "rating": 54,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen99900x3d",
-      "name": "AMD Ryzen 9 9900X3D",
-      "price": 526.0,
-      "cores": 12,
-      "tdp": 120,
-      "rating": 5,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen99950x",
-      "name": "AMD Ryzen 9 9950X",
-      "price": 489.0,
-      "cores": 16,
-      "tdp": 170,
-      "rating": 27,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ryzen99950x3d",
-      "name": "AMD Ryzen 9 9950X3D",
-      "price": 583.54,
-      "cores": 16,
-      "tdp": 170,
-      "rating": 83,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -132660,96 +132290,6 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "ultra5225",
-      "name": "Intel Core Ultra 5 225",
-      "price": 164.99,
-      "cores": 10,
-      "tdp": 65,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra5225f",
-      "name": "Intel Core Ultra 5 225F",
-      "price": 129.99,
-      "cores": 10,
-      "tdp": 65,
-      "rating": 3,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra5235",
-      "name": "Intel Core Ultra 5 235",
-      "price": 310.58,
-      "cores": 14,
-      "tdp": 65,
-      "rating": 2,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra5245k",
-      "name": "Intel Core Ultra 5 245K",
-      "price": 169.99,
-      "cores": 14,
-      "tdp": 125,
-      "rating": 3,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra5245kf",
-      "name": "Intel Core Ultra 5 245KF",
-      "price": 169.99,
-      "cores": 14,
-      "tdp": 125,
-      "rating": 3,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra5250k",
-      "name": "Intel Core Ultra 5 250K Plus",
-      "price": 218.0,
-      "cores": 18,
-      "tdp": 125,
-      "rating": 3,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra5250kf",
-      "name": "Intel Core Ultra 5 250KF Plus",
-      "price": 179.99,
-      "cores": 18,
-      "tdp": 125,
-      "rating": 1,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra7265",
-      "name": "Intel Core Ultra 7 265",
-      "price": 379.99,
-      "cores": 20,
-      "tdp": 65,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra7265f",
-      "name": "Intel Core Ultra 7 265F",
-      "price": 359.99,
-      "cores": 20,
-      "tdp": 65,
-      "rating": 2,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "ultra7265k",
       "name": "Intel Core Ultra 7 265K",
       "price": 340.0,
@@ -132768,36 +132308,6 @@
       "rating": 9,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra7270k",
-      "name": "Intel Core Ultra 7 270K Plus",
-      "price": 232.7,
-      "cores": 24,
-      "tdp": 125,
-      "rating": 4,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra9285",
-      "name": "Intel Core Ultra 9 285",
-      "price": 629.99,
-      "cores": 24,
-      "tdp": 65,
-      "rating": 0,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "ultra9285k",
-      "name": "Intel Core Ultra 9 285K",
-      "price": 399.99,
-      "cores": 24,
-      "tdp": 125,
-      "rating": 12,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
     }
   ],
   "pcpp_gpu_prices": [
@@ -132807,15 +132317,6 @@
       "name": "Arc A310",
       "card": "ASRock Low Profile",
       "price": 129.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "arca380",
-      "vram_gb": 6,
-      "name": "Arc A380",
-      "card": "ASRock Intel Arc A380 Challenger ITX",
-      "price": 189.99,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -133198,56 +132699,11 @@
       "updated": "2026-11-28T22:45:11+00:00"
     },
     {
-      "key": "rtx5060",
-      "vram_gb": 8,
-      "name": "GeForce RTX 5060",
-      "card": "PNY OC",
-      "price": 449.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rtx5060ti",
-      "vram_gb": 8,
-      "name": "GeForce RTX 5060 Ti",
-      "card": "MSI VENTUS 2X PLUS OC",
-      "price": 519.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rtx5060ti",
-      "vram_gb": 16,
-      "name": "GeForce RTX 5060 Ti",
-      "card": "Asus DUAL OC",
-      "price": 799.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rtx5070",
-      "vram_gb": 12,
-      "name": "GeForce RTX 5070",
-      "card": "Asus ROG STRIX OC",
-      "price": 1039.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
       "key": "rtx5070ti",
       "vram_gb": 16,
       "name": "GeForce RTX 5070 Ti",
       "card": "Gigabyte WINDFORCE SFF",
       "price": 959.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rtx5080",
-      "vram_gb": 16,
-      "name": "GeForce RTX 5080",
-      "card": "MSI VENTUS 3X OC PLUS",
-      "price": 1249.99,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     },
@@ -133401,42 +132857,6 @@
       "name": "Radeon RX 7800 XT",
       "card": "XFX Speedster SWFT 210 Core 2",
       "price": 928.98,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rx9060xt",
-      "vram_gb": 16,
-      "name": "Radeon RX 9060 XT",
-      "card": "XFX Swift OC",
-      "price": 719.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rx9070",
-      "vram_gb": 16,
-      "name": "Radeon RX 9070",
-      "card": "XFX Quicksilver OC",
-      "price": 649.99,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rx9070gre",
-      "vram_gb": 12,
-      "name": "Radeon RX 9070 GRE",
-      "card": "PowerColor Reaper A",
-      "price": 619.29,
-      "source": "PCPartPicker",
-      "updated": "2026-11-28T22:45:11+00:00"
-    },
-    {
-      "key": "rx9070xt",
-      "vram_gb": 16,
-      "name": "Radeon RX 9070 XT",
-      "card": "ASRock Steel Legend",
-      "price": 999.99,
       "source": "PCPartPicker",
       "updated": "2026-11-28T22:45:11+00:00"
     }
@@ -173672,22 +173092,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "i3-14100",
-      "name": "Intel Core i3-14100 - Core i3 14th Gen Raptor Lake 4-Core (4P+0E) LGA 1700 60W Intel UHD Graphics 730 Processor - BX8071514100",
-      "price": 119.99,
-      "link": "https://www.newegg.com/intel-core-i3-14th-gen-core-i3-14100-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118483",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i3-14100f",
-      "name": "Intel Core i3-14100F - Core i3 14th Gen Raptor Lake 4-Core (4P+0E) LGA 1700 58W None Integrated Graphics Processor - BX8071514100F",
-      "price": 94.99,
-      "link": "https://www.newegg.com/intel-core-i3-14th-gen-core-i3-14100f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118492",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "i3-2100",
       "name": "Intel Core i3-2100 - Core i3 2nd Gen Dual-Core 3.1 GHz LGA 1155 65W Intel HD Graphics 2000 Desktop Processor - BX80623I32100",
       "price": 74.0,
@@ -173984,42 +173388,10 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "i5-14400",
-      "name": "Intel Core i5-14400 - Core i5 14th Gen Raptor Lake 10-Core (6P+4E) LGA 1700 65W Intel UHD Graphics 730 Processor - BX8071514400",
-      "price": 169.99,
-      "link": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14400-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118480",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i5-14400f",
-      "name": "Intel Core i5-14400F - Core i5 14th Gen Raptor Lake 10-Core (6P+4E) LGA 1700 65W None Integrated Graphics Processor - BX8071514400F",
-      "price": 149.99,
-      "link": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14400f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118489",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i5-14500",
-      "name": "Intel Core i5-14500 - Core i5 14th Gen Raptor Lake 14-Core (6P+8E) LGA 1700 65W Intel UHD Graphics 770 Processor - BX8071514500",
-      "price": 247.97,
-      "link": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14500-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118478",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "i5-14600k",
       "name": "Intel Core i5-14600K - Core i5 14th Gen 14-Core (6P+8E) LGA 1700 125W Intel UHD Graphics 770 Processor - Boxed - BX8071514600K",
       "price": 244.99,
       "link": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14600k-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118470",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i5-14600kf",
-      "name": "Intel Core i5-14600KF - Core i5 14th Gen 14-Core (6P+8E) LGA 1700 125W None Integrated Graphics Desktop Processor - Boxed - BX8071514600KF",
-      "price": 229.99,
-      "link": "https://www.newegg.com/intel-core-i5-14th-gen-core-i5-14600kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118472",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -174312,34 +173684,10 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "i7-12700",
-      "name": "Intel Core i7-12700 - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 2.1 GHz LGA 1700 65W Intel UHD Graphics 770 Desktop Processor - BX8071512700",
-      "price": 309.99,
-      "link": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118368",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "i7-12700f",
       "name": "Intel Core i7-12700F - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 2.1 GHz LGA 1700 65W Desktop Processor - BX8071512700F",
       "price": 310.07,
       "link": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700f-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118359",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i7-12700k",
-      "name": "Intel Core i7-12700K - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 3.6 GHz LGA 1700 125W Intel UHD Graphics 770 Desktop Processor - BX8071512700K",
-      "price": 276.54,
-      "link": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700k-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118343",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i7-12700kf",
-      "name": "Intel Core i7-12700KF - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 3.6 GHz LGA 1700 125W Desktop Processor - BX8071512700KF",
-      "price": 284.99,
-      "link": "https://www.newegg.com/intel-core-i7-12th-gen-core-i7-12700kf-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118345",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -174356,38 +173704,6 @@
       "name": "Intel Core i7-13790F Raptor Lake Desktop Processor Game Special Edition i7 13th Gen, 16 Cores up to 5.2 GHz Turbo LGA 1700 65W Without Graphics and Fan -Black Box, BXC8071513790F",
       "price": 298.71,
       "link": "https://www.newegg.com/intel-core-i5-12490f/p/274-000A-01NJ4",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i7-14700",
-      "name": "Intel Core i7-14700 - Core i7 14th Gen Raptor Lake 20-Core (8P+12E) LGA 1700 65W Intel UHD Graphics 770 Processor - BX8071514700",
-      "price": 344.99,
-      "link": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118476",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i7-14700f",
-      "name": "Intel Core i7-14700F - Core i7 14th Gen Raptor Lake 20-Core (8P+12E) LGA 1700 65W None Integrated Graphics Processor - BX8071514700F",
-      "price": 304.97,
-      "link": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118487",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i7-14700k",
-      "name": "Intel Core i7-14700K - Core i7 14th Gen 20-Core (8P+12E) LGA 1700 125W Intel UHD Graphics 770 Processor - Boxed - BX8071514700K",
-      "price": 390.99,
-      "link": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700k-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118466",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i7-14700kf",
-      "name": "Intel Core i7-14700KF - Core i7 14th Gen 20-Core (8P+12E) LGA 1700 125W None Integrated Graphics Desktop Processor - Boxed - BX8071514700KF",
-      "price": 359.99,
-      "link": "https://www.newegg.com/intel-core-i7-14th-gen-core-i7-14700kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118468",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -174760,22 +174076,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "i9-12900k",
-      "name": "Intel Core i9-12900K - Core i9 12th Gen Alder Lake 16-Core (8P+8E) 3.2 GHz LGA 1700 125W Intel UHD Graphics 770 Desktop Processor - BX8071512900K",
-      "price": 409.99,
-      "link": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900k-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118339",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i9-12900kf",
-      "name": "Intel Core i9-12900KF - Core i9 12th Gen Alder Lake 16-Core (8P+8E) 3.2 GHz LGA 1700 125W Desktop Processor - BX8071512900KF",
-      "price": 334.99,
-      "link": "https://www.newegg.com/intel-core-i9-12th-gen-core-i9-12900kf-alder-lake-lga-1700-desktop-cpu-processor/p/N82E16819118341",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "i9-12900ks",
       "name": "Intel Core i9-12900KS - Core i9 12th Gen Alder Lake 16-Core (8P+8E) 3.4 GHz LGA 1700 150W Intel UHD Graphics 770 Desktop Processor - BX8071512900KS",
       "price": 400.81,
@@ -174788,38 +174088,6 @@
       "name": "Intel Core i9-13900K - Core i9 13th Gen 24-Core (8P+16E) P-core Base Frequency: 3.0 GHz E-core Base Frequency: 2.2 GHz LGA 1700 Processor Base Power: 125W Maximum Turbo Power: 253W Intel UHD Graphics",
       "price": 499.0,
       "link": "https://www.newegg.com/intel-core-i9-13th-gen-core-i9-13900k-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118418",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i9-14900",
-      "name": "Intel Core i9-14900 - Core i9 14th Gen Raptor Lake 24-Core (8P+16E) LGA 1700 65W Intel UHD Graphics 770 Processor - BX8071514900",
-      "price": 579.99,
-      "link": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118474",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i9-14900f",
-      "name": "Intel Core i9-14900F - Core i9 14th Gen Raptor Lake 24-Core (8P+16E) LGA 1700 65W None Integrated Graphics Processor - BX8071514900F",
-      "price": 564.99,
-      "link": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900f-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118485",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i9-14900k",
-      "name": "Intel Core i9-14900K - Core i9 14th Gen 24-Core (8P+16E) LGA 1700 125W Intel UHD Graphics 770 Desktop Processor - Boxed - BX8071514900K",
-      "price": 509.97,
-      "link": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900k-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118462",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "i9-14900kf",
-      "name": "Intel Core i9-14900KF - Core i9 14th Gen 24-Core (8P+16E) LGA 1700 125W None Integrated Graphics Processor - Boxed - BX8071514900KF",
-      "price": 469.99,
-      "link": "https://www.newegg.com/intel-core-i9-14th-gen-core-i9-14900kf-raptor-lake-lga-1700-desktop-cpu-processor/p/N82E16819118464",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -174976,14 +174244,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "ryzen55500f",
-      "name": "AMD RYZEN 5 5500F 6-CORE PROCESSOR WRAITH STEALTH 12 THREAD",
-      "price": 89.99,
-      "link": "https://www.newegg.com/p/274-000M-002F9",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "ryzen55500gt",
       "name": "AMD Ryzen 5 5500GT - Ryzen 5 5000 Series 6-Core 3.6 GHz Socket AM4 65W AMD Radeon Graphics Processor - 100-100001489CBX - International Version With Warranty Of Three Years",
       "price": 226.97,
@@ -175020,14 +174280,6 @@
       "name": "AMD Ryzen 5 5600GT - Ryzen 5 5000 Series 6-Core 3.6 GHz Socket AM4 65W AMD Radeon Graphics Processor - 100-100001488CBX - International Version With Warranty Of Three Years",
       "price": 183.31,
       "link": "https://www.newegg.com/p/274-000M-00215",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen55600x",
-      "name": "AMD Ryzen 5 5600X - Ryzen 5 5000 Series 6-Core 3.7 GHz Socket AM4 65W None Integrated Graphics Desktop CPU Processor - 100-100000065BOX",
-      "price": 127.99,
-      "link": "https://www.newegg.com/amd-ryzen-5-5000-series-ryzen-5-5600x-vermeer-socket-am4-desktop-cpu-processor/p/N82E16819113666",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -175072,14 +174324,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "ryzen57600x",
-      "name": "AMD Ryzen 5 7600X 6-Core, 12-Thread Unlocked Desktop Processor",
-      "price": 169.99,
-      "link": "https://www.newegg.com/p/3C6-00C4-000C9",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "ryzen57600x3d",
       "name": "AMD Ryzen 5 7600X3D - Zen 4 6-Core 4.7 GHz - Socket AM5 - 65W Desktop Processor (100-100001721WOZ) - International Version With Warranty Of Three Years",
       "price": 298.49,
@@ -175120,14 +174364,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "ryzen59600x",
-      "name": "AMD Ryzen 5 9600X - Ryzen 5 9000 Series Granite Ridge (Zen 5) 6-Core 3.9 GHz Socket AM5 65W AMD Radeon Graphics Processor - 100-000001405",
-      "price": 177.49,
-      "link": "https://www.newegg.com/amd-ryzen-5-9000-series-ryzen-5-9600x-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113898",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "ryzen73800x",
       "name": "AMD Ryzen 7 3rd Gen - RYZEN 7 3800X Matisse (Zen 2) 8-Core 3.9 GHz (4.5 GHz Max Boost) Socket AM4 105W 100-000000025 Desktop Processor",
       "price": 119.0,
@@ -175152,14 +174388,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "ryzen75700x",
-      "name": "AMD Ryzen 7 5700X 8-Core, 16-Thread Unlocked Desktop Processor",
-      "price": 195.38,
-      "link": "https://www.newegg.com/p/3C6-00C4-000B4",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "ryzen75700x3d",
       "name": "AMD Ryzen 7 5700X3D - Ryzen 7 5000 Series 8-Core 3.0 GHz Socket AM4 105W None Integrated Graphics Processor - 100-100001503WOZ - International Version With Warranty Of Three Years",
       "price": 603.43,
@@ -175172,54 +174400,6 @@
       "name": "AMD Ryzen 7 5800X - Ryzen 7 5000 Series 8-Core 3.8 GHz Socket AM4 105W Desktop Processor - 100-000000063",
       "price": 141.91,
       "link": "https://www.newegg.com/amd-ryzen-7-5800x/p/N82E16819113669",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen75800x3d",
-      "name": "AMD Ryzen 7 5800X3D 10th Anniversary Edition - Ryzen 7 5000 Series Vermeer (Zen 3) 8-Core 3.4 GHz Socket AM4 105W Desktop CPU Processor - 100-100000651POF",
-      "price": 348.99,
-      "link": "https://www.newegg.com/amd-ryzen-7-5800x3d-10th-anniversary-edition-ryzen-7-5000-series-vermeer-zen-3-socket-am4-desktop-cpu-processor/p/N82E16819113940",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen75800xt",
-      "name": "AMD Ryzen 7 5800XT 8-Core Processor - 32 MB L3 Cache - 4 MB L2 Cache - 512 KB L1 Cache - 64-bit Processing - 4.80 GHz Overclocking Speed - 7 nm - Socket AM4 No Graphics - 105 W - 16 Threads",
-      "price": 239.0,
-      "link": "https://www.newegg.com/amd-ryzen-7-5800xt-ryzen-7-5000-series-vermeer-zen-3-socket-am4-processors-desktops/p/274-000M-00257",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen77700",
-      "name": "AMD Ryzen 7 7700 - Ryzen 7 7000 Series 8-Core 3.8 GHz Socket AM5 65W AMD Radeon Graphics Desktop CPU Processor - 100-100000592",
-      "price": 199.99,
-      "link": "https://www.newegg.com/p/N82E16819113908",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen77700x",
-      "name": "AMD Ryzen 7 7700X - Zen 4 8-Core 4.5 GHz - Socket AM5 - 105W Desktop Processor",
-      "price": 234.99,
-      "link": "https://www.newegg.com/amd-ryzen-7-7700x-ryzen-7-7000-series/p/274-000M-001W5",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen77700x3d",
-      "name": "AMD Ryzen 7 7700X3D - Ryzen 7000 Series Raphael (Zen 4) 8-Core 4.0 GHz Socket AM5 120W Desktop Processor",
-      "price": 329.0,
-      "link": "https://www.newegg.com/ryzen-7-7700x3d-ryzen-7000-series-raphael-zen-4-socket-am5-amd-cpu/p/N82E16819113941",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen77800x3d",
-      "name": "AMD Ryzen 7 7800X3D - Ryzen 7 7000 Series Zen 4 8-Core - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100000910WOF",
-      "price": 345.99,
-      "link": "https://www.newegg.com/amd-ryzen-7-7800x3d-ryzen-7-7000-series/p/N82E16819113796",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -175244,22 +174424,6 @@
       "name": "AMD Ryzen 7 9700X - Ryzen 7 9000 Series Granite Ridge (Zen 5) 8-Core 3.8 GHz - Socket AM5 65W - Radeon Graphics Processor - 100-100001404WOZ - - International Version With Warranty Of Three Years",
       "price": 257.99,
       "link": "https://www.newegg.com/amd-ryzen-7-9000-series-ryzen-7-9700x-granite-ridge-socket-am5-processors-desktops/p/274-000M-00203",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen79800x3d",
-      "name": "AMD Ryzen 7 9800X3D - Ryzen 7 9000 Series Zen 5 8-Core 5.2 GHz - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100001084WOF",
-      "price": 439.99,
-      "link": "https://www.newegg.com/amd-ryzen-7-9000-series-ryzen-7-9800x3d-granite-ridge-zen-5-socket-am5-desktop-cpu-processor/p/N82E16819113877",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen79850x3d",
-      "name": "AMD Ryzen 7 9850X3D - Ryzen 7 9000 Series 8-Core 5.6GHz - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100001973WOF",
-      "price": 484.0,
-      "link": "https://www.newegg.com/amd-ryzen-7-9850x3d-ryzen-7-9000-series-granite-ridge-socket-am5-desktop-processor/p/N82E16819113934",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -175296,14 +174460,6 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "ryzen97900x",
-      "name": "AMD Ryzen 9 7900X - Ryzen 9 7000 Series Zen 4 12-Core - Socket AM5 170W Desktop Processor - 100-000000589",
-      "price": 304.49,
-      "link": "https://www.newegg.com/amd-ryzen-9-7900x-ryzen-9-7000-series/p/N82E16819113773",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "ryzen97900x3d",
       "name": "AMD Ryzen 9 7900X3D - Ryzen 9 7000 Series Zen 4 12-Core 4.4 GHz - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100000909WOF",
       "price": 651.09,
@@ -175336,106 +174492,10 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "ryzen99900x3d",
-      "name": "AMD Ryzen 9 9900X3D - Ryzen 9 9000 Series Granite Ridge (Zen 5) 12-Core 4.4 GHz Socket AM5 120W AMD Radeon Graphics Processor - 100-100001368WOZ - - International Version With Warranty Of Three Years",
-      "price": 561.89,
-      "link": "https://www.newegg.com/amd-ryzen-9-9900x3d-ryzen-9-9000-series-granite-ridge-zen-5-socket-am5-processors-desktops/p/274-000M-00241",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen99950x",
-      "name": "AMD Ryzen 9 9950X - Ryzen 9 9000 Series Granite Ridge (Zen 5) 16-Core 4.3 GHz - Socket AM5 170W - Radeon Graphics Processor - 100-100001277WOF",
-      "price": 539.0,
-      "link": "https://www.newegg.com/amd-ryzen-9-9000-series-ryzen-9-9950x-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113841",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ryzen99950x3d",
-      "name": "AMD Ryzen 9 9950X3D - Ryzen 9 9000 Series 16-Core 4.3 GHz Socket AM5 170W AMD Radeon Graphics Desktop CPU Processor - 100-100000719WOF",
-      "price": 699.0,
-      "link": "https://www.newegg.com/amd-ryzen-9-9000-series-ryzen-9-9950x3d-granite-ridge-socket-am5-desktop-cpu-processor/p/N82E16819113884",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "threadripper1920x",
       "name": "AMD 1st Gen RYZEN Threadripper 1920X 12-Core / 24 Threads 3.5 GHz Socket sTR4 180W YD192XA8AEWOF Desktop Processor - Cooling device not included-Processor Only",
       "price": 79.99,
       "link": "https://www.newegg.com/amd-ryzen-threadripper-1920x-ryzen-threadripper-1st-gen/p/274-000M-001G9",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5225",
-      "name": "Intel Core Ultra 5 225 - Core Ultra 5 (Series 2) 10-Core (6P+4E) Performance-core Base Frequency: 3.3 GHz Efficient-core Base Frequency: 2.7 GHz LGA 1851 65W Intel Graphics Desktop CPU Processor - BX8",
-      "price": 164.99,
-      "link": "https://www.newegg.com/intel-core-ultra-5-225-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118577",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5225f",
-      "name": "Intel Core Ultra 5 225F - Core Ultra 5 (Series 2) - Arrow Lake 10-Core (6P+4E) - LGA 1851 65W - None Integrated Graphics - Desktop CPU Processor - BX80768225F",
-      "price": 129.99,
-      "link": "https://www.newegg.com/intel-core-ultra-5-225f-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118578",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5235",
-      "name": "Intel Core Ultra 5 235 - Core Ultra 5 (Series 2) 14-Core (6P+8E) 2.9 GHz (E-core base) / 3.4 GHz (P-core base) LGA 1851 65W Intel Graphics Desktop CPU Processor - BX80768235",
-      "price": 318.25,
-      "link": "https://www.newegg.com/intel-core-ultra-5-235-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118584",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5245k",
-      "name": "Intel Core Ultra 5 245K - Core Ultra 5 (Series 2) Arrow Lake 14-Core (6P+8E), LGA 1851, 125W Desktop Processor - BX80768245K",
-      "price": 177.99,
-      "link": "https://www.newegg.com/intel-core-ultra-5-245k-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118508",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5245kf",
-      "name": "Intel Core Ultra 5 245KF - Core Ultra 5 (Series 2) Arrow Lake 14-Core (6P+8E), LGA 1851, 125W Desktop Processor - BX80768245KF",
-      "price": 199.99,
-      "link": "https://www.newegg.com/intel-core-ultra-5-245kf-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118509",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5250k",
-      "name": "Intel Core Ultra 5 250K Plus Processor 18 cores (6 P-cores + 12 E-cores) up to 5.3 GHz BX80768250K",
-      "price": 169.99,
-      "link": "https://www.newegg.com/intel-core-ultra-5-250k-plus-core-ultra-5-series-2-arrow-lake-refresh-lga-1851-desktop-cpu-processor/p/N82E16819118629",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra5250kf",
-      "name": "Intel Core Ultra 5 250KF Plus Processor 18 cores (6 P-cores + 12 E-cores) up to 5.3 GHz BX80768250KF",
-      "price": 199.99,
-      "link": "https://www.newegg.com/intel-core-ultra-5-250kf-plus-core-ultra-5-series-2-arrow-lake-refresh-lga-1851-desktop-cpu-processor/p/N82E16819118630",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra7265",
-      "name": "Intel Core Ultra 7 265 - Core Ultra 7 (Series 2) 20-Core (8P+12E) Performance-core Base Frequency: 2.4 GHz Efficient-core Base Frequency: 1.8 GHz LGA 1851 65W Intel Graphics Desktop CPU Processor - BX",
-      "price": 379.99,
-      "link": "https://www.newegg.com/intel-core-ultra-7-265-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118575",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "ultra7265f",
-      "name": "Intel Core Ultra 7 265f Icosa-core (20 Core) 2.40 GHz Processor - 30MB L3 Cache - 36MB L2 Cache - 64-bit Processing - Socket LGA-1851 - Box (BX80768265F)",
-      "price": 370.0,
-      "link": "https://www.newegg.com/p/274-000A-01P74",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -175456,28 +174516,396 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
+      "key": "i3-14100",
+      "name": "Intel Core i3-14100 - Core i3 14th Gen Raptor Lake 4-Core (4P+0E) LGA 1700 60W Intel UHD Graphics 730 Processor - BX8071514100",
+      "price": 129.99,
+      "link": "https://www.newegg.com/p/19-118-483?Item=19-118-483&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i3-14100f",
+      "name": "Intel Core i3-14100F - Core i3 14th Gen Raptor Lake 4-Core (4P+0E) LGA 1700 58W None Integrated Graphics Processor - BX8071514100F",
+      "price": 91.99,
+      "link": "https://www.newegg.com/p/19-118-492?Item=19-118-492&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i5-14400",
+      "name": "Intel Core i5-14400 - Core i5 14th Gen Raptor Lake 10-Core (6P+4E) LGA 1700 65W Intel UHD Graphics 730 Processor - BX8071514400",
+      "price": 169.98,
+      "link": "https://www.newegg.com/p/19-118-480?Item=19-118-480&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i5-14400f",
+      "name": "Intel Core i5-14400F - Core i5 14th Gen Raptor Lake 10-Core (6P+4E) LGA 1700 65W None Integrated Graphics Processor - BX8071514400F",
+      "price": 149.99,
+      "link": "https://www.newegg.com/p/19-118-489?Item=19-118-489&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i5-14500",
+      "name": "Intel Core i5-14500 - Core i5 14th Gen Raptor Lake 14-Core (6P+8E) LGA 1700 65W Intel UHD Graphics 770 Processor - BX8071514500",
+      "price": 269.1,
+      "link": "https://www.newegg.com/p/19-118-478?Item=19-118-478&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i5-14600kf",
+      "name": "Intel Core i5-14600KF - Core i5 14th Gen 14-Core (6P+8E) LGA 1700 125W None Integrated Graphics Desktop Processor - Boxed - BX8071514600KF",
+      "price": 232.08,
+      "link": "https://www.newegg.com/p/19-118-472?Item=19-118-472&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-12700",
+      "name": "Intel Core i7-12700 - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 2.1 GHz LGA 1700 65W Intel UHD Graphics 770 Desktop Processor - BX8071512700",
+      "price": 336.5,
+      "link": "https://www.newegg.com/p/19-118-368?Item=19-118-368&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-12700k",
+      "name": "Intel Core i7-12700K - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 3.6 GHz LGA 1700 125W Intel UHD Graphics 770 Desktop Processor - BX8071512700K",
+      "price": 276.56,
+      "link": "https://www.newegg.com/p/19-118-343?Item=19-118-343&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-12700kf",
+      "name": "Intel Core i7-12700KF - Core i7 12th Gen Alder Lake 12-Core (8P+4E) 3.6 GHz LGA 1700 125W Desktop Processor - BX8071512700KF",
+      "price": 259.99,
+      "link": "https://www.newegg.com/p/19-118-345?Item=19-118-345&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-14700",
+      "name": "Intel Core i7-14700 - Core i7 14th Gen Raptor Lake 20-Core (8P+12E) LGA 1700 65W Intel UHD Graphics 770 Processor - BX8071514700",
+      "price": 334.99,
+      "link": "https://www.newegg.com/p/19-118-476?Item=19-118-476&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-14700f",
+      "name": "Intel Core i7-14700F - Core i7 14th Gen Raptor Lake 20-Core (8P+12E) LGA 1700 65W None Integrated Graphics Processor - BX8071514700F",
+      "price": 304.99,
+      "link": "https://www.newegg.com/p/19-118-487?Item=19-118-487&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-14700k",
+      "name": "Intel Core i7-14700K - Core i7 14th Gen 20-Core (8P+12E) LGA 1700 125W Intel UHD Graphics 770 Processor - Boxed - BX8071514700K",
+      "price": 390.99,
+      "link": "https://www.newegg.com/p/19-118-466?Item=19-118-466&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i7-14700kf",
+      "name": "Intel Core i7-14700KF - Core i7 14th Gen 20-Core (8P+12E) LGA 1700 125W None Integrated Graphics Desktop Processor - Boxed - BX8071514700KF",
+      "price": 359.99,
+      "link": "https://www.newegg.com/p/19-118-468?Item=19-118-468&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i9-12900k",
+      "name": "Intel Core i9-12900K - Core i9 12th Gen Alder Lake 16-Core (8P+8E) 3.2 GHz LGA 1700 125W Intel UHD Graphics 770 Desktop Processor - BX8071512900K",
+      "price": 439.99,
+      "link": "https://www.newegg.com/p/19-118-339?Item=19-118-339&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i9-12900kf",
+      "name": "Intel Core i9-12900KF - Core i9 12th Gen Alder Lake 16-Core (8P+8E) 3.2 GHz LGA 1700 125W Desktop Processor - BX8071512900KF",
+      "price": 334.99,
+      "link": "https://www.newegg.com/p/19-118-341?Item=19-118-341&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i9-14900",
+      "name": "Intel Core i9-14900 - Core i9 14th Gen Raptor Lake 24-Core (8P+16E) LGA 1700 65W Intel UHD Graphics 770 Processor - BX8071514900",
+      "price": 559.99,
+      "link": "https://www.newegg.com/p/19-118-474?Item=19-118-474&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i9-14900f",
+      "name": "Intel Core i9-14900F - Core i9 14th Gen Raptor Lake 24-Core (8P+16E) LGA 1700 65W None Integrated Graphics Processor - BX8071514900F",
+      "price": 540.99,
+      "link": "https://www.newegg.com/p/19-118-485?Item=19-118-485&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i9-14900k",
+      "name": "Intel Core i9-14900K - Core i9 14th Gen 24-Core (8P+16E) LGA 1700 125W Intel UHD Graphics 770 Desktop Processor - Boxed - BX8071514900K",
+      "price": 539.99,
+      "link": "https://www.newegg.com/p/19-118-462?Item=19-118-462&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "i9-14900kf",
+      "name": "Intel Core i9-14900KF - Core i9 14th Gen 24-Core (8P+16E) LGA 1700 125W None Integrated Graphics Processor - Boxed - BX8071514900KF",
+      "price": 469.99,
+      "link": "https://www.newegg.com/p/19-118-464?Item=19-118-464&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen55500f",
+      "name": "AMD Ryzen 5 5500F 6-Core Processor Wraith Stealth 12 Thread Socket AM4",
+      "price": 89.99,
+      "link": "https://www.newegg.com/p/274-000M-002F9?Item=274-000M-002F9&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen55600x",
+      "name": "AMD Ryzen 5 5600X - Ryzen 5 5000 Series 6-Core Base Clock 3.7 GHz Socket AM4 65W None Integrated Graphics Desktop CPU Processor - 100-100000065BOX",
+      "price": 155.0,
+      "link": "https://www.newegg.com/p/19-113-666?Item=19-113-666&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen57600x",
+      "name": "AMD Ryzen 5 7600X - Zen 4 6-Core 4.7 GHz - Socket AM5 - 105W Desktop Processor (100-100000593WOF)",
+      "price": 199.0,
+      "link": "https://www.newegg.com/p/19-113-770?Item=19-113-770&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen59600",
+      "name": "AMD Ryzen 5 9000 9600 Hexa-core (6 Core) 3.80 GHz Processor - 32 MB L3 Cache - 6 MB L2 Cache - 480 KB L1 Cache - 64-bit Processing - 5.20 GHz Overclocking Speed - 4 nm - Socket AM5 - 100-100000718BOX",
+      "price": 249.99,
+      "link": "https://www.newegg.com/p/274-000M-00254?Item=274-000M-00254&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen59600x",
+      "name": "AMD Ryzen 5 9600X - Ryzen 5 9000 Series Granite Ridge (Zen 5) 6-Core 3.9 GHz Base Clock - Socket AM5 65W - Radeon Graphics Processor - 100-100001405WOF",
+      "price": 209.0,
+      "link": "https://www.newegg.com/p/19-113-844?Item=19-113-844&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen75700x",
+      "name": "AMD Ryzen 7 5700X - Ryzen 7 5000 Series 8-Core 3.4 GHz Socket AM4 65W None Integrated Graphics Desktop CPU Processor - 100-100000926WOF",
+      "price": 189.0,
+      "link": "https://www.newegg.com/p/19-113-735?Item=19-113-735&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen75800x3d",
+      "name": "AMD Ryzen 7 5800X3D 10th Anniversary Edition - Ryzen 7 5000 Series Vermeer (Zen 3) 8-Core 3.4 GHz Base Clock Socket AM4 105W Desktop CPU Processor - 100-100000651POF",
+      "price": 328.98,
+      "link": "https://www.newegg.com/p/19-113-940?Item=19-113-940&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen75800xt",
+      "name": "AMD Ryzen 7 5800XT 8-Core Processor - 32 MB L3 Cache - 4 MB L2 Cache - 512 KB L1 Cache - 64-bit Processing - 4.80 GHz Overclocking Speed - 7 nm - Socket AM4 No Graphics - 105 W - 16 Threads",
+      "price": 219.0,
+      "link": "https://www.newegg.com/p/274-000M-00257?Item=274-000M-00257&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen77700",
+      "name": "AMD Ryzen 7 7700 8-Core Processor - 32 MB L3 Cache - 8 MB L2 Cache - 512 KB L1 Cache - 64-bit Processing - 5.30 GHz Overclocking Speed - 5 nm - Socket AM5 - 100-100000592SBX",
+      "price": 349.99,
+      "link": "https://www.newegg.com/p/2MN-000X-00009?Item=2MN-000X-00009&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen77700x",
+      "name": "AMD Ryzen 7 7700X - Zen 4 8-Core Base Clock 4.5 GHz - Socket AM5 - 105W Desktop Processor (100-100000591WOF)",
+      "price": 234.5,
+      "link": "https://www.newegg.com/p/19-113-768?Item=19-113-768&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen77700x3d",
+      "name": "AMD Ryzen 7 7700X3D - Ryzen 7000 Series Raphael (Zen 4) 8-Core 4.0 GHz Socket AM5 120W Desktop Processor",
+      "price": 314.92,
+      "link": "https://www.newegg.com/p/19-113-941?Item=19-113-941&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen77800x3d",
+      "name": "AMD Ryzen 7 7800X3D - Ryzen 7 7000 Series Zen 4 8-Core 4.2 GHz - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100000910WOF",
+      "price": 389.0,
+      "link": "https://www.newegg.com/p/19-113-793?Item=19-113-793&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen79800x3d",
+      "name": "AMD Ryzen 7 9800X3D - Ryzen 7 9000 Series Zen 5 8-Core 5.2 GHz Max Boost - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100001084WOF",
+      "price": 444.0,
+      "link": "https://www.newegg.com/p/19-113-877?Item=19-113-877&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen79850x3d",
+      "name": "AMD Ryzen 7 9850X3D - Ryzen 7 9000 Series 8-Core 5.6GHz - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100001973WOF",
+      "price": 454.0,
+      "link": "https://www.newegg.com/p/19-113-934?Item=19-113-934&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen97900x",
+      "name": "AMD Ryzen 9 7900X - Zen 4 12-Core Base Clock 4.7 GHz - Socket AM5 - 170W Desktop Processor (100-100000589WOF)",
+      "price": 339.0,
+      "link": "https://www.newegg.com/p/19-113-769?Item=19-113-769&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen99900x3d",
+      "name": "AMD Ryzen 9 9900X3D - Ryzen 9 9000 Series Granite Ridge (Zen 5) 12-Core 4.4 GHz Socket AM5 120W AMD Radeon Graphics Processor - 100-100001368WOF",
+      "price": 499.99,
+      "link": "https://www.newegg.com/p/19-113-886?Item=19-113-886&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen99950x",
+      "name": "AMD Ryzen 9 9950X - Ryzen 9 9000 Series Granite Ridge (Zen 5) 16-Core 4.3 GHz - Socket AM5 170W - Radeon Graphics Processor - 100-100001277WOF",
+      "price": 499.0,
+      "link": "https://www.newegg.com/p/19-113-841?Item=19-113-841&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ryzen99950x3d",
+      "name": "AMD Ryzen 9 9950X3D - Ryzen 9 9000 Series 16-Core 4.3 GHz Operating Frequency Socket AM5 170W AMD Radeon Graphics Desktop CPU Processor - 100-100000719WOF",
+      "price": 624.0,
+      "link": "https://www.newegg.com/p/19-113-884?Item=19-113-884&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5225",
+      "name": "Intel Core Ultra 5 225 - Core Ultra 5 (Series 2) 10-Core (6P+4E) Performance-core Base Frequency: 3.3 GHz Efficient-core Base Frequency: 2.7 GHz LGA 1851 65W Intel Graphics Desktop CPU Processor - BX80768225",
+      "price": 159.99,
+      "link": "https://www.newegg.com/p/19-118-577?Item=19-118-577&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5225f",
+      "name": "Intel Core Ultra 5 225F - Core Ultra 5 (Series 2) - Arrow Lake 10-Core (6P+4E) - LGA 1851 65W - None Integrated Graphics - Desktop CPU Processor - BX80768225F",
+      "price": 249.99,
+      "link": "https://www.newegg.com/p/19-118-578?Item=19-118-578&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5235",
+      "name": "Intel Core Ultra 5 235 - Core Ultra 5 (Series 2) 14-Core (6P+8E) 2.9 GHz (E-core base) / 3.4 GHz (P-core base) LGA 1851 65W Intel Graphics Desktop CPU Processor - BX80768235",
+      "price": 277.99,
+      "link": "https://www.newegg.com/p/19-118-584?Item=19-118-584&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5245k",
+      "name": "Intel Core Ultra 5 245K - Core Ultra 5 (Series 2) Arrow Lake 14-Core (6P+8E), LGA 1851, 125W Desktop Processor - BX80768245K",
+      "price": 239.99,
+      "link": "https://www.newegg.com/p/19-118-508?Item=19-118-508&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5245kf",
+      "name": "Intel Core Ultra 5 245KF - Core Ultra 5 (Series 2) Arrow Lake 14-Core (6P+8E), LGA 1851, 125W Desktop Processor - BX80768245KF",
+      "price": 199.99,
+      "link": "https://www.newegg.com/p/19-118-509?Item=19-118-509&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5250k",
+      "name": "Intel Core Ultra 5 250K Plus Processor 18 cores (6 P-cores + 12 E-cores) up to 5.3 GHz BX80768250K",
+      "price": 219.99,
+      "link": "https://www.newegg.com/p/19-118-629?Item=19-118-629&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra5250kf",
+      "name": "Intel Core Ultra 5 250KF Plus Processor 18 cores (6 P-cores + 12 E-cores) up to 5.3 GHz BX80768250KF",
+      "price": 199.99,
+      "link": "https://www.newegg.com/p/19-118-630?Item=19-118-630&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra7265",
+      "name": "Intel Core Ultra 7 265 - Core Ultra 7 (Series 2) 20-Core (8P+12E) Performance-core Base Frequency: 2.4 GHz Efficient-core Base Frequency: 1.8 GHz LGA 1851 65W Intel Graphics Desktop CPU Processor - BX80768265",
+      "price": 369.99,
+      "link": "https://www.newegg.com/p/19-118-575?Item=19-118-575&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "ultra7265f",
+      "name": "Intel Core Ultra 7 265F - Core Ultra 7 (Series 2) 20-Core (8P+12E) Performance-core Base Frequency: 2.4 GHz Efficient-core Base Frequency: 1.8 GHz LGA 1851 65W None Integrated Graphics Desktop CPU Processor - BX80768265F",
+      "price": 364.99,
+      "link": "https://www.newegg.com/p/19-118-576?Item=19-118-576&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
       "key": "ultra7270k",
       "name": "Intel Core Ultra 7 270K Plus Processor 24 cores (8 P-cores + 16 E-cores) up to 5.5 GHz BX80768270K",
-      "price": 269.99,
-      "link": "https://www.newegg.com/intel-core-ultra-7-270k-plus-core-ultra-7-series-2-arrow-lake-refresh-lga-1851-desktop-cpu-processor/p/N82E16819118628",
+      "price": 309.99,
+      "link": "https://www.newegg.com/p/19-118-628?Item=19-118-628&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     },
     {
       "key": "ultra9285",
-      "name": "Intel Core Ultra 9 285 24core 4.6GHz OC LGA-1851 Boxed Processor BX80768285",
-      "price": 629.99,
-      "link": "https://www.newegg.com/p/274-000A-01P71",
+      "name": "Intel Core Ultra 9 285 - Core Ultra 9 (Series 2) 24-Core (8P+16E) Performance-core Base Frequency: 2.5 GHz Efficient-core Base Frequency: 1.9 GHz LGA 1851 65W Intel Graphics Desktop CPU Processor - BX80768285",
+      "price": 639.99,
+      "link": "https://www.newegg.com/p/19-118-574?Item=19-118-574&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     },
     {
       "key": "ultra9285k",
       "name": "Intel Core Ultra 9 285K - Core Ultra 9 (Series 2) Arrow Lake 24-Core (8P+16E), LGA 1851, 125W Desktop Processor - BX80768285K",
-      "price": 550.0,
-      "link": "https://www.newegg.com/intel-core-ultra-9-285k-arrow-lake-lga-1851-desktop-cpu-processor/p/N82E16819118505",
+      "price": 629.99,
+      "link": "https://www.newegg.com/p/19-118-505?Item=19-118-505&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     }
   ],
   "gpu_prices": [
@@ -175487,15 +174915,6 @@
       "name": "ASRock Low Profile Arc A310 4GB GDDR6 PCI Express 4.0 ITX Graphics Card A310 LP 4G",
       "price": 129.99,
       "link": "https://www.newegg.com/asrock-low-profile-a310-lp-4g-arc-a310-4gb-graphics-card-double-fans/p/N82E16814930111",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "arca380",
-      "vram_gb": 6,
-      "name": "ASRock Challenger Arc A380 6GB GDDR6 PCI Express 4.0 ITX Video Card A380 CLI 6G OC",
-      "price": 189.99,
-      "link": "https://www.newegg.com/asrock-challenger-a380-cli-6g-oc-arc-a380-6gb-graphics-card-single-fan/p/N82E16814930076",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -176004,65 +175423,11 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
-      "key": "rtx5060",
-      "vram_gb": null,
-      "name": "GIGABYTE GeForce RTX 5060 WINDFORCE MAX OC V2 8G PCI Express 5.0 ATX Graphic Card",
-      "price": 459.99,
-      "link": "https://www.newegg.com/gigabyte-windforce-max-oc-v2-8g-geforce-rtx-5060-8gb-graphic-card-double-fans/p/N82E16814932833",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5060",
-      "vram_gb": 8,
-      "name": "ZOTAC AMP GeForce RTX 5060 8GB GDDR7 PCI Express 5.0 x8 ATX Graphics Card RTX 5060 AMP",
-      "price": 439.99,
-      "link": "https://www.newegg.com/zotac-rtx-5060-amp-geforce-rtx-5060-8gb-graphics-card-double-fans/p/N82E16814500658",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
       "key": "rtx5060ti",
       "vram_gb": 6,
       "name": "GIGABYTE GeForce RTX 5060 Ti Eagle MAX OC 16G Graphics Card,6GB 128-bit GDDR7,PCIe 5.0,NVIDIA,DisplayPort & HDMI -Video O/P Interface,GV-N506TEAGLEMAX OC-16GD Video",
       "price": 1399.99,
       "link": "https://www.newegg.com/gigabyte-gv-n506teaglemax-oc-16gd-geforce-rtx-5060-ti-16gb-video-cards-triple-fans/p/1FT-000A-009B6",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5060ti",
-      "vram_gb": 8,
-      "name": "MSI Ventus GeForce RTX 5060 Ti 8GB GDDR7 PCI Express 5.0 x 16 (use x8) ATX Graphics Card RTX 5060 Ti 8G VENTUS 2X OC PLUS",
-      "price": 519.99,
-      "link": "https://www.newegg.com/msi-rtx-5060-ti-8g-ventus-2x-oc-plus-geforce-rtx-5060-ti-8gb-graphics-card-double-fans/p/N82E16814137965",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5060ti",
-      "vram_gb": 16,
-      "name": "ASUS Dual GeForce RTX 5060 Ti 16GB 128-Bit GDDR7 PCI Express 5.0 x8 DLSS 4.0 Graphics Card DUAL-RTX5060TI-O16G",
-      "price": 799.99,
-      "link": "https://www.newegg.com/asus-dual-rtx5060ti-o16g-geforce-rtx-5060-ti-16gb-graphics-card-double-fans/p/N82E16814126798",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5070",
-      "vram_gb": null,
-      "name": "Yeston Sakura Nvidia GeForce RTX 5070 Graphics Card GDDR7 12G 192bit Gaming GPU PCI-Express 5.0 video cards Desktop computer PC video gaming graphics card",
-      "price": 1249.0,
-      "link": "https://www.newegg.com/yeston-sakura-rtx-5070-12g-d7-12gb-graphics-card-triple-fans/p/1FT-007N-000C4",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5070",
-      "vram_gb": 12,
-      "name": "ZOTAC Twin Edge OC GeForce RTX 5070 12GB GDDR7 PCI Express 5.0 x16 ATX Graphics Card",
-      "price": 899.99,
-      "link": "https://www.newegg.com/zotac-rtx-5070-twin-edge-oc-geforce-rtx-5070-12gb-graphics-card-double-fans/p/N82E16814500642",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -176081,24 +175446,6 @@
       "name": "Gigabyte GeForce RTX 5070 Ti WINDFORCE OC V2 16G GDDR7 PCI-E 5.0 28 Gbps 256bit GV-N507TWF3OCV2-16GD",
       "price": 2099.99,
       "link": "https://www.newegg.com/p/1FT-000A-009E4",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5080",
-      "vram_gb": null,
-      "name": "ZOTAC GAMING GeForce RTX 5080 SOLID CORE OC 20th Anniversary Edition",
-      "price": 2999.99,
-      "link": "https://www.newegg.com/zotac-zt-b50800j2s-10a-geforce-rtx-5080-16gb-video-card-triple-fans/p/N82E16814500663",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rtx5080",
-      "vram_gb": 16,
-      "name": "GIGABYTE WINDFORCE GeForce RTX 5080 16GB GDDR7 PCI Express 5.0 Graphics Card GV-N5080WF3OC-16GD",
-      "price": 2199.99,
-      "link": "https://www.newegg.com/gigabyte-windforce-gv-n5080wf3oc-16gd-geforce-rtx-5080-16gb-graphics-card-triple-fans/p/N82E16814932754",
       "source": "Newegg",
       "updated": "2026-11-28T22:45:20+00:00"
     },
@@ -176347,15 +175694,6 @@
     },
     {
       "key": "rx9060xt",
-      "vram_gb": null,
-      "name": "Yeston Sakura Radeon RX 9060 XT 16G GDDR6 128bit video cards Desktop Computer PC Graphics Card",
-      "price": 799.0,
-      "link": "https://www.newegg.com/yeston-rx9060xt-16gb-video-cards/p/27N-0042-000K1",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rx9060xt",
       "vram_gb": 8,
       "name": "PowerColor Reaper AMD Radeon RX 9060 XT 8GB GDDR6 PCI Express 5.0 x16 Graphics Card RX9060XT 8G-A",
       "price": 599.99,
@@ -176364,49 +175702,94 @@
       "updated": "2026-11-28T22:45:20+00:00"
     },
     {
+      "key": "arca380",
+      "vram_gb": 6,
+      "name": "ASRock Challenger Intel Arc A380 6GB GDDR6 PCI Express 4.0 ITX Graphics Card, A380 CLI 6G OC",
+      "price": 189.99,
+      "link": "https://www.newegg.com/p/14-930-076?Item=14-930-076&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "rtx5060",
+      "vram_gb": 8,
+      "name": "GIGABYTE Eagle GeForce RTX 5060 OC 8GB GDDR7 PCI Express 5.0 Graphics Card GV-N5060EAGLE OC-8GD",
+      "price": 499.99,
+      "link": "https://www.newegg.com/p/14-932-803?Item=14-932-803&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "rtx5060ti",
+      "vram_gb": 8,
+      "name": "ASUS Dual GeForce RTX 5060 Ti 8GB GDDR7 PCI Express 5.0 x8 ATX Graphics Card DUAL-RTX5060TI-O8G",
+      "price": 547.99,
+      "link": "https://www.newegg.com/p/14-126-799?Item=14-126-799&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "rtx5060ti",
+      "vram_gb": 16,
+      "name": "GIGABYTE WindForce GeForce RTX 5060 Ti 16GB GDDR7 PCI Express 5.0 x8 ATX Graphics Card GV-N506TWF2OC-16GD",
+      "price": 829.99,
+      "link": "https://www.newegg.com/p/14-932-790?Item=14-932-790&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "rtx5070",
+      "vram_gb": 12,
+      "name": "GIGABYTE Eagle GeForce RTX 5070 12GB GDDR7 PCI Express 5.0 White ATX Graphics Card, 2587 MHz, GV-N5070EAGLEOC ICE-12GD",
+      "price": 909.99,
+      "link": "https://www.newegg.com/p/14-932-775?Item=14-932-775&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
+      "key": "rtx5080",
+      "vram_gb": 16,
+      "name": "GIGABYTE Gaming GeForce RTX 5080 16GB GDDR7 PCI Express 5.0 Graphics Card GV-N5080GAMING OC-16GD",
+      "price": 1999.99,
+      "link": "https://www.newegg.com/p/14-932-753?Item=14-932-753&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
+      "source": "Newegg",
+      "updated": "2027-01-01T02:26:05.279286+00:00"
+    },
+    {
       "key": "rx9060xt",
       "vram_gb": 16,
-      "name": "XFX Swift AMD Radeon RX 9060 XT OC Gaming Edition 16GB GDDR6 PCI Express 5.0 Graphics Card RX-96TSW16BQ HDMI 2xDP, AMD RDNA 4",
-      "price": 719.99,
-      "link": "https://www.newegg.com/xfx-swift-rx-96tsw16bq-radeon-rx-9060-xt-16gb-graphics-card-double-fans/p/N82E16814150910",
+      "name": "ASRock Radeon RX 9060 XT Challenger 16GB GDDR6 PCI Express 5.0 x16 Graphics Card, RX9060XT CL 16GO",
+      "price": 749.99,
+      "link": "https://www.newegg.com/p/14-930-140?Item=14-930-140&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     },
     {
       "key": "rx9070",
       "vram_gb": 16,
-      "name": "SAPPHIRE PULSE Radeon RX 9070 16GB GDDR6 PCI Express 5.0 x16 ATX Graphics Card 11349-03-20G",
-      "price": 1099.0,
-      "link": "https://www.newegg.com/sapphire-tech-sapphire-pulse-radeon-rx-9070-16gb-gddr6-graphics-card-double-fans/p/27N-0005-00273",
+      "name": "GIGABYTE Gaming Radeon RX 9070 OC 16GB GDDR6 PCI Express 5.0 x16 Graphics Card GV-R9070GAMING OC-16GD",
+      "price": 949.99,
+      "link": "https://www.newegg.com/p/14-932-752?Item=14-932-752&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     },
     {
       "key": "rx9070gre",
       "vram_gb": 12,
-      "name": "GIGABYTE Gaming Radeon RX 9070 GRE 12GB GDDR6 PCI Express 5.0 ATX Graphics Card GV-R907GREGAMING OC-12GD",
+      "name": "GIGABYTE Gaming Radeon RX 9070 GRE 12GB GDDR6 PCI Express 5.0 Graphics Card GV-R907GREGAMING OC-12GD",
       "price": 729.99,
-      "link": "https://www.newegg.com/gigabyte-gaming-oc-radeon-rx-9070-gre-12gb-graphics-card/p/N82E16814932827",
+      "link": "https://www.newegg.com/p/14-932-827?Item=14-932-827&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
-    },
-    {
-      "key": "rx9070xt",
-      "vram_gb": null,
-      "name": "Yeston Atlantis Radeon RX 9070 XT 16G GDDR6 256bit 4nm Desktop computer PC Video Graphics Cards support PCI-Express 5.0 3*DP+1*HDMI-compatible ARGB graphics card",
-      "price": 1149.0,
-      "link": "https://www.newegg.com/yeston-rx9070xt-16gb-graphics-card-triple-fans/p/27N-0042-000J2",
-      "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     },
     {
       "key": "rx9070xt",
       "vram_gb": 16,
-      "name": "ASRock Challenger Radeon RX 9070 XT 16GB GDDR6 PCI Express 5.0 x16 Graphics Card RX9070XT CL 16G",
-      "price": 979.99,
-      "link": "https://www.newegg.com/asrock-challenger-rx9070xt-cl-16g-radeon-rx-9070-xt-16gb-graphics-card-triple-fans/p/N82E16814930145",
+      "name": "ASUS PRIME Radeon RX 9070 XT OC Edition 16GB GDDR6 256-bit PCI Express 5.0 Graphics Card, PRIME-RX9070XT-O16G",
+      "price": 1045.0,
+      "link": "https://www.newegg.com/p/14-126-746?Item=14-126-746&utm_source=pc-parts-deal-finder&utm_medium=referral&utm_campaign=build-live-quote",
       "source": "Newegg",
-      "updated": "2026-11-28T22:45:20+00:00"
+      "updated": "2027-01-01T02:26:05.279286+00:00"
     }
   ]
 }

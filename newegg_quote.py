@@ -310,6 +310,10 @@ def _matches(category, query, product):
         q_ff, p_ff = _storage_form_factor(query), _storage_form_factor(description)
         if q_ff and p_ff != q_ff:
             return False
+    elif category == "gpu":
+        q_cap, p_cap = _capacity_gb(query), _capacity_gb(description)
+        if q_cap is not None and p_cap != q_cap:
+            return False
     elif category == "psu":
         q_w, p_w = _wattage(query), _wattage(description)
         if q_w is not None and p_w != q_w:
