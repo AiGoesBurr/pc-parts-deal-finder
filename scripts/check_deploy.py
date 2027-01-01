@@ -80,6 +80,28 @@ def check_version(version, commit_time=None, head_sha=None):
     return failures
 
 
+DATA_ONLY_PREFIXES = ("data/", "datasets/", "docs/")
+
+
+def _only_data_changed_since(repo_dir, running_commit, head_sha):
+    running = str(running_commit or "").strip()
+    if not running or not head_sha:
+        return False
+    try:
+        subprocess.check_output(
+            ["git", "-C", str(repo_dir), "merge-base", "--is-ancestor", running, head_sha],
+            stderr=subprocess.DEVNULL, timeout=10,
+        )
+        changed = subprocess.check_output(
+            ["git", "-C", str(repo_dir), "diff", "--name-only", f"{running}..{head_sha}"],
+            stderr=subprocess.DEVNULL, text=True, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    paths = [line.strip() for line in changed.splitlines() if line.strip()]
+    return bool(paths) and all(path.startswith(DATA_ONLY_PREFIXES) for path in paths)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -91,6 +113,11 @@ def main(argv=None):
         default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     )
     parser.add_argument("--timeout", type=float, default=20)
+    parser.add_argument(
+        "--allow-data-only",
+        action="store_true",
+        help="Allow running commit to lag HEAD across data/docs-only commits",
+    )
     args = parser.parse_args(argv)
     base = args.base_url.rstrip("/")
     try:
@@ -100,11 +127,18 @@ def main(argv=None):
     except (requests.RequestException, ValueError) as exc:
         print(f"deploy check failed: could not read /version: {exc}")
         return 1
+    head_sha = head_commit(args.repo_dir)
     failures = check_version(
         version,
         commit_time=head_commit_time(args.repo_dir),
-        head_sha=head_commit(args.repo_dir),
+        head_sha=head_sha,
     )
+    if failures and args.allow_data_only:
+        running = str(version.get("commit") or "").strip()
+        if (len(failures) == 1
+                and failures[0].startswith("running commit ")
+                and _only_data_changed_since(args.repo_dir, running, head_sha)):
+            failures = []
     if failures:
         for failure in failures:
             print(f"deploy check failed: {failure}")

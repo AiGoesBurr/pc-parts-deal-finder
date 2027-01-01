@@ -1,4 +1,5 @@
 const CACHE = "pcparts-static-v9";
+const SHELL_CACHE = "pcparts-shell-v9";
 const CACHE_MAX_ENTRIES = 120;
 const ASSETS = ["/", "/static/manifest.json", "/static/icons/icon-192.png", "/static/icons/icon-512.png"];
 async function cachePut(request, response) {
@@ -10,11 +11,13 @@ async function cachePut(request, response) {
   }
 }
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
   self.skipWaiting();
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  e.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(k => k !== CACHE && k !== SHELL_CACHE).map(k => caches.delete(k))
+  )));
   self.clients.claim();
 });
 self.addEventListener("push", e => {
@@ -80,7 +83,7 @@ self.addEventListener("fetch", e => {
     e.respondWith(fetch(req, {cache: "no-cache"}).then(res => {
       if (res.ok) {
         const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
+        caches.open(SHELL_CACHE).then(c => c.put(req, copy));
       }
       return res;
     }).catch(() => caches.match(req)));

@@ -303,8 +303,9 @@ def _cache_fingerprint(cache):
     fields = (
         "name", "price", "value", "mark", "score", "tdp", "socket",
         "module_type", "capacity_gb", "price_per_gb", "storage_type",
-        "wattage", "price_per_watt", "efficiency", "form_factor",
-        "radiator_size", "max_ram_gb", "color", "psu_wattage",
+        "interface", "wattage", "price_per_watt", "efficiency", "form_factor",
+        "atx_version", "error_correction", "radiator_size", "max_ram_gb",
+        "color", "psu_wattage",
     )
     digest = hashlib.blake2b(digest_size=16)
     for name in ("cpus", "gpus", "motherboard", "memory", "storage",

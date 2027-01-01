@@ -50,7 +50,24 @@ jobs:
             echo "No data changes"
           else
             git commit -m "Refresh parts data (automated)"
-            git push
+            pushed=0
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "Rebase conflict while publishing refreshed data"
+                exit 1
+              fi
+              if git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$pushed" -ne 1 ]; then
+              echo "Could not push refreshed data after retries"
+              exit 1
+            fi
           fi
 
       - name: Trigger live scrape

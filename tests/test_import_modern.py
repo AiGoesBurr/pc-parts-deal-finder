@@ -9,6 +9,25 @@ import scripts.import_newegg as ne
 from cache import _merge_modern_parts, _apply_price_overrides
 
 
+def test_refresh_price_metadata_clears_stale_retail_link():
+    old = {
+        "price": 100.0,
+        "link": "https://www.newegg.com/p/old",
+        "price_source": "Newegg",
+        "price_link": "https://www.newegg.com/p/old",
+        "price_updated": "2027-01-01T00:00:00+00:00",
+    }
+    imp._refresh_price_metadata(old, {
+        "price": 120.0,
+        "source": "PCPartPicker (manual export)",
+        "source_url": "https://pcpartpicker.com",
+    })
+    assert old["price_source"] == "PCPartPicker (manual export)"
+    assert "price_link" not in old
+    assert "link" not in old
+    assert old["price_updated"] != "2027-01-01T00:00:00+00:00"
+
+
 def test_parse_storage_template():
     row = {
         "category": "storage", "name": "Samsung 990 Pro 1TB", "brand": "Samsung",

@@ -450,6 +450,16 @@ def _send_alert(record, price, base_url):
     )
 
 
+def _confirmation_history(record):
+    """Return send timestamps for one record (new list or legacy timestamp)."""
+    history = record.get("confirmation_sends")
+    if isinstance(history, list):
+        values = [_finite(item, 0.0) for item in history]
+        return [value for value in values if value]
+    sent_at = _finite(record.get("confirmation_sent_at"), 0.0)
+    return [sent_at] if sent_at else []
+
+
 def subscribe(email, cat, name, target, region, slug, base_url):
     email = " ".join(str(email or "").strip().lower().split())[:200]
     cat = str(cat or "").strip()
@@ -481,9 +491,9 @@ def subscribe(email, cat, name, target, region, slug, base_url):
         for other in records:
             if other.get("email") != email:
                 continue
-            sent_at = _finite(other.get("confirmation_sent_at"), 0.0)
-            if sent_at >= day_ago:
-                email_sends.append(sent_at)
+            for sent_at in _confirmation_history(other):
+                if sent_at >= day_ago:
+                    email_sends.append(sent_at)
         email_allowed = (
             len(email_sends) < EMAIL_CONFIRMATIONS_PER_DAY
             and (not email_sends
@@ -504,16 +514,22 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 field: existing.get(field)
                 for field in (
                     "pending_token", "pending_target", "pending_region",
-                    "pending_slug", "confirmation_sent_at",
+                    "pending_slug", "confirmation_sent_at", "confirmation_sends",
                 )
                 if field in existing
             }
+            history = [
+                stamp for stamp in _confirmation_history(existing)
+                if stamp >= day_ago
+            ]
+            history.append(now)
             existing.update({
                 "pending_token": pending_token,
                 "pending_target": target_value,
                 "pending_region": region,
                 "pending_slug": slug,
                 "confirmation_sent_at": now,
+                "confirmation_sends": history[-EMAIL_CONFIRMATIONS_PER_DAY * 2:],
             })
             send_record = dict(existing)
             send_record.update({
@@ -540,6 +556,11 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 # can be sent right now; keep the previously emailed token valid.
                 return (True, "confirmation email already sent recently; try again later"), None
             previous = dict(existing)
+            history = [
+                stamp for stamp in _confirmation_history(existing)
+                if stamp >= day_ago
+            ]
+            history.append(now)
             existing.update({
                 "target": target_value,
                 "region": region,
@@ -549,6 +570,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 "confirmed_at": None,
                 "last_sent": None,
                 "confirmation_sent_at": now,
+                "confirmation_sends": history[-EMAIL_CONFIRMATIONS_PER_DAY * 2:],
             })
             record = existing
             mode = "unconfirmed"
@@ -574,6 +596,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                 "created_at": now,
                 "last_sent": None,
                 "confirmation_sent_at": now,
+                "confirmation_sends": [now],
             }
             records.append(record)
             was_new = True
@@ -615,6 +638,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
                     for field in (
                         "pending_token", "pending_target", "pending_region",
                         "pending_slug", "confirmation_sent_at",
+                        "confirmation_sends",
                     ):
                         if field in prior:
                             item[field] = prior[field]
@@ -628,7 +652,7 @@ def subscribe(email, cat, name, target, region, slug, base_url):
             fields = (
                 "target", "region", "slug", "token", "confirmed",
                 "confirmed_at", "last_sent", "confirmation_sent_at",
-                "created_at",
+                "confirmation_sends", "created_at",
             )
 
             def rollback(current):

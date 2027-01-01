@@ -114,6 +114,25 @@ MODEL_WORDS = {
     "prime", "oc", "gaming", "gold", "platinum", "bronze", "titanium",
 }
 QUALIFIERS = ("xt", "xtx", "ti", "super", "gre")
+VARIANT_QUALIFIERS_BY_CATEGORY = {
+    "memory": {
+        "rgb", "lpx", "pro", "plus", "max", "lite", "v2", "v3", "elite",
+        "titanium", "white",
+    },
+    "storage": {"pro", "evo", "plus", "max", "lite", "se", "v2", "v3"},
+    # "plus" is omitted for PSU because almost every listing says "80 PLUS".
+    "psu": {"pro", "max", "evo", "ii", "iii", "v2", "v3", "se", "white"},
+    "motherboard": {
+        "wifi", "wifi6", "wifi6e", "wifi7", "ax", "ac", "hes", "ice", "ii",
+        "v2", "v3", "plus", "pro", "max", "compact", "pz", "csm", "white",
+        "btf", "x3d",
+    },
+    "case": {
+        "plus", "compact", "xl", "lite", "max", "evo", "v2", "v3", "mesh",
+        "air", "flow", "argb", "rgb", "matrix", "momentum", "edition", "wood",
+        "white", "2025",
+    },
+}
 PREBUILT_JUNK = (
     "desktop pc", "gaming pc", "gaming desktop", "desktop computer",
     "gaming computer", "prebuilt", "pre-built", "complete pc", "pc build",
@@ -170,14 +189,27 @@ def _tokens(text):
 
 
 def _capacity_gb(text):
+    # Strip memory-bandwidth units (e.g. 456Gb/s, 1792GB/s, 1.8TB/s) before
+    # looking for capacity; \b matches after B before /.
+    cleaned = re.sub(
+        r"\d+(?:\.\d+)?\s*(?:gb|tb)\s*(?:/\s*s|ps)\b",
+        " ",
+        str(text or ""),
+        flags=re.I,
+    )
     values = []
-    for number, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(gb|tb)\b", str(text or ""), re.I):
+    for number, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(gb|tb)\b", cleaned, re.I):
         try:
             amount = float(number)
         except ValueError:
             continue
         values.append(amount * 1000 if unit.lower() == "tb" else amount)
     return max(values) if values else None
+
+
+def _cas_timing(text):
+    match = re.search(r"\bcl[\s\-]*(\d{1,2})\b", str(text or ""), re.I)
+    return int(match.group(1)) if match else None
 
 
 def _wattage(text):
@@ -287,9 +319,20 @@ def _matches(category, query, product):
         if not _token_present(token, description_tokens):
             return False
     query_tokens = set(_tokens(query))
+    query_token_list = _tokens(query)
+    description_token_list = _tokens(description)
     for qualifier in QUALIFIERS:
         if qualifier in description_tokens and qualifier not in query_tokens:
             return False
+    variant_words = VARIANT_QUALIFIERS_BY_CATEGORY.get(category, ())
+    if variant_words:
+        for index in range(len(description_token_list) - 1):
+            previous = description_token_list[index]
+            following = description_token_list[index + 1]
+            if (following in variant_words
+                    and following not in query_tokens
+                    and (previous in required or previous in query_tokens)):
+                return False
     if category == "memory":
         q_type, p_type = _memory_type(query), _memory_type(description)
         if q_type and p_type != q_type:
@@ -297,8 +340,11 @@ def _matches(category, query, product):
         q_cap, p_cap = _capacity_gb(query), _capacity_gb(description)
         if q_cap is not None and p_cap != q_cap:
             return False
+        q_cl, p_cl = _cas_timing(query), _cas_timing(description)
+        if q_cl is not None and p_cl != q_cl:
+            return False
         q_modules, p_modules = _modules(query), _modules(description)
-        if q_modules is not None and p_modules is not None and q_modules != p_modules:
+        if q_modules is not None and p_modules != q_modules:
             return False
     elif category == "storage":
         q_cap, p_cap = _capacity_gb(query), _capacity_gb(description)

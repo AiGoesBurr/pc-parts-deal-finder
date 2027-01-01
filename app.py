@@ -93,13 +93,15 @@ def _validate_host():
     allowed, configured = _allowed_request_hosts()
     if host in allowed:
         return None
+    if (not configured and request.path.startswith(
+            ("/account", "/alerts", "/api/alerts", "/newsletter"))):
+        # Never generate emailed links from an attacker-controlled Host.
+        abort(400)
     if host.endswith(".onrender.com") and not configured:
         return None
     if host.endswith(".onrender.com") and configured and request.path == "/health":
         # Render's own health probe may use the onrender host; never allow
         # direct origin traffic on the public API/pages to bypass Cloudflare.
-        return None
-    if not configured and not host.endswith(".onrender.com"):
         return None
     abort(400)
 
@@ -225,6 +227,9 @@ IMAGE_PROXY_MAX_CONCURRENCY = 1
 BATCH_JOB_MAX_CONCURRENCY = 1
 _IMAGE_PROXY_SLOTS = _threading.BoundedSemaphore(IMAGE_PROXY_MAX_CONCURRENCY)
 _BATCH_JOB_SLOTS = _threading.BoundedSemaphore(BATCH_JOB_MAX_CONCURRENCY)
+# Public live-quote traffic must not consume the single slot reserved for
+# token-authenticated alert/newsletter/push/price-check jobs.
+_QUOTE_SLOTS = _threading.BoundedSemaphore(BATCH_JOB_MAX_CONCURRENCY)
 HEALTH_CACHE_MAX_AGE_HOURS = 24
 _CSP_LOCK = _threading.Lock()
 _CSP_REPORTS = deque(maxlen=200)
@@ -315,6 +320,36 @@ def _vitals_summary():
     return summary
 
 
+_CLOUDFLARE_NETWORKS = tuple(
+    ipaddress.ip_network(cidr)
+    for cidr in (
+        "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22",
+        "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+        "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22",
+        "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+        "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+        "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32",
+        "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29",
+        "2c0f:f248::/32",
+    )
+)
+
+
+def _peer_is_trusted_proxy():
+    """True only for loopback (cloudflared) or Cloudflare's published ranges."""
+    raw = request.remote_addr or ""
+    try:
+        address = ipaddress.ip_address(raw)
+    except ValueError:
+        return False
+    if address.is_loopback:
+        return True
+    return any(
+        address.version == network.version and address in network
+        for network in _CLOUDFLARE_NETWORKS
+    )
+
+
 def _header_ip(name):
     value = (request.headers.get(name) or "").strip()
     if not value:
@@ -333,7 +368,7 @@ def _client_ip():
     limit bucket. X-Forwarded-For is still deliberately ignored because its
     first value is caller-controlled.
     """
-    if request.headers.get("CF-Ray"):
+    if request.headers.get("CF-Ray") and _peer_is_trusted_proxy():
         for header in ("CF-Connecting-IP", "True-Client-IP"):
             ip = _header_ip(header)
             if ip:
@@ -1192,6 +1227,37 @@ def _page_origin():
     return request.host_url.rstrip("/")
 
 
+def _is_cross_site_browser_request():
+    """True for state-changing requests with a foreign Origin/Referer.
+
+    Requests without either header (native clients, tests, curl) are allowed;
+    browsers send Origin/Referer on cross-site form/JS POSTs.
+    """
+    source = request.headers.get("Origin") or request.headers.get("Referer") or ""
+    if not source:
+        return False
+    try:
+        origin_host = (urlsplit(source).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return True
+    if not origin_host:
+        return True
+    request_host = (
+        urlsplit("//" + (request.host or "")).hostname or ""
+    ).lower().rstrip(".")
+    hosts = set()
+    if request_host:
+        hosts.add(request_host)
+        hosts.add(request_host[4:] if request_host.startswith("www.") else "www." + request_host)
+    configured = _site_origin()
+    if configured:
+        site_host = (urlsplit(configured).hostname or "").lower().rstrip(".")
+        if site_host:
+            hosts.add(site_host)
+            hosts.add(site_host[4:] if site_host.startswith("www.") else "www." + site_host)
+    return origin_host not in hosts
+
+
 def _request_is_https():
     if request.is_secure:
         return True
@@ -1216,14 +1282,22 @@ _NOINDEX_ENDPOINTS = frozenset({
 })
 
 
-def _hreflang_links(available_regions=None):
+def _hreflang_links(available_regions=None, path=None, query=None):
     if not has_request_context():
         return []
     if request.path.startswith(("/api/", "/static/", "/sitemap", "/export/", "/alerts/")):
         return []
-    if request.endpoint in _NOINDEX_ENDPOINTS or request.endpoint == "price_history_page":
+    if request.endpoint in _NOINDEX_ENDPOINTS:
         return []
     regions = available_regions or ["us"]
+    path = request.path if path is None else path
+    if query is None:
+        query = request.query_string.decode("utf-8", "replace") if request.query_string else ""
+    suffix = ("?" + query) if query else ""
+
+    def alternate(region):
+        return _region_url(path=path, region=region) + suffix
+
     links = []
     for region in SUPPORTED_REGIONS:
         if region not in regions:
@@ -1234,10 +1308,10 @@ def _hreflang_links(available_regions=None):
             continue
         links.append({
             "lang": REGION_HREFLANG[region],
-            "url": _region_url(region=region),
+            "url": alternate(region),
         })
     if "us" in regions and links:
-        links.append({"lang": "x-default", "url": _region_url(region="us")})
+        links.append({"lang": "x-default", "url": alternate("us")})
     return links
 
 def _safe_http_url(value):
@@ -5299,7 +5373,8 @@ def price_history_page(cat, slug):
     matches = _find_part_matches(cache, cat, slug)
     if not matches:
         abort(404)
-    row = matches[0]
+    variants = _part_variants(cat, matches)
+    row = variants[0] if variants else matches[0]
     region = _region()
     history = _row_price_history(cat, row, region)
     stats = _part_history_stats(history)
@@ -5323,17 +5398,21 @@ def price_history_page(cat, slug):
     )
 
 
+def _primary_row_for_slug(cache, cat, slug):
+    matches = _find_part_matches(cache, cat, slug)
+    if not matches:
+        return None
+    variants = _part_variants(cat, matches)
+    return variants[0] if variants else matches[0]
+
+
 @app.route("/compare/<cat>/<slug1>/vs/<slug2>")
 def compare_parts_page(cat, slug1, slug2):
     if cat not in CATS or slug1 == slug2:
         abort(404)
     cache = get_data(region=_region()) or {}
-    by_slug = {
-        part_slug(row.get("name") or ""): row
-        for row in cache.get(CATS[cat]["key"], []) or []
-        if isinstance(row, dict) and row.get("name")
-    }
-    first, second = by_slug.get(slug1), by_slug.get(slug2)
+    first = _primary_row_for_slug(cache, cat, slug1)
+    second = _primary_row_for_slug(cache, cat, slug2)
     if not first or not second:
         abort(404)
     specs_a = dict(_part_specs(cat, first))
@@ -5705,7 +5784,7 @@ def api_newegg_quote():
             "ok": False,
             "message": "Those parts are not in the current dataset.",
         }), 400
-    if not _BATCH_JOB_SLOTS.acquire(blocking=False):
+    if not _QUOTE_SLOTS.acquire(blocking=False):
         return jsonify({
             "ok": False,
             "message": "Live price check is busy. Try again shortly.",
@@ -5713,7 +5792,7 @@ def api_newegg_quote():
     try:
         result = newegg_quote.quote(parts, budget, use_case)
     finally:
-        _BATCH_JOB_SLOTS.release()
+        _QUOTE_SLOTS.release()
     if not result:
         return jsonify({
             "ok": False,
@@ -5908,17 +5987,18 @@ def _seo_sitemap_urls():
                 row for row in cache.get(meta["key"], []) or []
                 if isinstance(row, dict) and row.get("name") and is_eligible(cat, row)
             ]
-            rows.sort(key=lambda row: row.get("value") or 0, reverse=True)
-            selected = []
-            seen_slugs = set()
+            slug_rows = {}
             for row in rows:
                 slug = part_slug(row.get("name") or "")
-                if not slug or slug in seen_slugs:
-                    continue
-                seen_slugs.add(slug)
-                selected.append((slug, row))
-                if len(selected) >= 80:
-                    break
+                if slug:
+                    slug_rows.setdefault(slug, []).append(row)
+            candidates = []
+            for slug, group in slug_rows.items():
+                variants = _part_variants(cat, group)
+                primary = variants[0] if variants else group[0]
+                candidates.append((slug, primary))
+            candidates.sort(key=lambda item: item[1].get("value") or 0, reverse=True)
+            selected = candidates[:80]
             for slug, row in selected:
                 history = _row_price_history(cat, row, region)
                 if _part_history_stats(history).get("count", 0) >= 2:
@@ -6064,7 +6144,12 @@ def api_alerts():
     )
     if not row:
         return jsonify({"ok": False, "message": "That part is not in the current dataset."}), 404
-    base_url = alert_store.BASE_URL or request.url_root
+    base_url = _site_origin()
+    if not base_url:
+        return jsonify({
+            "ok": False,
+            "message": "Email alerts are not configured on this deployment yet.",
+        }), 503
     ok, message = alert_store.subscribe(
         email, cat, name, target, region, part_slug(name), base_url
     )
@@ -6128,10 +6213,16 @@ def alerts_manage():
                 currency_symbol=record_symbol,
                 error="Enter a target price between 0 and 100,000.",
             ), 400, _ALERT_HEADERS
+        base_url = _site_origin()
+        if not base_url:
+            return render_template(
+                "alert_result.html", cats=CATS, ok=False, action="error",
+                message="Email delivery is not configured.",
+            ), 503, _ALERT_HEADERS
         ok, message = alert_store.subscribe(
             record["email"], record["cat"], record["name"], target,
             record.get("region") or "us", record.get("slug") or "",
-            alert_store.BASE_URL or request.url_root,
+            base_url,
         )
         return render_template(
             "alert_result.html", cats=CATS, ok=ok, action="manage",
@@ -6299,15 +6390,18 @@ def api_alerts_digest():
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not alert_store.enabled():
         return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
+    base_url = _site_origin()
+    if not base_url:
+        return jsonify({"ok": False, "error": "canonical site origin is not configured"}), 503
     if not _BATCH_JOB_SLOTS.acquire(blocking=False):
         return jsonify({"ok": False, "error": "batch job already running"}), 503
     try:
         result = alert_store.digest(
-            _alert_price, alert_store.BASE_URL or request.url_root
+            _alert_price, base_url
         )
     finally:
         _BATCH_JOB_SLOTS.release()
-    if result.get("error"):
+    if result.get("error") or (result.get("failed") or 0) > 0:
         return jsonify({"ok": False, **result}), 503
     return jsonify({"ok": True, **result})
 
@@ -6322,15 +6416,18 @@ def api_alerts_run():
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not alert_store.enabled():
         return jsonify({"ok": False, "error": "email alerts are not configured"}), 503
+    base_url = _site_origin()
+    if not base_url:
+        return jsonify({"ok": False, "error": "canonical site origin is not configured"}), 503
     if not _BATCH_JOB_SLOTS.acquire(blocking=False):
         return jsonify({"ok": False, "error": "batch job already running"}), 503
     try:
         result = alert_store.run(
-            _alert_price, alert_store.BASE_URL or request.url_root
+            _alert_price, base_url
         )
     finally:
         _BATCH_JOB_SLOTS.release()
-    if result.get("error"):
+    if result.get("error") or (result.get("failed") or 0) > 0:
         return jsonify({"ok": False, **result}), 503
     return jsonify({"ok": True, **result})
 
@@ -6366,12 +6463,18 @@ def account_login():
         return ("Too many requests. Try again shortly.", 429,
                 {**_ACCOUNT_HEADERS, "Retry-After": str(retry)})
     email = str(request.form.get("email") or "").strip().lower()
+    if _is_cross_site_browser_request():
+        return ("Forbidden", 403, _ACCOUNT_HEADERS)
     if request.form.get("website"):
         return render_template("account_result.html", action="sent", email=""), 200, _ACCOUNT_HEADERS
-    base_url = _page_origin()
+    base_url = _site_origin()
     # Never reveal whether an address exists. Delivery errors are logged by the
-    # mailer and the visitor gets the same response.
-    account_store.request_magic(email, base_url)
+    # mailer and the visitor gets the same response. Do not derive emailed links
+    # from an unconfigured/attacker-controlled Host header.
+    if base_url:
+        account_store.request_magic(email, base_url)
+    else:
+        logger.warning("account magic link skipped: canonical site origin is not configured")
     return render_template("account_result.html", action="sent", email=email), 200, _ACCOUNT_HEADERS
 
 
@@ -6381,6 +6484,8 @@ def account_verify():
     if retry:
         return ("Too many requests. Try again shortly.", 429,
                 {**_ACCOUNT_HEADERS, "Retry-After": str(retry)})
+    if request.method == "POST" and _is_cross_site_browser_request():
+        return ("Forbidden", 403, _ACCOUNT_HEADERS)
     token = (request.values.get("token") or "").strip()
     if request.method == "GET":
         return render_template("account_result.html", action="verify_pending",
@@ -6400,6 +6505,8 @@ def account_verify():
 
 @app.route("/account/logout", methods=["POST"])
 def account_logout():
+    if _is_cross_site_browser_request():
+        return ("Forbidden", 403, _ACCOUNT_HEADERS)
     token = _account_session_token()
     if token and not account_store.logout(token):
         logger.warning("account logout revocation did not persist")
@@ -6430,6 +6537,8 @@ def api_account_state():
         return jsonify({"ok": False, "error": "not signed in"}), 401
     if request.method == "GET":
         return jsonify({"ok": True, **account_store.public_state(record)})
+    if _is_cross_site_browser_request():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"ok": False, "error": "invalid body"}), 400
@@ -6503,14 +6612,19 @@ def api_push_send():
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not push_store.enabled():
         return jsonify({"ok": False, "error": "push is not configured"}), 503
+    base_url = _site_origin()
+    if not base_url:
+        return jsonify({"ok": False, "error": "canonical site origin is not configured"}), 503
     if not _BATCH_JOB_SLOTS.acquire(blocking=False):
         return jsonify({"ok": False, "error": "batch job already running"}), 503
     try:
-        base_url = os.environ.get("SITE_URL") or _page_origin()
         result = push_store.send(fetch_deals("newest"), base_url)
     finally:
         _BATCH_JOB_SLOTS.release()
-    return jsonify(result), (200 if result.get("ok") else 503)
+    ok = bool(result.get("ok")) and not (result.get("failed") or 0) > 0
+    if not ok and result.get("ok"):
+        result = dict(result, ok=False)
+    return jsonify(result), (200 if ok else 503)
 
 
 _NEWSLETTER_HEADERS = {
@@ -6542,8 +6656,8 @@ def newsletter_subscribe():
             "newsletter_result.html", action="error",
             message="Enter a valid email address and agree to receive the email.",
         ), 400, _NEWSLETTER_HEADERS
-    base_url = newsletter_store.BASE_URL or _page_origin()
-    if not newsletter_store.enabled():
+    base_url = _site_origin()
+    if not newsletter_store.enabled() or not base_url:
         return render_template("newsletter_result.html", action="error",
                                message="Email delivery is not configured."), 503, _NEWSLETTER_HEADERS
     result = newsletter_store.subscribe(email, base_url)
@@ -6622,15 +6736,18 @@ def api_newsletter_digest():
         return jsonify({"ok": False, "error": "forbidden"}), 403
     if not newsletter_store.enabled():
         return jsonify({"ok": False, "error": "email is not configured"}), 503
+    base_url = _site_origin()
+    if not base_url:
+        return jsonify({"ok": False, "error": "canonical site origin is not configured"}), 503
     if not _BATCH_JOB_SLOTS.acquire(blocking=False):
         return jsonify({"ok": False, "error": "batch job already running"}), 503
     try:
         result = newsletter_store.send_weekly(
-            fetch_deals("newest"), newsletter_store.BASE_URL or _page_origin(),
+            fetch_deals("newest"), base_url,
         )
     finally:
         _BATCH_JOB_SLOTS.release()
-    ok = not result.get("error")
+    ok = not result.get("error") and not (result.get("failed") or 0) > 0
     return jsonify({"ok": ok, **result}), (200 if ok else 503)
 
 

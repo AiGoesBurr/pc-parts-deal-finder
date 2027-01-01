@@ -111,7 +111,7 @@ async function renderForm(){
   const load = params.get("load");
   if (load) loadBuildByName(load);
   const budgetParam = params.get("budget");
-  if (budgetParam){ document.getElementById("budget").value = budgetParam; autoBuildBudget(); }
+  const sharedParams = CAT_ORDER.some((cat) => params.get(cat));
   // load from shareable URL params
   let shared = false;
   for (const cat of CAT_ORDER){
@@ -126,6 +126,10 @@ async function renderForm(){
     }
   }
   if (shared) updateTotal();
+  if (budgetParam){
+    document.getElementById("budget").value = budgetParam;
+    if (!sharedParams) autoBuildBudget();
+  }
 }
 function shareBuild(){
   const params = new URLSearchParams();
@@ -153,6 +157,7 @@ function updateTotal(){
   applyBuildWhy(null);
   try {
     const url = new URL(location.href);
+    url.searchParams.delete("budget");
     for (const cat of CAT_ORDER) {
       const sel = document.getElementById("sel_"+cat);
       if (sel && sel.value) url.searchParams.set(cat, sel.value);

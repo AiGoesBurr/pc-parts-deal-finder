@@ -34,6 +34,7 @@
     if (msg) msg.textContent = "Syncing...";
     try {
       const result = await (window.accountSync ? window.accountSync(true) : null);
+      if (window.__accountRedirecting) return;
       if (result) {
         await (window.accountPush ? window.accountPush(true) : null);
         if (msg) msg.textContent = "Synced with this browser.";

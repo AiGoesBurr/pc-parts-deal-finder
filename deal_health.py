@@ -301,12 +301,13 @@ def check_deals(deals, previous=None, limit=40, workers=6, timeout=8, now=None):
     cover the whole feed instead of hammering the same links.
     """
     now = time.time() if now is None else now
-    previous = {}
+    cleaned_previous = {}
     if isinstance(previous, dict):
         for key, value in previous.items():
             entry = _clean_entry(value)
             if entry is not None:
-                previous[str(key)] = entry
+                cleaned_previous[str(key)] = entry
+    previous = cleaned_previous
     unique = {}
     for deal in deals or []:
         if not isinstance(deal, dict):

@@ -1,4 +1,5 @@
 import csv, glob, json, os, re, sys, argparse
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
@@ -17,6 +18,25 @@ def _num(s):
 def _write_json(path, payload, indent=None):
     """Write JSON atomically so a crash cannot leave a half-written cache."""
     cache_files.write_json(path, payload, indent=indent)
+
+
+def _refresh_price_metadata(old, incoming):
+    """Replace stale retail link/source/timestamp when a CSV refreshes a price."""
+    source = incoming.get("price_source") or incoming.get("source")
+    if source:
+        old["price_source"] = source
+    else:
+        old.pop("price_source", None)
+    link = incoming.get("price_link") or incoming.get("link")
+    if link:
+        old["link"] = link
+        old["price_link"] = link
+    else:
+        old.pop("price_link", None)
+        old.pop("link", None)
+    old["price_updated"] = (
+        incoming.get("price_updated") or datetime.now(timezone.utc).isoformat()
+    )
 
 
 def _norm_key(key):
@@ -657,6 +677,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_mb[m["name"]]
                     old = existing_mb[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     old["source"] = m["source"]
                     old["source_url"] = m["source_url"]
                     if m.get("form_factor"):
@@ -679,6 +700,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_mem[m["name"]]
                     old = existing_mem[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     old["source"] = m["source"]
                     old["source_url"] = m["source_url"]
                     if m.get("cas_timing"):
@@ -707,6 +729,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_net[m["name"]]
                     old = existing_net[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     if m.get("protocol"):
                         old["protocol"] = m["protocol"]
                     if m.get("interface"):
@@ -725,6 +748,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_ups[m["name"]]
                     old = existing_ups[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     if m.get("capacity_w"):
                         old["capacity_w"] = m["capacity_w"]
                     if m.get("capacity_va"):
@@ -741,6 +765,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_sound[m["name"]]
                     old = existing_sound[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     if m.get("channels"):
                         old["channels"] = m["channels"]
                     if m.get("snr"):
@@ -763,6 +788,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_webcam[m["name"]]
                     old = existing_webcam[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     if m.get("resolution"):
                         old["resolution"] = m["resolution"]
                     if m.get("connection"):
@@ -779,6 +805,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_speakers[m["name"]]
                     old = existing_speakers[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     if m.get("configuration"):
                         old["configuration"] = m["configuration"]
                     if m.get("total_wattage"):
@@ -797,6 +824,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_external[m["name"]]
                     old = existing_external[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     if m.get("type"):
                         old["type"] = m["type"]
                     if m.get("interface"):
@@ -817,6 +845,7 @@ def main(paths, refresh_prices=False, region="us"):
                     idx = names_router[m["name"]]
                     old = existing_router[idx]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     for k in ("wireless_standard", "bands", "ports", "speed"):
                         if m.get(k):
                             old[k] = m[k]
@@ -832,6 +861,7 @@ def main(paths, refresh_prices=False, region="us"):
                 if refresh_prices:
                     old = existing_storage[keys_storage[key]]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     old["source"] = m["source"]
                     old["source_url"] = m["source_url"]
                     for k in ("capacity_gb", "storage_type", "interface", "form_factor"):
@@ -850,6 +880,7 @@ def main(paths, refresh_prices=False, region="us"):
                 if refresh_prices:
                     old = existing_psu[keys_psu[key]]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     old["source"] = m["source"]
                     old["source_url"] = m["source_url"]
                     for k in ("wattage", "efficiency", "modular", "form_factor", "atx_version"):
@@ -867,6 +898,7 @@ def main(paths, refresh_prices=False, region="us"):
                 if refresh_prices:
                     old = existing_case[names_case[m["name"]]]
                     old["price"] = m["price"]
+                    _refresh_price_metadata(old, m)
                     old["source"] = m["source"]
                     old["source_url"] = m["source_url"]
                     for k in ("form_factor", "color", "psu_wattage", "side_panel",

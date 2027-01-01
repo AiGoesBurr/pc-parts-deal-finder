@@ -11,6 +11,40 @@ def _row(name, price, **extra):
     return row
 
 
+def test_fingerprint_changes_for_eligibility_fields():
+    base = {
+        "storage": [{
+            "name": "SSD", "price": 100, "capacity_gb": 1000,
+            "storage_type": "SSD", "interface": "SATA 6 Gb/s",
+            "form_factor": '2.5"',
+        }],
+        "memory": [{
+            "name": "RAM", "price": 100, "capacity_gb": 16,
+            "module_type": "DDR5", "error_correction": None,
+        }],
+        "psu": [{
+            "name": "PSU", "price": 100, "wattage": 650,
+            "efficiency": "80+ Gold", "atx_version": "3.0",
+        }],
+    }
+    before = autobuild._cache_fingerprint(base)
+    changed_storage = {
+        **base,
+        "storage": [dict(base["storage"][0], interface="M.2 (M)")],
+    }
+    changed_memory = {
+        **base,
+        "memory": [dict(base["memory"][0], error_correction="ECC")],
+    }
+    changed_psu = {
+        **base,
+        "psu": [dict(base["psu"][0], atx_version="3.1")],
+    }
+    assert autobuild._cache_fingerprint(changed_storage) != before
+    assert autobuild._cache_fingerprint(changed_memory) != before
+    assert autobuild._cache_fingerprint(changed_psu) != before
+
+
 def test_build_returns_closest_when_budget_is_too_low():
     cache = {
         "cpus": [{"name": "AMD Ryzen 5 7600", "price": 100, "mark": 20000,

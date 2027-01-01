@@ -17,7 +17,9 @@ function fmt(v){ if(v===null||v===undefined) return ""; if(typeof v==="number") 
 async function render(){
   const builds = getBuilds();
   const container = document.getElementById("list");
-  if (!builds.length){ document.getElementById("msg").textContent = "No saved builds yet. Create one on the Build page."; return; }
+  const msg = document.getElementById("msg");
+  if (msg) msg.textContent = "";
+  if (!builds.length){ container.innerHTML = ""; if (msg) msg.textContent = "No saved builds yet. Create one on the Build page."; return; }
   let html = "";
   for (let i=0;i<builds.length;i++){
     const b = builds[i];
@@ -34,16 +36,20 @@ async function render(){
   }
   container.innerHTML = html;
 }
-function delBuild(i){
+async function delBuild(i){
   const builds = getBuilds();
   builds.splice(i,1);
   saveBuilds(builds);
+  if (HAS_ACCOUNT_COOKIE && typeof window.accountPush === "function") {
+    await window.accountPush(true);
+  }
   render();
 }
 document.getElementById("list").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-delete]");
   if (button) delBuild(Number(button.dataset.delete));
 });
+document.addEventListener("account:ready", () => render());
 render();
 </script>
 {% endblock %}

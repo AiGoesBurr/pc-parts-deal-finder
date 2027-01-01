@@ -10,7 +10,7 @@ Usage:
     python scripts/reverse_api_discover.py --list
     python scripts/reverse_api_discover.py passmark-cpu --dry-run
     python scripts/reverse_api_discover.py microcenter --print-command
-    python scripts/reverse_api_discover.py techpowerup --output-dir .rae-runs
+    python scripts/reverse_api_discover.py techpowerup --output-dir "$TEMP/rae-runs"
 
 Safety:
     * Only capture public pages. Respect each site's terms and robots policy.
@@ -35,6 +35,39 @@ DEFAULT_TOOL = (
     "uvx", "--from", "reverse-api-engineer==0.20.0",
     "reverse-api-engineer",
 )
+SUBPROCESS_TIMEOUT = 1800
+SAFE_ENV_KEYS = {
+    "PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "COMSPEC", "TEMP", "TMP",
+    "APPDATA", "LOCALAPPDATA", "LANG", "LC_ALL", "TERM", "PYTHONIOENCODING",
+    "VIRTUAL_ENV", "CONDA_PREFIX",
+}
+SAFE_ENV_PREFIXES = (
+    "UV_", "OPENAI_", "ANTHROPIC_", "GEMINI_", "GOOGLE_API_KEY",
+    "AZURE_OPENAI_", "OLLAMA_", "REVERSE_API_",
+)
+
+
+def _tool_env():
+    """Pass only tool-runtime and model-auth variables, not unrelated tokens."""
+    env = {}
+    for key, value in os.environ.items():
+        upper = key.upper()
+        if upper in SAFE_ENV_KEYS or any(upper.startswith(prefix) for prefix in SAFE_ENV_PREFIXES):
+            env[key] = value
+    return env
+
+
+def _repo_root():
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _is_inside_repo(path):
+    try:
+        root = os.path.realpath(_repo_root())
+        candidate = os.path.realpath(os.path.abspath(path))
+        return os.path.commonpath([root, candidate]) == root
+    except (OSError, ValueError):
+        return True
 
 TARGETS = {
     "pcpartpicker": {
@@ -171,6 +204,8 @@ def main(argv=None):
                         help="validate tool/config/URL without opening a browser")
     parser.add_argument("--output-dir", help="directory for the generated capture/client")
     parser.add_argument("--tool", help="override the uvx command prefix")
+    parser.add_argument("--allow-in-repo-output", action="store_true",
+                        help="allow output inside the repository (not recommended)")
     parser.add_argument("--print-command", action="store_true",
                         help="print the command without running it")
     args = parser.parse_args(argv)
@@ -180,6 +215,12 @@ def main(argv=None):
         return 0
     if not args.target:
         parser.error("choose a target or pass --list")
+    if (args.output_dir and not args.allow_in_repo_output
+            and _is_inside_repo(args.output_dir)):
+        parser.error(
+            "output directory must be outside the repository; use a temp dir "
+            "or pass --allow-in-repo-output"
+        )
 
     command = build_command(
         args.target,
@@ -197,7 +238,20 @@ def main(argv=None):
             file=sys.stderr,
         )
         return 2
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", env=_tool_env(), timeout=SUBPROCESS_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        print(
+            f"reverse-api-engineer timed out after {SUBPROCESS_TIMEOUT}s",
+            file=sys.stderr,
+        )
+        return 124
+    except OSError as exc:
+        print(f"could not run reverse-api-engineer: {exc}", file=sys.stderr)
+        return 2
     if result.stdout:
         print(result.stdout.rstrip())
     if result.stderr:

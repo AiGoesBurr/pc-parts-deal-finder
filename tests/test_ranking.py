@@ -23,6 +23,10 @@ def test_model_keys():
     assert ranking.gpu_model_key("ASUS TUF Gaming GeForce RTX 5070 Ti OC") == "rtx5070ti"
     assert ranking.gpu_model_key("Sapphire PULSE Radeon RX 9070 XT 16GB") == "rx9070xt"
     assert ranking.gpu_model_key("ASRock Challenger Arc B570 10GB") == "arcb570"
+    assert ranking.cpu_model_key("AMD Ryzen 5 9000 9600 Hexa-core Processor") == "ryzen59600"
+    assert ranking.cpu_model_key("AMD Ryzen 5 9000 9400F 6-Core Processor") == "ryzen59400f"
+    assert ranking.cpu_model_key("AMD Ryzen 7 9000 Series 9800X3D 8-Core Processor") == "ryzen79800x3d"
+    assert ranking.cpu_model_key("AMD Ryzen 5 9000 9600 Hexa-core") != ranking.cpu_model_key("AMD Ryzen 5 9000 9400F 6-Core")
     assert ranking.gpu_model_key("Radeon RX 7650 GRE") == "rx7650gre"
     assert ranking.gpu_model_key("GeForce RTX 4070 Ti SUPER") == "rtx4070tisuper"
     assert ranking.gpu_model_key("GeForce RTX 5090 D") == "rtx5090d"

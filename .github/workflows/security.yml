@@ -38,7 +38,9 @@ jobs:
       - name: SCA (Python)
         # Pillow 13.0.0 has no fixed release yet for CVE-2026-137940
         # (ImageMath INT32_MIN / -1); this app never uses ImageMath.
-        run: pip-audit -r requirements.txt -r requirements-push.txt --ignore-vuln CVE-2026-137940
+        run: |
+          pip-audit -r requirements.txt -r requirements-push.txt --ignore-vuln CVE-2026-137940
+          pip-audit -r requirements-dev.txt
       - name: Secret scanning
         run: |
           detect-secrets scan --all-files \

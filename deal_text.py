@@ -8,7 +8,7 @@ _SKIP_BEFORE_RE = re.compile(
     r"starts?\s+at|between|before)\s*(?:price)?\s*:?\s*$"
 )
 _SKIP_AFTER_RE = re.compile(
-    r"\s*(?:off|less|savings|gift\s*card|rebate|coupon|store\s*credit)\b"
+    r"\s*(?:off|less|savings|(?:e-?\s*)?gift\s*card|rebate|coupon|store\s*credit)\b"
 )
 # A plus immediately after the amount ($35+ Free Shipping) marks a purchase
 # threshold, while a spaced plus ($2,499.99 + Free Shipping) is a real price.
@@ -21,7 +21,7 @@ _POSTFIX_THRESHOLD_AFTER_RE = re.compile(
 )
 _MAX_SAVINGS_BEFORE_RE = re.compile(r"\bsave\s+up\s+to\s*$")
 _NON_PRICE_BEFORE_RE = re.compile(
-    r"(?:gift\s*card|coupon|rebate|store\s*credit)\s*$"
+    r"(?:e-?\s*)?(?:gift\s*card|coupon|rebate|store\s*credit)\s*$"
 )
 _THRESHOLD_BEFORE_RE = re.compile(
     r"(?:\bfree\s+shipping\s+(?:on|over|above|of)|"
@@ -53,8 +53,6 @@ def parse_price(title):
         if _POSTFIX_THRESHOLD_AFTER_RE.match(after):
             continue
         if _NON_PRICE_BEFORE_RE.search(before):
-            continue
-        if "gift card" in before or "rebate" in before:
             continue
         if _MAX_SAVINGS_BEFORE_RE.search(before):
             continue

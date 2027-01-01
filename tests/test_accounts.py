@@ -171,6 +171,7 @@ def test_account_request_magic_does_not_hold_lock_during_upstash_calls(
 
 
 def test_account_session_cookie_is_secure_and_httponly(monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://pc-parts-an-deals.foo")
     monkeypatch.setattr(
         accounts, "verify_magic",
         lambda token: ({"email": "cookie@example.com"}, "test-session-token"),
@@ -188,6 +189,7 @@ def test_account_session_cookie_is_secure_and_httponly(monkeypatch):
 
 
 def test_account_routes_require_a_session_and_save_state(tmp_path, monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://example.com")
     monkeypatch.setattr(accounts, "STORE_FILE", str(tmp_path / "accounts.json"))
     monkeypatch.setattr(accounts.upstash, "configured", lambda: False)
     sent = []
@@ -218,3 +220,47 @@ def test_account_routes_require_a_session_and_save_state(tmp_path, monkeypatch):
     assert updated.get_json()["state"]["region"] == "ca"
     assert client.post("/account/logout").status_code == 303
     assert client.get("/api/account").status_code == 401
+
+
+def test_login_csrf_foreign_origin_is_rejected(monkeypatch):
+    import app as app_module
+    app_module._RATE_BUCKETS.clear()
+    called = []
+    monkeypatch.setattr(
+        accounts, "verify_magic", lambda token: called.append(token) or (None, None)
+    )
+    client = app.test_client()
+    response = client.post(
+        "/account/verify", data={"token": "attacker-token"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert response.status_code == 403
+    assert called == []
+    same_origin = client.post(
+        "/account/verify", data={"token": "attacker-token"},
+        headers={"Origin": "http://localhost"},
+    )
+    assert same_origin.status_code != 403
+    assert called == ["attacker-token"]
+
+
+def test_account_login_fails_closed_without_canonical_origin(monkeypatch):
+    import app as app_module
+    app_module._RATE_BUCKETS.clear()
+    monkeypatch.delenv("SITE_URL", raising=False)
+    monkeypatch.delenv("ALERT_BASE_URL", raising=False)
+    monkeypatch.setattr(app_module.alert_store, "BASE_URL", "")
+    sent = []
+    monkeypatch.setattr(
+        accounts, "request_magic", lambda email, base_url: sent.append((email, base_url)) or True
+    )
+    client = app.test_client()
+    # Foreign Host on an email/session route is rejected when unconfigured.
+    bad_host = client.post(
+        "/account/login", data={"email": "victim@example.com"},
+        base_url="http://evil.example",
+    )
+    assert bad_host.status_code == 400
+    ok = client.post("/account/login", data={"email": "victim@example.com"})
+    assert ok.status_code == 200
+    assert sent == []

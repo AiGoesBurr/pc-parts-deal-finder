@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-56GPPMV3"></script>
+{% set no_analytics = request.endpoint in ('account_verify', 'alerts_manage', 'alerts_confirm', 'alerts_unsubscribe', 'newsletter_confirm', 'newsletter_unsubscribe') %}
+{% if not no_analytics %}
 <script nonce="{{ csp_nonce }}">
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  window.GTM_URL = "https://www.googletagmanager.com/gtm.js?id=GTM-56GPPMV3";
 </script>
+{% endif %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
 <meta name="description" content="{{ meta_description|default('Compare PC parts by value: CPUs, GPUs, RAM, storage, PSUs and more, ranked by benchmark score per dollar. Track prices and find the best deals.') }}">
@@ -244,7 +247,13 @@ function regionPath(path){
   if (!REGION_PREFIX || path === REGION_PREFIX || path.startsWith(REGION_PREFIX + "/")) return path;
   return REGION_PREFIX + path;
 }
-function setRegion(value){
+async function setRegion(value, fromAccount){
+  if (!fromAccount) {
+    try { sessionStorage.setItem("accountRegionChoice", value); } catch (err) {}
+    if (HAS_ACCOUNT_COOKIE && typeof window.accountPushRegion === "function") {
+      try { await window.accountPushRegion(value); } catch (err) {}
+    }
+  }
   document.cookie = "region=" + encodeURIComponent(value) + ";path=/;max-age=31536000;samesite=Lax";
   const prefix = new RegExp("^/(" + REGION_CODES.filter((code) => code !== "us").join("|") + ")(?=/|$)");
   const path = window.location.pathname.replace(prefix, "") || "/";
@@ -263,6 +272,8 @@ function setRegion(value){
   let account = null;
   let timer = null;
   let applying = false;
+  let readyResolve;
+  const readyPromise = new Promise((resolve) => { readyResolve = resolve; });
 
   function readList(key) {
     return readStoredList(key);
@@ -272,23 +283,23 @@ function setRegion(value){
     try { localStorage.setItem(key, JSON.stringify(value)); }
     finally { applying = false; }
   }
-  function accountPayload() {
+  function accountPayload(regionOverride) {
     return {
-      region: CURRENT_REGION,
+      region: regionOverride || CURRENT_REGION,
       region_set: true,
       alerts_opt_in: Boolean(account && account.state && account.state.alerts_opt_in),
       watchlist: readList(WATCH_KEY),
       saved_builds: readList(BUILD_KEY),
     };
   }
-  async function push(force) {
+  async function push(force, regionOverride) {
     if (!account) return null;
     try {
       const response = await fetch("/api/account/state", {
         method: "POST",
         credentials: "same-origin",
         headers: {"Content-Type": "application/json", "Accept": "application/json"},
-        body: JSON.stringify(accountPayload()),
+        body: JSON.stringify(accountPayload(regionOverride)),
       });
       if (!response.ok) return null;
       const payload = await response.json();
@@ -304,88 +315,101 @@ function setRegion(value){
     timer = setTimeout(() => push(false), 900);
   }
   async function sync(force) {
-    let payload = null;
     try {
-      const response = await fetch("/api/account", {
-        credentials: "same-origin",
-        headers: {"Accept": "application/json"},
-      });
-      if (!response.ok) return null;
-      payload = await response.json();
-    } catch (err) {
-      return null;
-    }
-    const state = payload.state || {};
-    account = payload;
-    window.ACCOUNT = payload;
-
-    if (state.region_set && state.region && state.region !== CURRENT_REGION) {
-      let alreadyApplied = false;
-      try { alreadyApplied = sessionStorage.getItem(REGION_GUARD) === state.region; } catch (err) {}
-      if (!alreadyApplied) {
-        try { sessionStorage.setItem(REGION_GUARD, state.region); } catch (err) {}
-        setRegion(state.region);
-        return payload;
+      let payload = null;
+      try {
+        const response = await fetch("/api/account", {
+          credentials: "same-origin",
+          headers: {"Accept": "application/json"},
+        });
+        if (!response.ok) return null;
+        payload = await response.json();
+      } catch (err) {
+        return null;
       }
-    }
+      const state = payload.state || {};
+      account = payload;
+      window.ACCOUNT = payload;
 
-    const localWatch = readList(WATCH_KEY);
-    const localBuilds = readList(BUILD_KEY);
-    const mergedWatch = [];
-    const watchIndex = new Map();
-    for (const item of localWatch) {
-      if (!item || !item.cat || !item.name) continue;
-      const key = String(item.cat) + "|" + String(item.name).toLowerCase();
-      if (watchIndex.has(key)) continue;
-      watchIndex.set(key, mergedWatch.length);
-      mergedWatch.push({cat: item.cat, name: item.name, threshold: item.threshold});
-    }
-    let needsPush = false;
-    for (const item of state.watchlist || []) {
-      if (!item || !item.cat || !item.name) continue;
-      const key = String(item.cat) + "|" + String(item.name).toLowerCase();
-      if (watchIndex.has(key)) {
-        const current = mergedWatch[watchIndex.get(key)];
-        if (item.threshold !== null && item.threshold !== undefined) current.threshold = item.threshold;
-      } else {
+      let regionChoice = null;
+      try { regionChoice = sessionStorage.getItem("accountRegionChoice"); } catch (err) {}
+      if (state.region_set && state.region && state.region !== CURRENT_REGION) {
+        if (regionChoice === CURRENT_REGION) {
+          // The user just chose this region explicitly; update the server
+          // instead of bouncing the browser back to the old account region.
+          await push(true);
+        } else {
+          let alreadyApplied = false;
+          try { alreadyApplied = sessionStorage.getItem(REGION_GUARD) === state.region; } catch (err) {}
+          if (!alreadyApplied) {
+            try { sessionStorage.setItem(REGION_GUARD, state.region); } catch (err) {}
+            window.__accountRedirecting = true;
+            setRegion(state.region, true);
+            return payload;
+          }
+        }
+      }
+
+      const localWatch = readList(WATCH_KEY);
+      const localBuilds = readList(BUILD_KEY);
+      const mergedWatch = [];
+      const watchIndex = new Map();
+      for (const item of localWatch) {
+        if (!item || !item.cat || !item.name) continue;
+        const key = String(item.cat) + "|" + String(item.name).toLowerCase();
+        if (watchIndex.has(key)) continue;
         watchIndex.set(key, mergedWatch.length);
         mergedWatch.push({cat: item.cat, name: item.name, threshold: item.threshold});
-        needsPush = true;
       }
-    }
-    const mergedBuilds = [];
-    const buildIndex = new Map();
-    for (const build of localBuilds) {
-      if (!build || !build.name) continue;
-      const key = String(build.name).toLowerCase();
-      if (buildIndex.has(key)) continue;
-      buildIndex.set(key, mergedBuilds.length);
-      mergedBuilds.push(build);
-    }
-    for (const build of state.saved_builds || []) {
-      if (!build || !build.name) continue;
-      const key = String(build.name).toLowerCase();
-      if (buildIndex.has(key)) mergedBuilds[buildIndex.get(key)] = build;
-      else {
+      let needsPush = false;
+      for (const item of state.watchlist || []) {
+        if (!item || !item.cat || !item.name) continue;
+        const key = String(item.cat) + "|" + String(item.name).toLowerCase();
+        if (watchIndex.has(key)) {
+          const current = mergedWatch[watchIndex.get(key)];
+          if (item.threshold !== null && item.threshold !== undefined) current.threshold = item.threshold;
+        } else {
+          watchIndex.set(key, mergedWatch.length);
+          mergedWatch.push({cat: item.cat, name: item.name, threshold: item.threshold});
+          needsPush = true;
+        }
+      }
+      const mergedBuilds = [];
+      const buildIndex = new Map();
+      for (const build of localBuilds) {
+        if (!build || !build.name) continue;
+        const key = String(build.name).toLowerCase();
+        if (buildIndex.has(key)) continue;
         buildIndex.set(key, mergedBuilds.length);
         mergedBuilds.push(build);
+      }
+      for (const build of state.saved_builds || []) {
+        if (!build || !build.name) continue;
+        const key = String(build.name).toLowerCase();
+        if (buildIndex.has(key)) mergedBuilds[buildIndex.get(key)] = build;
+        else {
+          buildIndex.set(key, mergedBuilds.length);
+          mergedBuilds.push(build);
+          needsPush = true;
+        }
+      }
+      const localWatchJson = JSON.stringify(localWatch);
+      const localBuildsJson = JSON.stringify(localBuilds);
+      if (JSON.stringify(mergedWatch) !== localWatchJson) {
+        writeList(WATCH_KEY, mergedWatch);
         needsPush = true;
       }
+      if (JSON.stringify(mergedBuilds) !== localBuildsJson) {
+        writeList(BUILD_KEY, mergedBuilds);
+        needsPush = true;
+      }
+      if (!state.region_set) needsPush = true;
+      if (needsPush || force === true) schedulePush();
+      document.dispatchEvent(new CustomEvent("account:ready", {detail: payload}));
+      return payload;
+    } finally {
+      readyResolve();
     }
-    const localWatchJson = JSON.stringify(localWatch);
-    const localBuildsJson = JSON.stringify(localBuilds);
-    if (JSON.stringify(mergedWatch) !== localWatchJson) {
-      writeList(WATCH_KEY, mergedWatch);
-      needsPush = true;
-    }
-    if (JSON.stringify(mergedBuilds) !== localBuildsJson) {
-      writeList(BUILD_KEY, mergedBuilds);
-      needsPush = true;
-    }
-    if (!state.region_set) needsPush = true;
-    if (needsPush || force === true) schedulePush();
-    document.dispatchEvent(new CustomEvent("account:ready", {detail: payload}));
-    return payload;
   }
 
   const originalSetItem = localStorage.setItem.bind(localStorage);
@@ -394,7 +418,23 @@ function setRegion(value){
     if (!applying && (key === WATCH_KEY || key === BUILD_KEY)) schedulePush();
   };
   window.accountSync = sync;
-  window.accountPush = push;
+  window.accountPush = async function (force) {
+    if (HAS_ACCOUNT_COOKIE && !account) {
+      try { await readyPromise; } catch (err) {}
+    }
+    return push(force);
+  };
+  window.accountPushRegion = async function (region) {
+    if (HAS_ACCOUNT_COOKIE && !account) {
+      try { await readyPromise; } catch (err) {}
+    }
+    if (!account) return null;
+    if (account.state) {
+      account.state.region = region;
+      account.state.region_set = true;
+    }
+    return push(true, region);
+  };
   window.accountSetOptIn = function (value) {
     if (account && account.state) account.state.alerts_opt_in = Boolean(value);
   };
@@ -408,6 +448,14 @@ function applyTheme(t){
 function toggleTheme(){ const cur = document.body.classList.contains("light") ? "light" : "dark"; const next = cur==="light"?"dark":"light"; localStorage.setItem("theme", next); applyTheme(next); }
 (function(){ applyTheme(localStorage.getItem("theme") || "dark"); })();
 
+function loadAnalytics(){
+  if (!window.GTM_URL || window.__gtmLoaded) return;
+  window.__gtmLoaded = true;
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = window.GTM_URL;
+  document.head.appendChild(s);
+}
 function loadAds(){
   if (!ADSENSE_CLIENT || window.__adsLoaded) return;
   window.__adsLoaded = true;
@@ -417,27 +465,36 @@ function loadAds(){
   s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ADSENSE_CLIENT);
   document.head.appendChild(s);
 }
+function loadConsentedTrackers(){
+  loadAnalytics();
+  loadAds();
+}
 function setConsent(value){
   localStorage.setItem("cookieConsent", value);
   const banner = document.getElementById("cookieBanner");
   if (banner) banner.style.display = "none";
-  if (value === "accepted") loadAds();
+  if (value === "accepted") loadConsentedTrackers();
 }
-(function(){
+function initConsentAndControls(){
   const consent = localStorage.getItem("cookieConsent");
-  if (consent === "accepted" || consent === "1") loadAds();
+  if (consent === "accepted" || consent === "1") loadConsentedTrackers();
   if (!consent) {
     const banner = document.getElementById("cookieBanner");
     if (banner) banner.style.display = "block";
   }
-})();
-const regionSelect = document.getElementById("regionSelect");
-if (regionSelect) regionSelect.addEventListener("change", (event) => setRegion(event.target.value));
-const themeToggle = document.getElementById("themeToggle");
-if (themeToggle) themeToggle.addEventListener("click", toggleTheme);
-document.querySelectorAll("[data-consent]").forEach((button) => {
-  button.addEventListener("click", () => setConsent(button.dataset.consent));
-});
+  document.querySelectorAll("[data-consent]").forEach((button) => {
+    button.addEventListener("click", () => setConsent(button.dataset.consent));
+  });
+  const regionSelect = document.getElementById("regionSelect");
+  if (regionSelect) regionSelect.addEventListener("change", (event) => setRegion(event.target.value));
+  const themeToggle = document.getElementById("themeToggle");
+  if (themeToggle) themeToggle.addEventListener("click", toggleTheme);
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initConsentAndControls);
+} else {
+  initConsentAndControls();
+}
 </script>
 <script nonce="{{ csp_nonce }}">
 (function(){

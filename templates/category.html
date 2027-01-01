@@ -157,18 +157,35 @@ async function showHistory(name){
   document.getElementById("histMsg").textContent = "Loading...";
   const modal = new bootstrap.Modal(document.getElementById("histModal"));
   modal.show();
-  const res = await fetch("/api/history?cat="+CAT+"&name="+encodeURIComponent(name)+"&region="+encodeURIComponent("{{ region }}"));
-  const j = await res.json();
-  const hist = j.history || [];
-  if (hist.length < 2){ document.getElementById("histMsg").textContent = "Not enough price history yet (need 2+ snapshots)."; return; }
-  document.getElementById("histMsg").textContent = hist.length + " snapshots.";
-  const ctx = document.getElementById("histChart").getContext("2d");
-  if (window._histChart) window._histChart.destroy();
-  window._histChart = new Chart(ctx, {
-    type: "line",
-    data: { labels: hist.map(h=>new Date(h.ts*1000).toLocaleDateString()), datasets: [{ label: "Price", data: hist.map(h=>h.price), borderColor: "#60a5fa", tension: 0.2 }] },
-    options: { responsive: true, plugins: { legend: { display: false } } }
-  });
+  function clearChart(){
+    if (window._histChart) {
+      window._histChart.destroy();
+      window._histChart = null;
+    }
+    const canvas = document.getElementById("histChart");
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  try {
+    const res = await fetch("/api/history?cat="+CAT+"&name="+encodeURIComponent(name)+"&region="+encodeURIComponent("{{ region }}"));
+    if (!res.ok) throw new Error("history request failed");
+    const j = await res.json();
+    const hist = j.history || [];
+    clearChart();
+    if (hist.length < 2){ document.getElementById("histMsg").textContent = "Not enough price history yet (need 2+ snapshots)."; return; }
+    document.getElementById("histMsg").textContent = hist.length + " snapshots.";
+    const ctx = document.getElementById("histChart").getContext("2d");
+    window._histChart = new Chart(ctx, {
+      type: "line",
+      data: { labels: hist.map(h=>new Date(h.ts*1000).toLocaleDateString()), datasets: [{ label: "Price", data: hist.map(h=>h.price), borderColor: "#60a5fa", tension: 0.2 }] },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+  } catch (err) {
+    clearChart();
+    document.getElementById("histMsg").textContent = "Could not load price history.";
+  }
 }
 const PAGE_SIZE = 100;
 const INITIAL = new URLSearchParams(location.search);
@@ -534,5 +551,6 @@ fetch("/api/meta/"+CAT+"?region="+encodeURIComponent(REGION)).then(r=>r.json()).
 });
 
 loadData();
+document.addEventListener("account:ready", () => { if (allRows.length) render(); });
 </script>
 {% endblock %}

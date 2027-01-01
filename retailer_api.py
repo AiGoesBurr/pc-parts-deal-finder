@@ -16,12 +16,15 @@ does not need a custom adapter for every provider.
 
 import csv
 import io
+import json
 import logging
 import os
 import time
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 import requests
+
+import http_limits
 
 logger = logging.getLogger(__name__)
 TIMEOUT = (3.05, 10)
@@ -154,16 +157,22 @@ def _safe_url(url):
 
 def _fetch_feed(name, url):
     started = time.time()
+    response = None
     try:
-        response = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+        response = requests.get(url, headers=HEADERS, timeout=TIMEOUT, stream=True)
         response.raise_for_status()
         content_type = (response.headers.get("Content-Type") or "").lower()
-        text = response.text
-        if "json" in content_type or text.lstrip().startswith(("[", "{")):
+        raw = http_limits.read_bytes(response, max_bytes=http_limits.DEFAULT_MAX_BYTES)
+        if not raw and callable(getattr(response, "json", None)):
             payload = response.json()
             rows = _rows_from_payload(payload)
         else:
-            rows = list(csv.DictReader(io.StringIO(text)))
+            text = raw.decode("utf-8-sig", errors="replace")
+            if "json" in content_type or text.lstrip().startswith(("[", "{")):
+                payload = json.loads(text)
+                rows = _rows_from_payload(payload)
+            else:
+                rows = list(csv.DictReader(io.StringIO(text)))
         items = [
             item for item in (
                 _normalize(row, name) for row in rows[:MAX_FEED_ROWS]
@@ -176,6 +185,9 @@ def _fetch_feed(name, url):
             name, type(exc).__name__, _safe_url(url),
         )
         return [], "feed request failed", round(time.time() - started, 2)
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
 
 
 def _fetch_bestbuy():

@@ -21,12 +21,17 @@ def existing_cache_paths(data_dir, region="us"):
 
 def find_cache(data_dir, region="us"):
     paths = existing_cache_paths(data_dir, region)
-    # Prefer plain JSON when both a local JSON and a committed .gz exist; the
-    # importer updates all existing copies anyway.
-    for path in paths:
-        if path.endswith(".json"):
-            return path
-    return paths[0] if paths else None
+    if not paths:
+        return None
+    # Match cache.load_cache: use the newest snapshot. An older local plain JSON
+    # must not shadow a newer committed .gz snapshot and roll back the dataset.
+    def _mtime(path):
+        try:
+            return os.path.getmtime(path)
+        except OSError:
+            return 0.0
+
+    return max(paths, key=_mtime)
 
 
 def load_json(path):

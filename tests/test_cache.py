@@ -316,3 +316,70 @@ def test_passmark_price_timestamp_survives_override_cleanup():
     assert overridden["price"] == 444.0
     assert overridden["price_source"] == "Newegg"
     assert overridden["price_updated"] == "2027-01-01T12:00:00+00:00"
+
+
+def test_price_history_same_day_snapshot_is_replaced(tmp_path, monkeypatch):
+    path = tmp_path / "price_history_us.json"
+    monkeypatch.setattr(cache, "_history_path", lambda region="us": str(path))
+    cache._save_history([
+        {"date": "2027-01-01", "ts": 1, "prices": {"cpus": {"CPU": 100}}},
+    ], "us")
+    changed = cache._record_price_history(
+        "us", {"cpus": [{"name": "CPU", "price": 80}]}, retained_keys=()
+    )
+    assert changed is True
+    history = cache._load_history("us")
+    assert len(history) == 1
+    assert history[0]["prices"]["cpus"]["CPU"] == 80
+    assert history[0]["ts"] > 1
+
+
+def test_partial_refresh_merges_price_history(tmp_path, monkeypatch):
+    path = tmp_path / "price_history_us.json"
+    monkeypatch.setattr(cache, "_history_path", lambda region="us": str(path))
+    cache._save_history([
+        {"date": "2026-12-31", "ts": 1, "prices": {"cpus": {"CPU": 111}}},
+    ], "us")
+    # A partial refresh merges only fresh categories and later complete refresh
+    # replaces today's snapshot with the canonical full set.
+    changed = cache._record_price_history(
+        "us", {"cpus": [{"name": "CPU", "price": 100}]},
+        retained_keys=(), today="2027-01-01", replace=False,
+    )
+    assert changed is True
+    history = cache._load_history("us")
+    assert history[-1]["prices"]["cpus"]["CPU"] == 100
+    changed = cache._record_price_history(
+        "us", {"cpus": [{"name": "CPU", "price": 90}],
+               "gpus": [{"name": "GPU", "price": 500}]},
+        retained_keys=(), today="2027-01-01", replace=True,
+    )
+    assert changed is True
+    history = cache._load_history("us")
+    assert len(history) == 2
+    assert history[-1]["prices"]["cpus"]["CPU"] == 90
+    assert history[-1]["prices"]["gpus"]["GPU"] == 500
+
+
+def test_stale_override_does_not_shadow_fresh_scrape_price():
+    payload = {
+        "cpus": [{
+            "name": "AMD Ryzen 7 9800X3D",
+            "price": 418.0,
+            "mark": 36000,
+            "source": "PassMark CPU Benchmarks",
+            "price_updated": "2027-01-01T10:00:00+00:00",
+        }],
+        "gpus": [],
+    }
+    cache._apply_price_overrides(payload, {"cpu_prices": [{
+        "key": "ryzen79800x3d",
+        "price": 300.0,
+        "source": "Newegg",
+        "link": "https://example.com/old",
+        "updated": "2026-11-28T22:45:20+00:00",
+    }]})
+    row = payload["cpus"][0]
+    assert row["price"] == 418.0
+    assert "price_source" not in row
+    assert row["price_updated"] == "2027-01-01T10:00:00+00:00"

@@ -64,6 +64,65 @@ CPU_JUNK_RE = re.compile(
     r"legion|nuc|windows)\b"
 )
 CPU_TERMS_RE = re.compile(r"\b(?:processor|cpu|socket|lga|am4|am5)\b")
+GENERIC_MODEL_TOKENS = {
+    "atx", "psu", "power", "supply", "desktop", "computer", "case",
+    "motherboard", "cpu", "gpu", "memory", "ram", "ssd", "hdd", "nvme",
+    "modular", "gold", "bronze", "platinum", "silver", "titanium", "watt",
+    "watts", "w",
+}
+
+
+def _parse_memory_speed_mhz(text):
+    value = str(text or "")
+    match = re.search(r"\b(\d{4,5})\s*(?:mt/s|mhz)\b", value, re.I)
+    if match:
+        return int(match.group(1))
+    match = re.search(r"\bddr[2-5][\s\-/]*(\d{3,5})\b", value, re.I)
+    if match:
+        return int(match.group(1))
+    match = re.search(r"\bpc[2-5][\s\-/]*(\d{4,5})\b", value, re.I)
+    if match:
+        return int(match.group(1)) // 8
+    return None
+
+
+def _parse_cas_timing(text):
+    match = re.search(r"\bcl[\s\-]*(\d{1,2})\b", str(text or ""), re.I)
+    return int(match.group(1)) if match else None
+
+
+def _parse_memory_modules(text):
+    match = re.search(
+        r"\(?\s*(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*gb\b",
+        str(text or ""),
+        re.I,
+    )
+    if not match:
+        return None
+    try:
+        return int(match.group(1)), float(match.group(2))
+    except ValueError:
+        return None
+
+
+def _has_unrequested_variant(req, product_info):
+    """Reject listings whose model phrase is extended by an unrequested variant."""
+    run = req.get("model_tokens") or []
+    tokens = product_info.get("token_list") or []
+    row_tokens = req.get("row_tokens") or set(run)
+    variants = newegg_quote.VARIANT_QUALIFIERS_BY_CATEGORY.get(req["category"], ())
+    span = len(run)
+    if not span or span > len(tokens):
+        return False
+    for index in range(len(tokens) - span + 1):
+        if tokens[index:index + span] != run:
+            continue
+        nxt = index + span
+        if nxt < len(tokens):
+            candidate = tokens[nxt]
+            if candidate in variants and candidate not in row_tokens:
+                return True
+    return False
 CPU_QUERIES = [
     "CPU processor", "AMD Ryzen processor", "Intel Core processor",
     "Ryzen 5 CPU", "Ryzen 7 CPU", "Ryzen 9 CPU",
@@ -386,6 +445,13 @@ def _catalog_row_requirements(row, category):
     brand_tokens = set(_tokens(brand)) - {"inc", "co", "corporation", "ltd", "the"}
     if not brand_tokens:
         return None
+    # Reject malformed rows whose "brand" is only a wattage value (e.g.
+    # "850W,"); otherwise any same-wattage product can match on generic tokens.
+    if not any(
+        re.search(r"[a-z]", tok) and not re.fullmatch(r"\d+(?:\.\d+)?w", tok)
+        for tok in brand_tokens
+    ):
+        return None
     model_field = str(row.get("model") or "").strip()
     if model_field:
         model_text = model_field
@@ -399,10 +465,14 @@ def _catalog_row_requirements(row, category):
     model_tokens = _tokens(model_text)
     if not model_tokens:
         return None
+    if set(model_tokens) <= GENERIC_MODEL_TOKENS:
+        return None
+    full_text = f"{row.get('name') or ''} {row.get('model') or ''}"
     req = {
         "category": category,
         "brand_tokens": brand_tokens,
         "model_tokens": model_tokens,
+        "row_tokens": set(_tokens(full_text)),
         "row": row,
     }
     if category == "memory":
@@ -412,6 +482,9 @@ def _catalog_row_requirements(row, category):
             capacity = 0
         req["capacity"] = capacity if capacity > 0 else None
         req["ddr"] = str(row.get("module_type") or "").lower().replace(" ", "")
+        if not req["ddr"]:
+            ddr_match = re.search(r"\bddr([45])\b", full_text, re.I)
+            req["ddr"] = f"ddr{ddr_match.group(1)}" if ddr_match else ""
         try:
             speed = float(row.get("speed_ghz") or 0)
         except (TypeError, ValueError):
@@ -419,12 +492,27 @@ def _catalog_row_requirements(row, category):
         req["speed_mhz"] = (
             round(speed if speed >= 100 else speed * 1000) if speed > 0 else None
         )
+        if req["speed_mhz"] is None:
+            req["speed_mhz"] = _parse_memory_speed_mhz(full_text)
         try:
             cas = float(row.get("cas_timing") or 0)
         except (TypeError, ValueError):
             cas = 0
         req["cas"] = int(round(cas)) if cas > 0 else None
-        req["modules"] = row.get("modules")
+        if req["cas"] is None:
+            req["cas"] = _parse_cas_timing(full_text)
+        modules = row.get("modules")
+        try:
+            module_size = float(row.get("module_size_gb") or 0)
+        except (TypeError, ValueError):
+            module_size = 0.0
+        parsed_modules = _parse_memory_modules(full_text)
+        if not modules and parsed_modules:
+            modules = parsed_modules[0]
+        if module_size <= 0 and parsed_modules:
+            module_size = parsed_modules[1]
+        req["modules"] = modules
+        req["module_size_gb"] = module_size if module_size > 0 else None
     elif category == "storage":
         try:
             capacity = float(row.get("capacity_gb") or 0)
@@ -486,8 +574,14 @@ def _catalog_product_info(product):
             speed_mhz = int(speed_match.group(1))
         except ValueError:
             speed_mhz = None
-    cl_match = re.search(r"\bcl[\s\-]*(\d{1,2})\b", low)
-    cl = int(cl_match.group(1)) if cl_match else None
+    else:
+        pc_match = re.search(r"\bpc[2-5][\s\-/]*(\d{4,5})\b", low)
+        if pc_match:
+            try:
+                speed_mhz = int(pc_match.group(1)) // 8
+            except ValueError:
+                speed_mhz = None
+    cl = _parse_cas_timing(low)
     token_list = _tokens(description)
     return {
         "desc": description,
@@ -500,6 +594,7 @@ def _catalog_product_info(product):
         "low": low,
         "speed_mhz": speed_mhz,
         "cl": cl,
+        "modules": newegg_quote._modules(description),
     }
 
 
@@ -507,6 +602,8 @@ def _catalog_matches(req, product_info):
     if not req["brand_tokens"] <= product_info["tokens"]:
         return False
     if not _contains_token_run(req["model_tokens"], product_info["token_list"]):
+        return False
+    if _has_unrequested_variant(req, product_info):
         return False
     category = req["category"]
     desc = product_info["desc"]
@@ -523,13 +620,22 @@ def _catalog_matches(req, product_info):
         if req["speed_mhz"] is not None:
             if product_info["speed_mhz"] != req["speed_mhz"]:
                 return False
-        if req["cas"] is not None and product_info["cl"] is not None:
+        if req["cas"] is not None:
             if product_info["cl"] != req["cas"]:
                 return False
         if req["modules"]:
-            modules = newegg_quote._modules(desc)
-            if modules and int(modules[0]) != int(req["modules"]):
-                return False
+            modules = product_info.get("modules")
+            if modules is None:
+                # Single-module kits are routinely listed without "(1 x NGB)";
+                # multi-module kits must prove their module layout.
+                if int(req["modules"]) != 1:
+                    return False
+            else:
+                if int(modules[0]) != int(req["modules"]):
+                    return False
+                if req.get("module_size_gb") is not None:
+                    if abs(float(modules[1]) - float(req["module_size_gb"])) > 0.01:
+                        return False
     elif category == "storage":
         if req["capacity"] is not None:
             cap = newegg_quote._capacity_gb(desc)
@@ -770,16 +876,7 @@ def _cpu_requirements(row):
 
 def _cpu_product_key(description):
     """Extract a canonical CPU key from a Newegg listing title."""
-    text = str(description or "")
-    # Some marketplace titles insert the series number before the model:
-    # "AMD Ryzen 5 9000 9600". ranking.cpu_model_key expects "Ryzen 5 9600".
-    text = re.sub(
-        r"\b(ryzen\s+(?:ai\s+)?(?:pro\s+)?[3579])\s+(?:5000|7000|8000|9000)\s+(?=\d{4}[a-z0-9]*)",
-        r"\1 ",
-        text,
-        flags=re.I,
-    )
-    return ranking.cpu_model_key(text)
+    return ranking.cpu_model_key(description)
 
 
 def _cpu_matches(req, product_info):
@@ -857,6 +954,7 @@ def refresh_cpu_pool(current_cache, modern_parts, *, workers=DEFAULT_WORKERS,
     )
     updates = []
     skipped_price = 0
+    sanity_skipped_keys = set()
     for key in sorted(target_rows):
         req = target_rows[key]
         matches = [product for product in products if _cpu_matches(req, product)]
@@ -868,6 +966,7 @@ def refresh_cpu_pool(current_cache, modern_parts, *, workers=DEFAULT_WORKERS,
         reason = _catalog_sanity_reason(old_price, best["price"])
         if reason:
             skipped_price += 1
+            sanity_skipped_keys.add(key)
             continue
         updates.append({
             "category": "cpu",
@@ -886,7 +985,11 @@ def refresh_cpu_pool(current_cache, modern_parts, *, workers=DEFAULT_WORKERS,
     matched_keys = {item["key"] for item in updates}
     pruned = []
     base_parts = copy.deepcopy(modern_parts)
-    if products:
+    # Only prune from a complete, error-free pool: a partial Newegg outage must
+    # not delete valid overrides for models whose query failed. Keep matches
+    # that were rejected by the sanity check, and only prune targeted keys.
+    prunable_keys = set(target_rows) - matched_keys - sanity_skipped_keys
+    if products and not errors:
         for list_key in CPU_OVERRIDE_LISTS:
             kept = []
             for entry in base_parts.get(list_key) or []:
@@ -894,7 +997,7 @@ def refresh_cpu_pool(current_cache, modern_parts, *, workers=DEFAULT_WORKERS,
                     kept.append(entry)
                     continue
                 key = entry.get("key")
-                if key and key not in matched_keys and _stale_override(entry, now):
+                if key in prunable_keys and _stale_override(entry, now):
                     pruned.append({
                         "list": list_key,
                         "key": key,
@@ -967,14 +1070,50 @@ def refresh(current_cache, modern_parts, *, workers=DEFAULT_WORKERS, search=None
             "status": result["status"],
         })
 
-    stamp = datetime.now(timezone.utc).isoformat()
-    new_parts = _apply_updates(modern_parts, updates, stamp) if updates else copy.deepcopy(modern_parts)
+    now = datetime.now(timezone.utc)
+    stamp = now.isoformat()
+    base_parts = copy.deepcopy(modern_parts)
+    pruned = []
+    if "gpu" in categories:
+        gpu_errors = any(
+            result.get("status") == "error"
+            for result in results
+            if result.get("target", {}).get("category") == "gpu"
+        )
+        if not gpu_errors:
+            matched_gpu = {
+                (item["key"], item.get("vram_gb"))
+                for item in updates if item["category"] == "gpu"
+            }
+            for list_key in ("gpu_prices", "pcpp_gpu_prices"):
+                kept = []
+                for entry in base_parts.get(list_key) or []:
+                    if not isinstance(entry, dict):
+                        kept.append(entry)
+                        continue
+                    key = entry.get("key")
+                    variant = (key, entry.get("vram_gb"))
+                    if (key and variant not in matched_gpu
+                            and _stale_override(entry, now)):
+                        pruned.append({
+                            "list": list_key,
+                            "key": key,
+                            "vram_gb": entry.get("vram_gb"),
+                            "price": entry.get("price"),
+                            "updated": entry.get("updated"),
+                        })
+                        continue
+                    kept.append(entry)
+                base_parts[list_key] = kept
+    new_parts = _apply_updates(base_parts, updates, stamp) if updates else base_parts
     summary = {
         "generated_at": stamp,
         "dry_run": bool(dry_run),
         "targets": len(targets),
         "matched": len(updates),
         "skipped": len(skipped),
+        "pruned": len(pruned),
+        "pruned_overrides": pruned,
         "updates": updates,
         "skipped_details": skipped,
     }

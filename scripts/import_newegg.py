@@ -627,8 +627,14 @@ def _merge_rows(existing, incoming, key_fn, fields, value_fn):
                 if m.get(field):
                     old[field] = m[field]
             old["source"] = "Newegg"
+            old["price_source"] = "Newegg"
+            old["price_link"] = old.get("link") or old.get("source_url")
+            old["price_updated"] = m.get("price_updated") or datetime.now(timezone.utc).isoformat()
             old["value"] = value_fn(old)
         else:
+            m.setdefault("price_source", "Newegg")
+            m.setdefault("price_link", m.get("link") or m.get("source_url"))
+            m.setdefault("price_updated", datetime.now(timezone.utc).isoformat())
             existing.append(m)
             index[key] = len(existing) - 1
 

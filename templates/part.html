@@ -363,6 +363,7 @@ document.addEventListener("account:ready", (event) => {
   });
   paintCompare();
   paint();
+  document.addEventListener("account:ready", () => paint());
   const alertForm = document.getElementById("alertForm");
   if (alertForm) {
     alertForm.addEventListener("submit", async (event) => {

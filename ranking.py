@@ -126,9 +126,22 @@ def _intel_gen(digits):
     return int(digits[:2]) if len(digits) == 5 else int(digits[0])
 
 
+def _normalize_cpu_name(name):
+    n = (name or "").lower()
+    # Marketplace titles sometimes insert the series number before the model:
+    # "Ryzen 5 9000 9600" / "Ryzen 7 9000 Series 9800X3D". Drop that redundant
+    # series token so every importer derives the same model key.
+    return re.sub(
+        r"\b(ryzen\s+(?:ai\s+)?(?:pro\s+)?[3579])\s+(?:5000|7000|8000|9000)(?:\s+series)?\s+(?=\d{4}[a-z0-9]*)",
+        r"\1 ",
+        n,
+        flags=re.I,
+    )
+
+
 def cpu_model_key(name):
     """Normalize a CPU name to a key shared by PassMark and Newegg listings."""
-    n = (name or "").lower()
+    n = _normalize_cpu_name(name)
     m = re.search(r"ryzen\s+(?:ai\s+)?(?:pro\s+)?(\d)\s+(\d{4}[a-z0-9]*)", n)
     if m:
         return f"ryzen{m.group(1)}{m.group(2)}"

@@ -212,6 +212,7 @@ def test_push_send_returns_503_when_store_is_unavailable(monkeypatch):
 
 
 def test_push_api_and_send_endpoint(tmp_path, monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://example.com")
     monkeypatch.setattr(push, "STORE_FILE", str(tmp_path / "push.json"))
     monkeypatch.setattr(push.upstash, "configured", lambda: False)
     monkeypatch.setattr(push, "enabled", lambda: True)

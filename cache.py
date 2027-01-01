@@ -1,6 +1,6 @@
 import copy, gzip, json, math, os, re, time, threading, logging
 logger = logging.getLogger("pcparts.cache")
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from ranking import cpu_model_key, gpu_model_key, looks_like_hdd_name
 
 REGION_CURRENCY = {"us":"USD","uk":"GBP","ca":"CAD","au":"AUD","de":"EUR","fr":"EUR","es":"EUR","it":"EUR","in":"INR","nz":"NZD","ie":"EUR","be":"EUR","se":"SEK"}
@@ -492,6 +492,41 @@ def _save_history(h, region="us"):
     except Exception as exc:
         logger.warning("could not save price history: %s", exc)
 
+def _record_price_history(region, payload, retained_keys=(), today=None,
+                          replace=True):
+    """Write today's snapshot; replace on complete scrape, merge on partial."""
+    from datetime import date
+    today = today or date.today().isoformat()
+    snap = {"date": today, "ts": time.time(), "region": region, "prices": {}}
+    retained = set(retained_keys)
+    for k, rows in (payload or {}).items():
+        if not isinstance(rows, list) or k in retained:
+            continue
+        pm = {}
+        for r in rows:
+            if isinstance(r, dict) and r.get("name") and r.get("price") is not None:
+                pm[_variant_key(k, r)] = r["price"]
+        if pm:
+            snap["prices"][k] = pm
+    if not snap["prices"]:
+        return False
+    h = [entry for entry in (_load_history(region) or []) if isinstance(entry, dict)]
+    if h and h[-1].get("date") == today:
+        if replace:
+            h[-1] = snap
+        else:
+            prices = h[-1].get("prices")
+            if not isinstance(prices, dict):
+                prices = {}
+            prices.update(snap["prices"])
+            h[-1]["prices"] = prices
+            h[-1]["ts"] = snap["ts"]
+    else:
+        h.append(snap)
+    _save_history(h[-365:], region)
+    return True
+
+
 HISTORY_KEY_BY_CAT = {"cpu": "cpus", "gpu": "gpus", "prebuilt": "prebuilts"}
 
 
@@ -573,6 +608,37 @@ def _set_price_override(row, override, scorer):
 
 
 RETAIL_OVERRIDE_SOURCES = {"Newegg", "PCPartPicker"}
+OVERRIDE_MAX_AGE = timedelta(days=7)
+
+
+def _parse_utc(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _override_too_old_for_row(row, override):
+    """Ignore an override that is much older than the row's fresh scrape.
+
+    Overrides without timestamps keep legacy behaviour; the live scrape always
+    stamps PassMark rows, so a month-old override cannot shadow a fresh pass.
+    """
+    if not isinstance(override, dict):
+        return False
+    override_ts = _parse_utc(override.get("updated"))
+    row_ts = _parse_utc((row or {}).get("price_updated"))
+    if override_ts is None or row_ts is None:
+        return False
+    return (row_ts - override_ts) > OVERRIDE_MAX_AGE
 
 
 def _apply_price_overrides(payload, mp):
@@ -580,40 +646,48 @@ def _apply_price_overrides(payload, mp):
     # Clear old retail override markers first so removed/changed matches don't
     # linger. PassMark's own scrape timestamp on rows without an override is
     # preserved so every priced CPU/GPU row still shows when it was refreshed.
+    cleared_rows = []
     for key_name in ("cpus", "gpus"):
         for row in payload.get(key_name, []):
             if not isinstance(row, dict):
                 continue
             if row.get("price_source") in RETAIL_OVERRIDE_SOURCES or row.get("price_link"):
+                cleared_rows.append(row)
                 row.pop("price_source", None)
                 row.pop("price_link", None)
                 row.pop("price_updated", None)
 
-    cpu_overrides = {}
+    cpu_groups = {}
     for override in list(mp.get("cpu_prices") or []) + list(mp.get("pcpp_cpu_prices") or []):
         if not isinstance(override, dict) or not override.get("key") or not override.get("price"):
             continue
-        key = override["key"]
-        current = cpu_overrides.get(key)
-        if current is None or override["price"] < current["price"]:
-            cpu_overrides[key] = override
-    if cpu_overrides:
+        cpu_groups.setdefault(override["key"], []).append(override)
+    if cpu_groups:
         for row in payload.get("cpus", []):
             if not isinstance(row, dict):
                 continue
-            _set_price_override(row, cpu_overrides.get(cpu_model_key(row.get("name"))), "mark")
+            candidates = [
+                override for override in cpu_groups.get(cpu_model_key(row.get("name")), [])
+                if not _override_too_old_for_row(row, override)
+            ]
+            match = min(candidates, key=lambda o: o["price"]) if candidates else None
+            _set_price_override(row, match, "mark")
 
     gpu_groups = {}
     for override in list(mp.get("gpu_prices") or []) + list(mp.get("pcpp_gpu_prices") or []):
         if isinstance(override, dict) and override.get("key"):
             gpu_groups.setdefault(override["key"], []).append(override)
-    if not gpu_groups:
-        return
 
     for row in payload.get("gpus", []):
         if not isinstance(row, dict):
             continue
         candidates = gpu_groups.get(gpu_model_key(row.get("name")), [])
+        if not candidates:
+            continue
+        candidates = [
+            override for override in candidates
+            if not _override_too_old_for_row(row, override)
+        ]
         if not candidates:
             continue
         row_vram = row.get("vram_gb")
@@ -637,6 +711,15 @@ def _apply_price_overrides(payload, mp):
                     continue
         match = min(matching, key=lambda o: o.get("price") or 1e9) if matching else None
         _set_price_override(row, match, "score")
+
+    # If an override was removed from modern_parts while applying overrides to an
+    # already-overridden cache row, the old price is no longer trustworthy and
+    # there is no stored benchmark base price to restore; clear it so the row is
+    # repriced on the next scrape instead of keeping the stale override price.
+    for row in cleared_rows:
+        if not row.get("price_source"):
+            row["price"] = None
+            row["value"] = None
 
 
 def _convert_row_price(key, row, rate):
@@ -945,29 +1028,12 @@ def _do_scrape(region="us"):
                 payload["_saved_at"] = None
                 payload["_saved_at_iso"] = None
             payload["_preserve_saved_at"] = True
-        # append one price history snapshot per day, per region, but only for
-        # categories whose rows came from a fresh scrape.
+        # Keep one canonical price-history snapshot per day, per region. A
+        # complete same-day refresh replaces today's snapshot; a partial refresh
+        # merges fresh categories and leaves retained categories untouched.
         if fresh_data:
             try:
-                from datetime import date
-                today = date.today().isoformat()
-                h = _load_history(region)
-                if not h or h[-1].get("date") != today:
-                    snap = {"date": today, "ts": time.time(), "region": region, "prices": {}}
-                    retained_keys = set(kept)
-                    for k, rows in payload.items():
-                        if not isinstance(rows, list) or k in retained_keys:
-                            continue
-                        pm = {}
-                        for r in rows:
-                            if isinstance(r, dict) and r.get("name") and r.get("price") is not None:
-                                pm[_variant_key(k, r)] = r["price"]
-                        if pm:
-                            snap["prices"][k] = pm
-                    if snap["prices"]:
-                        h.append(snap)
-                        h = h[-365:]
-                        _save_history(h, region)
+                _record_price_history(region, payload, kept, replace=complete)
             except Exception as exc:
                 logger.warning("could not update price history: %s", exc)
         save_cache(payload, region)

@@ -15,6 +15,10 @@ run.err
 logs/
 audits/
 
+# reverse-api-engineer captures may contain cookies/tokens
+.rae-runs/
+*.har
+
 # Secrets and API keys
 .env
 .env*

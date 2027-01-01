@@ -400,7 +400,7 @@ def send(deals, base_url):
             if record.get("last_sent") == marker:
                 # Retry of the same batch: this subscription already received it.
                 continue
-            record = dict(record, endpoint=endpoint, last_sent=marker)
+            record = dict(record, endpoint=endpoint)
             try:
                 webpush(
                     subscription_info={
@@ -413,7 +413,7 @@ def send(deals, base_url):
                     timeout=12,
                 )
                 sent += 1
-                updated[endpoint] = record
+                updated[endpoint] = dict(record, last_sent=marker)
             except WebPushException as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
                 if status in (404, 410):

@@ -95,11 +95,17 @@ def list_routes(token, zone):
 
 def remove_routes(token, zone, host):
     routes = list_routes(token, zone).get("result") or []
+    ok = True
     for route in routes:
         pattern = route.get("pattern") or ""
         if route.get("script") == SCRIPT_NAME or pattern.startswith(host + "/edge-worker-test"):
-            _request("DELETE", f"/zones/{zone}/workers/routes/{route['id']}", token)
+            result = _request("DELETE", f"/zones/{zone}/workers/routes/{route['id']}", token)
+            if not result.get("success"):
+                print("Route removal failed:", result.get("errors"))
+                ok = False
+                continue
             print("Removed route", pattern)
+    return ok
 
 
 def main():
@@ -115,12 +121,17 @@ def main():
         print("Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_ZONE_ID and EDGE_CACHE_HOST")
         return 2
     if args.remove_route:
-        remove_routes(token, zone, host)
-        return 0
+        return 0 if remove_routes(token, zone, host) else 1
     result = upload(token, account)
     print("Uploaded", SCRIPT_NAME, "success=", result.get("success"))
+    if not result.get("success"):
+        print("Worker upload failed:", result.get("errors"))
+        return 1
     result = upsert_route(token, zone, host, test=args.test_route)
     print(json.dumps(result, indent=2)[:2000])
+    if not result.get("success"):
+        print("Worker route update failed:", result.get("errors"))
+        return 1
     return 0
 
 

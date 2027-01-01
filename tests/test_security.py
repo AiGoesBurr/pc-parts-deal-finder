@@ -277,3 +277,26 @@ def test_scrape_endpoint_requires_constant_time_token(monkeypatch):
     assert client.post(
         "/api/scrape", headers={"X-Scrape-Token": "secret-token"}
     ).status_code == 200
+
+
+def test_token_pages_omit_google_tag_manager():
+    client = app.test_client()
+    for path in (
+        "/account/verify?token=secret",
+        "/alerts/confirm?token=secret",
+        "/alerts/unsubscribe?token=secret",
+        "/newsletter/confirm?token=secret",
+        "/newsletter/unsubscribe?token=secret",
+    ):
+        response = client.get(path)
+        html = response.get_data(as_text=True)
+        assert "GTM-56GPPMV3" not in html, path
+        assert "googletagmanager.com/gtm.js" not in html, path
+
+
+def test_consent_banner_initializes_after_dom_ready():
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert "initConsentAndControls" in html
+    assert "DOMContentLoaded" in html
+    assert "window.GTM_URL" in html
+    assert "loadConsentedTrackers" in html

@@ -1901,7 +1901,8 @@ def test_rate_limiter_bucket_cap(monkeypatch):
     app_module._RATE_BUCKETS.clear()
     for ip in ("203.0.113.1", "203.0.113.2", "203.0.113.3"):
         with app.test_request_context("/api/data/gpu", headers={
-                "True-Client-IP": ip, "CF-Ray": "test-ray"}):
+                "True-Client-IP": ip, "CF-Ray": "test-ray"},
+                environ_base={"REMOTE_ADDR": "104.16.0.1"}):
             assert app_module._rate_limited("cap", 1) == 0
     assert len(app_module._RATE_BUCKETS) == 2
     keys = list(app_module._RATE_BUCKETS)
@@ -1913,13 +1914,19 @@ def test_rate_limiter_bucket_cap(monkeypatch):
 def test_client_ip_validation_and_fallback():
     with app.test_request_context("/", headers={
             "True-Client-IP": "203.0.113.7", "CF-Ray": "test-ray"},
-            environ_base={"REMOTE_ADDR": "192.0.2.7"}):
+            environ_base={"REMOTE_ADDR": "104.16.0.1"}):
         assert app_module._client_ip() == "203.0.113.7"
     with app.test_request_context("/", headers={
             "CF-Connecting-IP": "203.0.113.8",
             "True-Client-IP": "203.0.113.7", "CF-Ray": "test-ray"},
-            environ_base={"REMOTE_ADDR": "192.0.2.7"}):
+            environ_base={"REMOTE_ADDR": "104.16.0.1"}):
         assert app_module._client_ip() == "203.0.113.8"
+    # A direct caller forging CF-Ray/CF-Connecting-IP is not trusted.
+    with app.test_request_context("/", headers={
+            "CF-Connecting-IP": "203.0.113.8", "True-Client-IP": "203.0.113.7",
+            "CF-Ray": "test-ray"},
+            environ_base={"REMOTE_ADDR": "192.0.2.7"}):
+        assert app_module._client_ip() == "192.0.2.7"
     with app.test_request_context("/", headers={"True-Client-IP": "not-an-ip"},
                                   environ_base={"REMOTE_ADDR": "192.0.2.7"}):
         assert app_module._client_ip() == "192.0.2.7"
@@ -2055,6 +2062,7 @@ def test_resend_webhook_retries_when_suppression_store_fails(monkeypatch):
 
 def test_alert_manage_page_updates_and_unsubscribes(monkeypatch, tmp_path):
     import alerts
+    monkeypatch.setenv("SITE_URL", "https://example.test")
     app_module._RATE_BUCKETS.clear()
     monkeypatch.setattr(alerts, "STORE_FILE", str(tmp_path / "alerts.json"))
     monkeypatch.setattr(alerts.upstash, "configured", lambda: False)
@@ -2107,6 +2115,7 @@ def test_alert_store_double_opt_in(monkeypatch, tmp_path):
 
 
 def test_alert_subscription_uses_the_requested_region(monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://example.test")
     uk = app_module.get_data(region="uk") or {}
     row = next(r for r in uk.get("cpus", []) if r.get("name"))
     captured = {}

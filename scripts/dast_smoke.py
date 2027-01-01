@@ -40,8 +40,8 @@ def main():
     home = session.get(base + "/", timeout=30)
     if (home.status_code in (403, 429)
             and "challenge" in (home.headers.get("Cf-Mitigated") or "").lower()):
-        print("SKIP: Cloudflare challenged this runner; DAST coverage was not reduced silently.")
-        return 0
+        print("FAIL: Cloudflare challenged this runner; DAST checks could not run.")
+        return 1
     check("HTTPS home page", home.status_code == 200, str(home.status_code))
     for header, needle in (
         ("Strict-Transport-Security", "max-age=31536000"),

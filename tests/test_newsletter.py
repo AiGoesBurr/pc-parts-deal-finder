@@ -3,6 +3,7 @@ from app import app
 
 
 def test_newsletter_confirm_and_unsubscribe(tmp_path, monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://example.com")
     monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
     monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
     monkeypatch.setattr(newsletter, "enabled", lambda: True)
@@ -118,6 +119,7 @@ def test_failed_newsletter_send_does_not_consume_cooldown(tmp_path, monkeypatch)
 
 def test_newsletter_route_reports_throttle_distinctly(tmp_path, monkeypatch):
     import app as app_module
+    monkeypatch.setenv("SITE_URL", "https://example.com")
     app_module._RATE_BUCKETS.clear()
     monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
     monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
@@ -274,6 +276,7 @@ def test_newsletter_weekly_send_does_not_hold_lock(tmp_path, monkeypatch):
 
 
 def test_newsletter_digest_requires_the_cron_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://example.com")
     monkeypatch.setattr(newsletter, "STORE_FILE", str(tmp_path / "newsletter.json"))
     monkeypatch.setattr(newsletter.upstash, "configured", lambda: False)
     monkeypatch.setattr(newsletter, "enabled", lambda: True)
