@@ -27,6 +27,64 @@ def _gzip(src):
     return dst
 
 
+def _cpu_cores_path():
+    return os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), "datasets", "cpu_cores.json"
+    )
+
+
+def _refresh_cpu_cores():
+    """Refresh and merge the bundled TechPowerUp CPU core snapshot."""
+    from scrapers.techpowerup import scrape_cpu_cores
+    data = scrape_cpu_cores()
+    valid = (
+        isinstance(data, list)
+        and len(data) >= 10
+        and all(
+            isinstance(item, dict)
+            and isinstance(item.get("name"), str)
+            and bool(item["name"].strip())
+            and isinstance(item.get("cores"), int)
+            and item["cores"] > 0
+            and isinstance(item.get("socket"), str)
+            and bool(item["socket"].strip())
+            for item in data
+        )
+    )
+    if not valid:
+        raise ValueError("scraped CPU core data failed validation")
+    out_path = _cpu_cores_path()
+    mapped = {
+        item["name"]: {
+            "cores": item.get("cores"),
+            "threads": item.get("threads"),
+            "socket": item.get("socket"),
+            "tdp": item.get("tdp"),
+        }
+        for item in data
+    }
+    existing = {}
+    try:
+        with open(out_path, encoding="utf-8") as handle:
+            loaded = json.load(handle)
+        if isinstance(loaded, dict):
+            existing = {
+                str(name): record for name, record in loaded.items()
+                if isinstance(record, dict)
+            }
+    except (OSError, ValueError):
+        existing = {}
+    # TechPowerUp's public page only lists a subset of the database. Merge
+    # refreshed rows into the bundled snapshot instead of shrinking it to the
+    # page's current row count.
+    merged = dict(existing)
+    merged.update(mapped)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as handle:
+        json.dump(merged, handle, ensure_ascii=False, indent=2)
+    return out_path, len(merged), len(mapped)
+
+
 def _regions(args):
     if args.region:
         regions = args.region
@@ -96,37 +154,8 @@ def main(argv=None):
     # existing snapshot rather than overwriting it with garbage.
     if args.publish:
         try:
-            from scrapers.techpowerup import scrape_cpu_cores
-            data = scrape_cpu_cores()
-            valid = (
-                isinstance(data, list)
-                and len(data) >= 1
-                and all(
-                    isinstance(item, dict)
-                    and isinstance(item.get("name"), str)
-                    and bool(item["name"].strip())
-                    and isinstance(item.get("cores"), int)
-                    and item["cores"] > 0
-                    and isinstance(item.get("socket"), str)
-                    and bool(item["socket"].strip())
-                    for item in data
-                )
-            )
-            if not valid:
-                raise ValueError("scraped CPU core data failed validation")
-            out_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "datasets", "cpu_cores.json")
-            mapped = {
-                item["name"]: {
-                    "cores": item.get("cores"),
-                    "threads": item.get("threads"),
-                    "socket": item.get("socket"),
-                    "tdp": item.get("tdp"),
-                }
-                for item in data
-            }
-            with open(out_path, "w", encoding="utf-8") as f:
-                json.dump(mapped, f, ensure_ascii=False, indent=2)
-            print("wrote", out_path)
+            out_path, total, refreshed = _refresh_cpu_cores()
+            print("wrote", out_path, f"({total} entries; {refreshed} refreshed)")
         except Exception as e:
             print("cpu cores refresh skipped:", e)
     return 1 if failed else 0

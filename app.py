@@ -3220,6 +3220,27 @@ MICROCENTER_DEAL_URLS = [
     "https://www.microcenter.com/search/search_results.aspx?fq=Micro+Center+Deals:Top+Deals",
     "https://www.microcenter.com/search/search_results.aspx?fq=Micro+Center+Deals:Specials",
 ]
+FEED_MAX_BYTES = 8 * 1024 * 1024
+NEWEGG_PAYLOAD_MAX_BYTES = 2 * 1024 * 1024
+
+
+def _read_json_response(response, max_bytes=FEED_MAX_BYTES):
+    """Decode a JSON response with a bounded read, tolerating simple test doubles."""
+    raw = http_limits.read_bytes(response, max_bytes=max_bytes)
+    if not raw and callable(getattr(response, "json", None)):
+        return response.json()
+    return json.loads(raw.decode("utf-8-sig", errors="replace"))
+
+
+def _looks_like_bot_challenge(html):
+    """True for Cloudflare/anti-bot interstitial pages rather than content."""
+    text = str(html or "").lower()
+    return (
+        "just a moment..." in text
+        or "cf-chl" in text
+        or "automated bot check in progress" in text
+        or "worker_challenge" in text
+    )
 
 
 def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
@@ -3339,17 +3360,23 @@ def _add_deal(deals, seen, title, link, desc, pub, source, default_merchant,
 
 
 def _fetch_rss_deals(source, url, deals, seen):
+    response = None
     try:
         import requests
         response = requests.get(
             url,
             headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) pcparts-deal-finder/1.0"},
             timeout=8,
+            stream=True,
         )
         response.raise_for_status()
-        root = ET.fromstring(response.content)
+        content = http_limits.read_bytes(response, max_bytes=FEED_MAX_BYTES)
+        root = ET.fromstring(content)
     except Exception as exc:
         return 0, str(exc)
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
     before = len(deals)
     for item in root.findall(".//item"):
         _add_deal(
@@ -3362,6 +3389,7 @@ def _fetch_rss_deals(source, url, deals, seen):
 
 def _fetch_slickdeals_query(query, deals, seen, source, merchant):
     """Fetch one Slickdeals RSS search as a fallback for a blocked retailer."""
+    response = None
     try:
         import requests
         url = (
@@ -3378,11 +3406,16 @@ def _fetch_slickdeals_query(query, deals, seen, source, merchant):
                 )
             },
             timeout=10,
+            stream=True,
         )
         response.raise_for_status()
-        root = ET.fromstring(response.content)
+        content = http_limits.read_bytes(response, max_bytes=FEED_MAX_BYTES)
+        root = ET.fromstring(content)
     except Exception as exc:
         return 0, str(exc)
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
     aliases = [str(merchant).lower()]
     if str(merchant).lower() == "micro center":
         aliases.extend(("microcenter", "micro center"))
@@ -3520,12 +3553,14 @@ NEWEGG_HEADERS = {
 def _newegg_payload():
     """Return the Shell Shocker JSON, warming a browser session when possible."""
     errors = []
+    response = None
+    warm = None
     try:
         import requests
         session = requests.Session()
         session.headers.update(NEWEGG_HEADERS)
         try:
-            session.get(
+            warm = session.get(
                 "https://www.newegg.com/",
                 headers={
                     "Accept": (
@@ -3534,26 +3569,41 @@ def _newegg_payload():
                     )
                 },
                 timeout=10,
+                stream=True,
             )
         except Exception:
             pass
-        response = session.get(NEWEGG_DEAL_API, timeout=15)
+        finally:
+            if warm is not None:
+                http_limits.close_response(warm)
+        response = session.get(NEWEGG_DEAL_API, timeout=15, stream=True)
         response.raise_for_status()
-        return response.json(), None
+        return _read_json_response(
+            response, max_bytes=NEWEGG_PAYLOAD_MAX_BYTES
+        ), None
     except Exception as exc:
         errors.append(str(exc))
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
+    response = None
     try:
         import cloudscraper
         scraper = cloudscraper.create_scraper(
             browser={"browser": "chrome", "platform": "windows", "mobile": False}
         )
         response = scraper.get(
-            NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=25
+            NEWEGG_DEAL_API, headers=NEWEGG_HEADERS, timeout=25, stream=True
         )
         response.raise_for_status()
-        return response.json(), None
+        return _read_json_response(
+            response, max_bytes=NEWEGG_PAYLOAD_MAX_BYTES
+        ), None
     except Exception as exc:
         errors.append(str(exc))
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
     return None, " | ".join(errors[:2])
 
 
@@ -3600,11 +3650,17 @@ def _parse_microcenter_deals(html, deals, seen, now=None):
                    or card.select_one("a.productClickItemV2"))
         if not link_el:
             continue
+        meta_el = (card.select_one("a.productClickItemV2[data-category]")
+                   or link_el)
         title = " ".join(link_el.get_text(" ", strip=True).split())
-        href = (link_el.get("href") or "").strip()
+        if not title:
+            title = " ".join((link_el.get("data-name")
+                              or meta_el.get("data-name") or "").split())
+        href = (link_el.get("href") or meta_el.get("href") or "").strip()
         if not title or not href:
             continue
-        label = link_el.get("data-category") or ""
+        label = (link_el.get("data-category")
+                 or meta_el.get("data-category") or "").strip()
         if _is_non_pc_label(label):
             continue
 
@@ -3622,6 +3678,11 @@ def _parse_microcenter_deals(html, deals, seen, now=None):
             price = _parse_price(price_el.get_text(" ", strip=True))
         if price is None:
             price = _parse_price(link_el.get("data-price") or "")
+        if price is None:
+            price_attribute = (link_el.get("data-price")
+                               or meta_el.get("data-price") or "")
+            if price_attribute:
+                price = _finite_float(price_attribute)
         if price is None or price <= 0:
             continue
 
@@ -3680,6 +3741,8 @@ def _fetch_microcenter_direct(deals, seen):
             )
             response.raise_for_status()
             html = http_limits.read_text(response)
+            if _looks_like_bot_challenge(html):
+                raise RuntimeError("Micro Center returned a bot-check page")
         except Exception as exc:
             errors.append(str(exc))
             continue
@@ -3740,6 +3803,7 @@ def _reddit_access_token():
     user_agent = (
         os.environ.get("REDDIT_USER_AGENT") or "pcparts-deal-finder/1.0"
     ).strip()
+    response = None
     try:
         import requests
         response = requests.post(
@@ -3748,19 +3812,25 @@ def _reddit_access_token():
             data={"grant_type": "client_credentials"},
             headers={"User-Agent": user_agent},
             timeout=10,
+            stream=True,
         )
         response.raise_for_status()
-        token = (response.json() or {}).get("access_token")
+        data = _read_json_response(response, max_bytes=64 * 1024)
+        token = (data or {}).get("access_token")
         if not token:
             return None, "Reddit OAuth returned no access token"
         return token, None
     except Exception as exc:
         return None, str(exc)
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
 
 
 def _fetch_reddit_deals(deals, seen):
     """Fetch r/buildapcsales through OAuth when configured, else anonymous JSON."""
     token = None
+    response = None
     try:
         import requests
         token, token_error = _reddit_access_token()
@@ -3775,6 +3845,7 @@ def _fetch_reddit_deals(deals, seen):
                     "Accept": "application/json",
                 },
                 timeout=12,
+                stream=True,
             )
             note = "Reddit OAuth"
         else:
@@ -3782,10 +3853,11 @@ def _fetch_reddit_deals(deals, seen):
                 REDDIT_ANON_URL,
                 headers={"User-Agent": REDDIT_UA, "Accept": "application/json"},
                 timeout=8,
+                stream=True,
             )
             note = None
         response.raise_for_status()
-        payload = response.json()
+        payload = _read_json_response(response, max_bytes=FEED_MAX_BYTES)
         if not isinstance(payload, dict):
             return 0, "invalid Reddit response", note
     except Exception as exc:
@@ -3796,6 +3868,9 @@ def _fetch_reddit_deals(deals, seen):
                 "REDDIT_CLIENT_SECRET"
             )
         return 0, message, None
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
 
     data = payload.get("data")
     if not isinstance(data, dict):

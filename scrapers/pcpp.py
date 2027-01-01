@@ -1,5 +1,74 @@
 import asyncio
+import re
+
+import requests
 from pcpartpicker import API
+
+import http_limits
+
+MIRROR_BASE_URL = "https://jonathanvusich.github.io/pcpartpicker-scraper/"
+MIRROR_MAX_BYTES = 16 * 1024 * 1024
+MIRROR_TIMEOUT = 30
+MIRROR_CONCURRENCY = 4
+MIRROR_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) pcparts-deal-finder/1.0",
+    "Accept": "text/html,application/xhtml+xml",
+}
+
+
+class MirrorFetchError(RuntimeError):
+    """Raised when the public PCPartPicker mirror cannot be read safely."""
+
+
+def _fetch_mirror_text(url):
+    response = None
+    try:
+        response = requests.get(
+            url, headers=MIRROR_HEADERS, timeout=MIRROR_TIMEOUT, stream=True,
+        )
+        response.raise_for_status()
+        raw = http_limits.read_bytes(response, max_bytes=MIRROR_MAX_BYTES)
+    finally:
+        if response is not None:
+            http_limits.close_response(response)
+    text = raw.decode("utf-8", errors="replace")
+    match = re.search(r"<body>(.*?)</body>", text, flags=re.S)
+    if not match or not match.group(1).strip().startswith("["):
+        raise MirrorFetchError("PCPartPicker mirror returned unexpected content")
+    return text
+
+
+class _SafeMirrorScraper:
+    """Bounded replacement for pcpartpicker's unbounded aiohttp fetcher."""
+
+    def __init__(self, region="us"):
+        self.region = region
+
+    def generate_product_url(self, part):
+        return f"{MIRROR_BASE_URL}{self.region}/{part}"
+
+    async def retrieve(self, args):
+        parts = list(args)
+        semaphore = asyncio.Semaphore(MIRROR_CONCURRENCY)
+
+        async def fetch(part):
+            url = self.generate_product_url(part)
+            try:
+                async with semaphore:
+                    text = await asyncio.to_thread(_fetch_mirror_text, url)
+            except Exception as exc:
+                raise MirrorFetchError(f"{part}: {exc}") from exc
+            return part, text
+
+        results = await asyncio.gather(*(fetch(part) for part in parts))
+        return dict(results)
+
+
+def _api(region):
+    api = API(region)
+    api._handler.scraper = _SafeMirrorScraper(region)
+    return api
+
 
 def _money(m):
     if m is None:
@@ -62,7 +131,7 @@ def scrape_parts(region="us"):
         asyncio.get_event_loop()
     except RuntimeError:
         asyncio.set_event_loop(asyncio.new_event_loop())
-    api = API(region)
+    api = _api(region)
     data = api.retrieve("memory", "internal-hard-drive", "power-supply", "motherboard", "case", "cpu-cooler",
                         "monitor", "keyboard", "mouse", "headphones")
     result = {"memory": [], "storage": [], "psu": [], "motherboard": [], "case": [], "cooler": [],
@@ -244,7 +313,7 @@ def scrape_gpu_specs(region="us"):
         asyncio.get_event_loop()
     except RuntimeError:
         asyncio.set_event_loop(asyncio.new_event_loop())
-    api = API(region)
+    api = _api(region)
     data = api.retrieve("video-card")
     out = []
     for p in data.get("video-card", []):
@@ -262,7 +331,7 @@ def scrape_cpu_cores(region="us"):
         asyncio.get_event_loop()
     except RuntimeError:
         asyncio.set_event_loop(asyncio.new_event_loop())
-    api = API(region)
+    api = _api(region)
     data = api.retrieve("cpu")
     out = []
     for p in data.get("cpu", []):

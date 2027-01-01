@@ -12,6 +12,17 @@ UA = {
     "Connection": "keep-alive",
     "Upgrade-Insecure-Requests": "1",
 }
+BOT_CHECK_MARKERS = (
+    "automated bot check in progress",
+    "worker_challenge",
+    "drag-captcha",
+)
+
+
+def is_bot_check_page(text):
+    """True when TechPowerUp served its interactive bot-check page."""
+    low = str(text or "").lower()
+    return any(marker in low for marker in BOT_CHECK_MARKERS)
 
 
 def _valid_row(name, cores, threads, socket, tdp):
@@ -38,6 +49,11 @@ def scrape_cpu_cores():
     finally:
         if r is not None:
             http_limits.close_response(r)
+    if is_bot_check_page(text):
+        raise RuntimeError(
+            "TechPowerUp returned its automated bot check page; "
+            "keeping the bundled CPU snapshot"
+        )
     soup = BeautifulSoup(text, "html.parser")
     tables = soup.find_all("table")
     target = None
@@ -52,15 +68,35 @@ def scrape_cpu_cores():
             break
     if target is None:
         raise ValueError("TechPowerUp CPU table not found")
-    out = []
-    for tr in target.find_all("tr")[1:]:
-        cells = [c.get_text(strip=True) for c in tr.find_all(["td", "th"])]
-        if len(cells) < 3:
+    rows = target.find_all("tr")
+    columns = {"name": 0, "cores": 2, "socket": 4, "tdp": 7}
+    for row in rows[:3]:
+        labels = [c.get_text(" ", strip=True).lower() for c in row.find_all(["th", "td"])]
+        if not (any("name" == label for label in labels) and any("cores" in label for label in labels)):
             continue
-        name = cells[0].strip()
-        cores_field = cells[2].strip()  # "8 / 16"
-        socket = cells[4].strip() if len(cells) > 4 and cells[4].strip() else None
-        tdp_field = cells[7].strip() if len(cells) > 7 and cells[7].strip() else None
+        found = {}
+        for index, label in enumerate(labels):
+            if label == "name":
+                found["name"] = index
+            elif "cores" in label:
+                found["cores"] = index
+            elif "socket" in label:
+                found["socket"] = index
+            elif label == "tdp" or label.startswith("tdp "):
+                found["tdp"] = index
+        if "name" in found and "cores" in found:
+            columns.update(found)
+            break
+    out = []
+    max_index = max(columns.values())
+    for tr in rows:
+        cells = [c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])]
+        if len(cells) <= max_index:
+            continue
+        name = cells[columns["name"]].strip()
+        cores_field = cells[columns["cores"]].strip()  # "8 / 16"
+        socket = cells[columns["socket"]].strip() if columns["socket"] < len(cells) else None
+        tdp_field = cells[columns["tdp"]].strip() if columns["tdp"] < len(cells) else None
         cores = None
         threads = None
         m = re.match(r"(\d+)\s*/\s*(\d+)", cores_field)

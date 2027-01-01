@@ -15,15 +15,19 @@ value, and lists filtered PC hardware deals.
 - **Newegg** (newegg.com) - current US prices for CPUs, GPUs, memory,
   motherboards, cases, PSUs, internal drives and external drives from product
   CSV exports.
-- **TechPowerUp CPU Specs** - core/thread counts and sockets.
+- **TechPowerUp CPU Specs** - bundled core/thread/socket snapshot
+  (`datasets/cpu_cores.json`). Live refresh detects TechPowerUp's automated
+  bot-check page and merges any verified rows into the snapshot instead of
+  bypassing the check or shrinking the dataset.
 - **Slickdeals / TechBargains / DealNews / Ben's Bargains / r/buildapcsales** -
   public US deal feeds, filtered to PC hardware. Reddit is fetched through an
   app-only OAuth token when `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are
   set; anonymous Reddit JSON is blocked from most cloud hosts.
 - **Newegg Shell Shocker / Micro Center Top Deals** - direct retailer deal pages
-  with current prices, original prices and sale badges. Micro Center uses
-  `cloudscraper` for its bot check; if the host is blocked, that source is
-  skipped without breaking the rest of the feed.
+  with current prices, original prices and sale badges. Newegg uses its public
+  Shell Shocker JSON; Micro Center tries its deal pages and falls back to the
+  matching Slickdeals RSS search when Cloudflare blocks direct access, without
+  breaking the rest of the feed.
 - **ECB daily rates** - currency conversion for non-USD regions.
 
 ## Run
@@ -70,6 +74,26 @@ history. A fresh deploy therefore starts with data instead of scraping on the
 first visitor. Regions without a committed snapshot are labelled in the selector
 and are gathered on demand; the page says so rather than showing US prices in
 another currency.
+
+### Discovering a source API
+
+When a public source changes, the optional developer wrapper
+`scripts/reverse_api_discover.py` runs the upstream MIT-licensed
+[`reverse-api-engineer`](https://github.com/kalil0321/reverse-api-engineer) CLI
+against the documented targets (PCPartPicker, PassMark, TechPowerUp, Micro
+Center and Slickdeals) without adding it to production dependencies:
+
+```bash
+python scripts/reverse_api_discover.py --list
+python scripts/reverse_api_discover.py passmark-cpu --dry-run
+```
+
+See [`docs/SCRAPER_DISCOVERY.md`](docs/SCRAPER_DISCOVERY.md) for the endpoint
+findings, safety rules (public pages only; never bypass bot checks or commit
+captures/cookies/tokens), and how to port a reviewed client into `scrapers/`.
+The wrapper uses `uvx --from reverse-api-engineer==0.20.0` and only generates
+captures/clients for manual review; the app itself still uses the bounded,
+fixture-tested scrapers and public feeds.
 
 The price history file keeps up to 365 daily snapshots and is loaded from either
 `price_history_{region}.json` or the committed `.json.gz` snapshot, whichever is

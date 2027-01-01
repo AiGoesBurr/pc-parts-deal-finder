@@ -6,6 +6,9 @@ from bs4 import BeautifulSoup
 import http_limits
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
+FETCH_ATTEMPTS = 2
+RETRY_DELAY_SECONDS = 2
+
 
 def _clean_num(s):
     if s is None:
@@ -18,24 +21,95 @@ def _clean_num(s):
     except ValueError:
         return None
 
+
+def _fetch_text(url):
+    """Fetch a PassMark chart page with bounded reads and one transient retry."""
+    last_error = None
+    for attempt in range(FETCH_ATTEMPTS):
+        r = None
+        try:
+            r = requests.get(url, headers=UA, timeout=90, stream=True)
+            r.raise_for_status()
+            return http_limits.read_text(r)
+        except Exception as exc:
+            last_error = exc
+        finally:
+            if r is not None:
+                http_limits.close_response(r)
+        if attempt + 1 < FETCH_ATTEMPTS:
+            time.sleep(RETRY_DELAY_SECONDS)
+    raise last_error or RuntimeError(f"failed to fetch {url}")
+
+
+def _cpu_brand(name):
+    low = name.lower()
+    if "apple" in low:
+        return "Apple"
+    if "amd" in low:
+        return "AMD"
+    if "intel" in low:
+        return "Intel"
+    if "arm" in low:
+        return "ARM"
+    return name.split()[0]
+
+
+def _gpu_brand(name):
+    low = name.lower()
+    if "geforce" in low or "rtx" in low or "gtx" in low or "quadro" in low or "tesla" in low or "nvidia" in low:
+        return "NVIDIA"
+    if "radeon" in low or "rx " in low or "rx-" in low or "amd" in low or "firegl" in low or "firepro" in low or "mobility" in low:
+        return "AMD"
+    if "arc" in low or "iris" in low or "uhd" in low or "intel" in low:
+        return "Intel"
+    return name.split()[0]
+
+
+def _cpu_row(name, mark, rank, value, price, url):
+    if value is None and mark is not None and price:
+        value = round(mark / price, 2)
+    return {
+        "name": name,
+        "brand": _cpu_brand(name),
+        "cores": None,
+        "threads": None,
+        "socket": None,
+        "tdp": None,
+        "mark": mark,
+        "rank": rank,
+        "value": value,
+        "price": price,
+        "source": "PassMark CPU Benchmarks",
+        "source_url": url,
+    }
+
+
+def _gpu_row(name, score, price, pct, url):
+    return {
+        "name": name,
+        "brand": _gpu_brand(name),
+        "vram_gb": None,
+        "length": None,
+        "score": score,
+        "price": price,
+        "percent": pct,
+        "source": "PassMark Video Card Benchmarks",
+        "source_url": url,
+    }
+
+
 def scrape_cpus():
     items = []
     seen = set()
     failures = []
     for url in ("https://cpubenchmark.net/cpu-list/intel", "https://cpubenchmark.net/cpu-list/amd", "https://cpubenchmark.net/cpu-list/other"):
         time.sleep(1)
-        r = None
         try:
-            r = requests.get(url, headers=UA, timeout=90, stream=True)
-            r.raise_for_status()
-            text = http_limits.read_text(r)
+            text = _fetch_text(url)
             soup = BeautifulSoup(text, "html.parser")
         except Exception as exc:
             failures.append(f"{url}: {exc}")
             continue
-        finally:
-            if r is not None:
-                http_limits.close_response(r)
         tables = [t for t in soup.find_all("table") if "CPU Name" in t.get_text()]
         if not tables:
             failures.append(f"{url}: CPU table not found")
@@ -53,39 +127,13 @@ def scrape_cpus():
             if name in seen:
                 continue
             seen.add(name)
-            # derive value if missing
-            if value is None and mark is not None and price:
-                value = round(mark / price, 2)
-            low = name.lower()
-            if "apple" in low:
-                brand = "Apple"
-            elif "amd" in low:
-                brand = "AMD"
-            elif "intel" in low:
-                brand = "Intel"
-            elif "arm" in low:
-                brand = "ARM"
-            else:
-                brand = name.split()[0]
-            items.append({
-                "name": name,
-                "brand": brand,
-                "cores": None,
-                "threads": None,
-                "socket": None,
-                "tdp": None,
-                "mark": mark,
-                "rank": rank,
-                "value": value,
-                "price": price,
-                "source": "PassMark CPU Benchmarks",
-                "source_url": url,
-            })
+            items.append(_cpu_row(name, mark, rank, value, price, url))
     if failures:
         raise RuntimeError("CPU scrape incomplete: " + "; ".join(failures))
     if not items:
         raise RuntimeError("CPU scrape returned no rows")
     return items
+
 
 GPU_TIER_URLS = [
     "https://videocardbenchmark.net/high_end_gpus.html",
@@ -95,18 +143,30 @@ GPU_TIER_URLS = [
     "https://videocardbenchmark.net/common_gpus.html",
 ]
 
-def _parse_tier_page(url):
-    r = None
-    try:
-        r = requests.get(url, headers=UA, timeout=90, stream=True)
-        r.raise_for_status()
-        text = http_limits.read_text(r)
-    finally:
-        if r is not None:
-            http_limits.close_response(r)
-    soup = BeautifulSoup(text, "html.parser")
-    txt = soup.get_text("\n")
-    lines = [l.strip() for l in txt.splitlines() if l.strip()]
+
+def _parse_chartlist(soup, url):
+    """Parse PassMark's current <ul class="chartlist"> markup."""
+    items = []
+    for li in soup.select("ul.chartlist > li"):
+        name_el = li.select_one(".prdname")
+        if name_el is None:
+            continue
+        name = " ".join(name_el.get_text(" ", strip=True).split())
+        if not name:
+            continue
+        score_el = li.select_one(".count")
+        score = _clean_num(score_el.get_text(" ", strip=True)) if score_el else None
+        if score is None:
+            continue
+        price_el = li.select_one(".price-neww")
+        price = _clean_num(price_el.get_text(" ", strip=True)) if price_el else None
+        pct_el = li.select_one(".index")
+        pct = " ".join(pct_el.get_text(" ", strip=True).split()) if pct_el else None
+        items.append(_gpu_row(name, score, price, pct, url))
+    return items
+
+
+def _parse_legacy_lines(lines, url):
     items = []
     i = 0
     n = len(lines)
@@ -131,30 +191,23 @@ def _parse_tier_page(url):
                 if pl == "NA" or re.fullmatch(r"[\d,]+\.\d{2}\*?", pl):
                     price = _clean_num(pl); j += 1
             if score is not None:
-                low = name.lower()
-                if "geforce" in low or "rtx" in low or "gtx" in low or "quadro" in low or "tesla" in low or "nvidia" in low:
-                    brand = "NVIDIA"
-                elif "radeon" in low or "rx " in low or "rx-" in low or "amd" in low or "firegl" in low or "firepro" in low or "mobility" in low:
-                    brand = "AMD"
-                elif "arc" in low or "iris" in low or "uhd" in low or "intel" in low:
-                    brand = "Intel"
-                else:
-                    brand = name.split()[0]
-                items.append({
-                    "name": name,
-                    "brand": brand,
-                    "vram_gb": None,
-                    "length": None,
-                    "score": score,
-                    "price": price,
-                    "percent": pct,
-                    "source": "PassMark Video Card Benchmarks",
-                    "source_url": url,
-                })
+                items.append(_gpu_row(name, score, price, pct, url))
                 i = j
                 continue
         i += 1
     return items
+
+
+def _parse_tier_page(url):
+    text = _fetch_text(url)
+    soup = BeautifulSoup(text, "html.parser")
+    items = _parse_chartlist(soup, url)
+    if items:
+        return items
+    txt = soup.get_text("\n")
+    lines = [l.strip() for l in txt.splitlines() if l.strip()]
+    return _parse_legacy_lines(lines, url)
+
 
 def scrape_gpus():
     all_items = []
@@ -174,7 +227,6 @@ def scrape_gpus():
             if it["name"] in seen:
                 continue
             seen.add(it["name"])
-            # derive value
             if it["score"] and it["price"]:
                 it["value"] = round(it["score"] / it["price"], 2)
             else:
