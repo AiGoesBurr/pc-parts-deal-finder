@@ -250,14 +250,23 @@ Tampermonkey. It collects pages into one batch, supports "Collect all pages"
 pagination, and downloads a single uniquely named CSV, so there is nothing to
 rename before importing.
 
-### Refreshing current CPU/GPU prices
+### Refreshing current catalog prices
 
-`scripts/update_catalog_prices.py` refreshes the current eligible desktop CPU
-and GPU overrides in `datasets/modern_parts.json` from Newegg product-search
-listings (the same public endpoint used by the build calculator). It runs in
-dry-run mode by default, replaces stale Newegg/PCPartPicker overrides for
-matched models, skips ambiguous VRAM variants and implausible price jumps, and
-leaves unmatched models untouched:
+`scripts/update_catalog_prices.py` refreshes `datasets/modern_parts.json` from
+Newegg product-search listings (the same public endpoint used by the build
+calculator):
+
+- **CPU/GPU:** updates current eligible desktop overrides, replacing stale
+  Newegg/PCPartPicker overrides for matched models and skipping ambiguous VRAM
+  variants.
+- **Memory, storage, PSU, motherboard, case:** fetches a bounded pool of current
+  listings for category/brand queries and strictly matches eligible curated
+  rows by brand, contiguous model tokens, capacity/DDR/speed/CAS, interface/
+  form factor, wattage/efficiency, socket or case form factor before updating
+  the row price, derived metrics, `price_source` and `price_updated`.
+
+It runs in dry-run mode by default, skips unmatched models and implausible
+price jumps, and leaves unmatched rows untouched:
 
 ```bash
 python scripts/update_catalog_prices.py
@@ -265,9 +274,11 @@ python scripts/update_catalog_prices.py --apply
 python scripts/refresh_data.py --publish
 ```
 
-This script is intentionally limited to CPU/GPU overrides; memory, storage,
-PSU, motherboard and case prices remain curated/manual imports or your
-configured retailer affiliate feed.
+Use `--categories memory,storage` to limit a run, `--pages` to widen the listing
+pool, and `--report` to write a JSON summary. Rows without a current Newegg
+listing remain on their curated/manual values; for comprehensive catalog-wide
+pricing across all SKUs, configure a retailer affiliate feed
+(`RETAILER_FEED_URLS`).
 
 ### Newegg affiliate product feed
 

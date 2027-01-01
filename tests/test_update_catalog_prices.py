@@ -104,6 +104,204 @@ def test_validate_update_rejects_implausible_jumps():
     )
 
 
+def test_catalog_matcher_rejects_wrong_products_and_specs():
+    memory_row = {
+        "category": "memory", "brand": "Corsair",
+        "model": "Vengeance 32 GB", "name": "Corsair Vengeance 32 GB",
+        "capacity_gb": 32, "module_type": "DDR5", "speed_ghz": 6.0,
+        "cas_timing": 36, "modules": 2, "price": 450,
+    }
+    req = update._catalog_row_requirements(memory_row, "memory")
+    good = update._catalog_product_info({
+        "ItemNumber": "1",
+        "WebDescription": "CORSAIR Vengeance 32GB (2 x 16GB) DDR5 6000 (PC5 48000) CL36 Desktop Memory",
+        "Price": {"FinalPrice": 499.99},
+    })
+    assert update._catalog_matches(req, good)
+    assert not update._catalog_matches(req, update._catalog_product_info({
+        "ItemNumber": "1b",
+        "WebDescription": "CORSAIR Vengeance RGB 32GB (2 x 16GB) DDR5 6000 CL36 Desktop Memory",
+        "Price": {"FinalPrice": 499.99},
+    }))
+    sodimm = update._catalog_row_requirements(dict(memory_row, model="Ripjaws 32 GB"),
+                                              "memory")
+    assert not update._catalog_matches(sodimm, update._catalog_product_info({
+        "ItemNumber": "1c",
+        "WebDescription": "G.SKILL Ripjaws 32GB (2 x 16GB) DDR5 6000 CL36 SO-DIMM Laptop Memory",
+        "Price": {"FinalPrice": 199},
+    }))
+    wrong_speed = update._catalog_product_info({
+        "ItemNumber": "2",
+        "WebDescription": "CORSAIR Vengeance 32GB (2 x 16GB) DDR5 4800 (PC5 38400) CL36 Desktop Memory",
+        "Price": {"FinalPrice": 499.99},
+    })
+    assert not update._catalog_matches(req, wrong_speed)
+    wrong_cas = update._catalog_product_info({
+        "ItemNumber": "3",
+        "WebDescription": "CORSAIR Vengeance 32GB (2 x 16GB) DDR5 6000 (PC5 48000) CL40 Desktop Memory",
+        "Price": {"FinalPrice": 499.99},
+    })
+    assert not update._catalog_matches(req, wrong_cas)
+    wrong_brand = update._catalog_product_info({
+        "ItemNumber": "4",
+        "WebDescription": "GIGASTONE 32GB DDR5 6000 CL36 Desktop Memory",
+        "Price": {"FinalPrice": 499.99},
+    })
+    assert not update._catalog_matches(req, wrong_brand)
+
+    storage_row = {
+        "category": "storage", "brand": "Samsung", "model": "860 Evo",
+        "name": "Samsung 860 Evo", "capacity_gb": 1000,
+        "interface": "SATA 6 Gb/s", "form_factor": '2.5"',
+        "storage_type": "SSD", "price": 150,
+    }
+    sreq = update._catalog_row_requirements(storage_row, "storage")
+    assert not update._catalog_matches(sreq, update._catalog_product_info({
+        "ItemNumber": "5",
+        "WebDescription": "SAMSUNG SSD 9100 PRO 1TB, PCIe 5.0 x4 M.2 2280, NVMe 2.0 Internal SSD",
+        "Price": {"FinalPrice": 200},
+    }))
+    assert update._catalog_matches(sreq, update._catalog_product_info({
+        "ItemNumber": "6",
+        "WebDescription": "Samsung 860 EVO 1TB 2.5-inch SATA III Internal SSD",
+        "Price": {"FinalPrice": 149.99},
+    }))
+    msata_row = dict(storage_row, model="KC600", name="Kingston KC600", brand="Kingston")
+    kc_req = update._catalog_row_requirements(msata_row, "storage")
+    assert not update._catalog_matches(kc_req, update._catalog_product_info({
+        "ItemNumber": "7",
+        "WebDescription": "Kingston KC600 256GB mSATA SATA III Internal SSD",
+        "Price": {"FinalPrice": 50},
+    }))
+
+    psu_row = {
+        "category": "psu", "brand": "Antec",
+        "model": "EarthWatts Platinum", "name": "Antec EarthWatts Platinum",
+        "wattage": 550, "efficiency": "80+ Platinum", "price": 100,
+    }
+    preq = update._catalog_row_requirements(psu_row, "psu")
+    assert not update._catalog_matches(preq, update._catalog_product_info({
+        "ItemNumber": "8",
+        "WebDescription": "Thermaltake Smart Series 550W 80 Plus Platinum Power Supply",
+        "Price": {"FinalPrice": 80},
+    }))
+    assert update._catalog_matches(preq, update._catalog_product_info({
+        "ItemNumber": "9",
+        "WebDescription": "Antec EarthWatts Platinum 550W 80 PLUS Platinum Power Supply",
+        "Price": {"FinalPrice": 95},
+    }))
+
+    board_row = {
+        "category": "motherboard", "brand": "ASRock",
+        "model": "B550 Phantom Gaming 4", "name": "ASRock B550 Phantom Gaming 4",
+        "socket": "AM4", "form_factor": "ATX", "price": 130,
+    }
+    breq = update._catalog_row_requirements(board_row, "motherboard")
+    assert not update._catalog_matches(breq, update._catalog_product_info({
+        "ItemNumber": "10",
+        "WebDescription": "ASRock B550M Phantom Gaming 4 AM4 AMD B550 DDR4 Motherboard",
+        "Price": {"FinalPrice": 79.99},
+    }))
+    assert update._catalog_matches(breq, update._catalog_product_info({
+        "ItemNumber": "11",
+        "WebDescription": "ASRock B550 Phantom Gaming 4 AM4 AMD B550 DDR4 Motherboard",
+        "Price": {"FinalPrice": 129.99},
+    }))
+    msi_a = {
+        "category": "motherboard", "brand": "Asus",
+        "model": "PRIME B550M-A", "name": "Asus PRIME B550M-A",
+        "socket": "AM4", "form_factor": "Micro ATX", "price": 139,
+    }
+    areq = update._catalog_row_requirements(msi_a, "motherboard")
+    assert not update._catalog_matches(areq, update._catalog_product_info({
+        "ItemNumber": "11b",
+        "WebDescription": "ASUS PRIME B550M-K WIFI AM4 mATX motherboard, DDR4, PCIe 4.0, 2xM.2, USB Type-A, SATA 6 Gbps",
+        "Price": {"FinalPrice": 99.99},
+    }))
+
+    case_row = {
+        "category": "case", "brand": "Lian Li",
+        "name": "Lian Li V100 ATX Mid-Tower PC Case, 4 x 120mm Fans",
+        "form_factor": "ATX Mid Tower", "price": 80,
+    }
+    creq = update._catalog_row_requirements(case_row, "case")
+    assert not update._catalog_matches(creq, update._catalog_product_info({
+        "ItemNumber": "12",
+        "WebDescription": "Lian Li VECTOR V100 MINI Compact PC Case",
+        "Price": {"FinalPrice": 53.99},
+    }))
+    assert update._catalog_matches(creq, update._catalog_product_info({
+        "ItemNumber": "13",
+        "WebDescription": "Lian Li V100 ATX Mid-Tower PC Case, 4 x 120mm Fans",
+        "Price": {"FinalPrice": 79.99},
+    }))
+    comma_row = {
+        "category": "case", "brand": "MONTECH",
+        "name": "MONTECH, KING 95 PRO Dual-Chamber ATX Mid-Tower PC Gaming Case",
+        "form_factor": "ATX Mid Tower", "price": 120,
+    }
+    mreq = update._catalog_row_requirements(comma_row, "case")
+    assert mreq["model_tokens"][:3] == ["king", "95", "pro"]
+    assert not update._catalog_matches(mreq, update._catalog_product_info({
+        "ItemNumber": "14",
+        "WebDescription": "Montech X3 Mesh ATX Mid-Tower Gaming Case",
+        "Price": {"FinalPrice": 69.99},
+    }))
+    assert update._catalog_matches(mreq, update._catalog_product_info({
+        "ItemNumber": "15",
+        "WebDescription": "MONTECH, KING 95 PRO Dual-Chamber ATX Mid-Tower PC Gaming Case",
+        "Price": {"FinalPrice": 119.99},
+    }))
+
+
+def test_refresh_catalog_categories_updates_rows_and_derived_fields():
+    modern = {"memory": [{
+        "category": "memory", "brand": "Corsair",
+        "model": "Vengeance 32 GB", "name": "Corsair Vengeance 32 GB",
+        "capacity_gb": 32, "module_type": "DDR5", "speed_ghz": 6.0,
+        "cas_timing": 36, "modules": 2, "module_size_gb": 16.0,
+        "price": 400.0, "price_per_gb": 12.5, "value": 0.08,
+        "source": "PCPartPicker (manual export)", "source_url": "https://pcpartpicker.com",
+    }]}
+
+    def page_search(query, page):
+        return [{
+            "ItemNumber": "1",
+            "WebDescription": "CORSAIR Vengeance 32GB (2 x 16GB) DDR5 6000 (PC5 48000) CL36 Desktop Memory",
+            "Price": {"FinalPrice": 450.0},
+        }]
+
+    summary, updated = update.refresh_catalog_categories(
+        modern, categories=["memory"], workers=1, pages=1,
+        page_search=page_search, dry_run=True,
+    )
+    stats = summary["categories"]["memory"]
+    assert stats["pool"] == 1 and stats["matched"] == 1 and stats["changed"] == 1
+    row = updated["memory"][0]
+    assert row["price"] == 450.0
+    assert row["price_per_gb"] == round(450 / 32, 4)
+    assert row["value"] == round(32 / 450, 4)
+    assert row["price_source"] == "Newegg"
+    assert row["price_link"] == row["link"]
+    assert row["price_updated"] == summary["generated_at"]
+    assert modern["memory"][0]["price"] == 400.0
+
+    # A wild price jump is rejected and the row keeps its old price.
+    def expensive_search(query, page):
+        return [{
+            "ItemNumber": "1",
+            "WebDescription": "CORSAIR Vengeance 32GB (2 x 16GB) DDR5 6000 CL36 Desktop Memory",
+            "Price": {"FinalPrice": 5000.0},
+        }]
+
+    summary2, updated2 = update.refresh_catalog_categories(
+        modern, categories=["memory"], workers=1, pages=1,
+        page_search=expensive_search, dry_run=True,
+    )
+    assert summary2["categories"]["memory"]["skipped_price"] == 1
+    assert updated2["memory"][0]["price"] == 400.0
+
+
 def test_refresh_dry_run_uses_injected_search(tmp_path):
     cache = {
         "cpus": [{"name": "AMD Ryzen 7 9800X3D", "price": 369.99, "mark": 36000}],

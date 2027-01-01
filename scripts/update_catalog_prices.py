@@ -1,24 +1,26 @@
-"""Refresh current CPU/GPU catalog price overrides from Newegg listings.
+"""Refresh catalog part prices from public Newegg product-search listings.
 
 This is a maintainer script, separate from request handling. It uses the same
 public Newegg product-search endpoint as the optional build-page quote layer
-(``newegg_quote``) to update ``cpu_prices``/``gpu_prices`` in
-``datasets/modern_parts.json`` for currently eligible CPUs and GPUs.
+(``newegg_quote``) to update ``datasets/modern_parts.json``.
 
 Scope:
-  * Only currently eligible desktop CPUs/GPUs from the US cache are refreshed.
-  * Existing stale overrides for an updated model (both Newegg and PCPartPicker
-    lists) are replaced so an old lower price cannot continue to win.
-  * Lookup failures, ambiguous GPU VRAM variants and implausible price jumps
-    are skipped and reported.
-  * Memory/storage/PSU/motherboard/case catalog-wide pricing still comes from
-    curated/manual exports or a configured retailer affiliate feed
-    (``RETAILER_FEED_URLS``); this script does not bulk-query those categories.
+  * CPUs and GPUs: refresh current eligible desktop overrides in
+    ``cpu_prices``/``gpu_prices`` (and remove stale lower-price overrides for
+    the same model in both Newegg and PCPartPicker override lists).
+  * Memory, storage, PSU, motherboard and case: fetch a bounded pool of current
+    Newegg listings for category/brand queries, strictly match products to
+    eligible curated rows by brand, model phrase, capacity/VRAM/wattage/socket/
+    form factor, and update the matching rows directly.
+  * Lookup failures, ambiguous variants and implausible price jumps are skipped
+    and reported. Catalog-wide affiliate pricing still belongs in
+    ``RETAILER_FEED_URLS`` when you have a feed.
 
 Usage:
     python scripts/update_catalog_prices.py
     python scripts/update_catalog_prices.py --apply
-    python scripts/update_catalog_prices.py --workers 3 --report prices.json
+    python scripts/update_catalog_prices.py --categories memory,storage --apply
+    python scripts/update_catalog_prices.py --workers 6 --report prices.json
 """
 from __future__ import annotations
 
@@ -41,10 +43,43 @@ import newegg_quote  # noqa: E402
 import ranking  # noqa: E402
 
 DATASET_PATH = os.path.join(ROOT, "datasets", "modern_parts.json")
-DEFAULT_WORKERS = 3
+DEFAULT_WORKERS = 6
 LOOKUP_ATTEMPTS = 2
 MAX_RATIO_INCREASE = 4.0
 MIN_RATIO_DECREASE = 0.25
+OVERRIDE_CATEGORIES = ("cpu", "gpu")
+CATALOG_CATEGORIES = ("memory", "storage", "psu", "motherboard", "case")
+ALL_CATEGORIES = OVERRIDE_CATEGORIES + CATALOG_CATEGORIES
+DEFAULT_POOL_PAGES = 5
+CATALOG_QUERIES = {
+    "memory": [
+        "DDR5 desktop memory", "DDR4 desktop memory", "DDR5 32GB desktop",
+        "DDR5 16GB desktop", "DDR4 32GB desktop", "DDR4 16GB desktop",
+        "Corsair Vengeance DDR5", "G.SKILL DDR5", "Kingston DDR5",
+        "Teamgroup DDR5",
+    ],
+    "storage": [
+        "internal SSD NVMe", "internal SSD SATA", "M.2 NVMe SSD",
+        "2.5 SATA SSD", "Samsung SSD", "Crucial SSD", "Kingston SSD",
+        "WD SSD", "Teamgroup SSD", "PCIe 5.0 SSD",
+    ],
+    "psu": [
+        "power supply", "ATX 3.1 power supply", "850W power supply",
+        "750W power supply", "1000W power supply", "650W power supply",
+        "Corsair power supply", "MSI power supply", "ASRock power supply",
+        "Montech power supply",
+    ],
+    "motherboard": [
+        "motherboard", "AM5 motherboard", "AM4 motherboard", "B550 motherboard",
+        "B650 motherboard", "B850 motherboard", "X870 motherboard",
+        "Z790 motherboard", "ASUS motherboard", "MSI motherboard",
+    ],
+    "case": [
+        "PC case", "ATX PC case", "Micro ATX case", "Mini ITX case",
+        "mid tower case", "Fractal Design case", "Lian Li case", "NZXT case",
+        "Phanteks case", "Corsair case",
+    ],
+}
 
 
 def _capacity_from_name(name):
@@ -284,6 +319,400 @@ def _write_dataset(path, payload):
     os.replace(temporary, path)
 
 
+def _tokens(text):
+    value = str(text or "").lower()
+    value = re.sub(r"\bwi[\s-]*fi\s*([0-9][a-z]?)", r"wifi\1", value)
+    value = re.sub(r"\b(\d+(?:\.\d+)?)\s*(gb|tb)\b", r"\1\2", value)
+    value = re.sub(r"\b(\d+)\s*w\b", r"\1w", value)
+    return re.findall(r"[a-z0-9]+", value)
+
+
+def _contains_token_run(needles, haystack):
+    if not needles:
+        return False
+    span = len(needles)
+    if span > len(haystack):
+        return False
+    first = needles[0]
+    for index in range(len(haystack) - span + 1):
+        if haystack[index] == first and haystack[index:index + span] == needles:
+            return True
+    return False
+
+
+def _compact(text):
+    return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
+
+
+def _form_factor_class(text):
+    low = re.sub(r"[^a-z0-9]+", " ", str(text or "").lower())
+    low = f" {low} "
+    if " e atx " in low or " eatx " in low:
+        return "eatx"
+    if any(item in low for item in (" micro atx ", " microatx ", " matx ", " m atx ")):
+        return "matx"
+    if any(item in low for item in (" mini itx ", " miniitx ", " itx ")):
+        return "itx"
+    if " atx " in low:
+        return "atx"
+    return None
+
+
+def _catalog_row_requirements(row, category):
+    if not isinstance(row, dict):
+        return None
+    brand = str(row.get("brand") or "").strip()
+    brand_tokens = set(_tokens(brand)) - {"inc", "co", "corporation", "ltd", "the"}
+    if not brand_tokens:
+        return None
+    model_field = str(row.get("model") or "").strip()
+    if model_field:
+        model_text = model_field
+    else:
+        name = str(row.get("name") or "").strip()
+        if brand and name.lower().startswith(brand.lower()):
+            model_text = name[len(brand):].lstrip(" ,;:-|")
+        else:
+            model_text = name
+        model_text = re.split(r"[,;(]", model_text)[0]
+    model_tokens = _tokens(model_text)
+    if not model_tokens:
+        return None
+    req = {
+        "category": category,
+        "brand_tokens": brand_tokens,
+        "model_tokens": model_tokens,
+        "row": row,
+    }
+    if category == "memory":
+        try:
+            capacity = float(row.get("capacity_gb") or 0)
+        except (TypeError, ValueError):
+            capacity = 0
+        req["capacity"] = capacity if capacity > 0 else None
+        req["ddr"] = str(row.get("module_type") or "").lower().replace(" ", "")
+        try:
+            speed = float(row.get("speed_ghz") or 0)
+        except (TypeError, ValueError):
+            speed = 0
+        req["speed_mhz"] = (
+            round(speed if speed >= 100 else speed * 1000) if speed > 0 else None
+        )
+        try:
+            cas = float(row.get("cas_timing") or 0)
+        except (TypeError, ValueError):
+            cas = 0
+        req["cas"] = int(round(cas)) if cas > 0 else None
+        req["modules"] = row.get("modules")
+    elif category == "storage":
+        try:
+            capacity = float(row.get("capacity_gb") or 0)
+        except (TypeError, ValueError):
+            capacity = 0
+        req["capacity"] = capacity if capacity > 0 else None
+        iface = str(row.get("interface") or "").lower()
+        if "sas" in iface:
+            req["interface"] = "SAS"
+        elif "sata" in iface:
+            req["interface"] = "SATA"
+        elif "m.2" in iface or "nvme" in iface or "pcie" in iface or "pci-e" in iface:
+            req["interface"] = "PCIE"
+        else:
+            req["interface"] = None
+        req["form_factor"] = (
+            newegg_quote._storage_form_factor(row.get("form_factor") or "")
+            or newegg_quote._storage_form_factor(row.get("name") or "")
+        )
+    elif category == "psu":
+        try:
+            wattage = int(row.get("wattage") or 0)
+        except (TypeError, ValueError):
+            wattage = 0
+        req["wattage"] = wattage if wattage > 0 else None
+        efficiency = str(row.get("efficiency") or "").lower()
+        match = re.search(r"bronze|silver|gold|platinum|titanium", efficiency)
+        req["efficiency"] = match.group(0) if match else None
+    elif category == "motherboard":
+        req["socket"] = _compact(row.get("socket")) or None
+    elif category == "case":
+        req["form_factor"] = _form_factor_class(
+            row.get("form_factor") or row.get("name") or ""
+        )
+    return req
+
+
+def _catalog_product_info(product):
+    if not isinstance(product, dict) or product.get("IsRefurbished"):
+        return None
+    description = newegg_quote._clean_name(
+        product.get("WebDescription") or product.get("ViewDescription")
+    )
+    price = newegg_quote._price(product)
+    if not description or price is None or price <= 0:
+        return None
+    low = description.lower()
+    if re.search(r"\brefurbished\b|\brenewed\b|\bused\b", low):
+        return None
+    item_number = newegg_quote._clean_name(product.get("ItemNumber"))
+    if not item_number:
+        return None
+    speed_match = re.search(r"\bddr[2-5][\s\-/]*(\d{3,5})\b", low)
+    if not speed_match:
+        speed_match = re.search(r"\b(\d{3,5})\s*(?:mhz|mt/s)\b", low)
+    speed_mhz = None
+    if speed_match:
+        try:
+            speed_mhz = int(speed_match.group(1))
+        except ValueError:
+            speed_mhz = None
+    cl_match = re.search(r"\bcl[\s\-]*(\d{1,2})\b", low)
+    cl = int(cl_match.group(1)) if cl_match else None
+    token_list = _tokens(description)
+    return {
+        "desc": description,
+        "price": price,
+        "item": item_number,
+        "url": newegg_quote._item_url(item_number),
+        "tokens": set(token_list),
+        "token_list": token_list,
+        "compact": _compact(description),
+        "low": low,
+        "speed_mhz": speed_mhz,
+        "cl": cl,
+    }
+
+
+def _catalog_matches(req, product_info):
+    if not req["brand_tokens"] <= product_info["tokens"]:
+        return False
+    if not _contains_token_run(req["model_tokens"], product_info["token_list"]):
+        return False
+    category = req["category"]
+    desc = product_info["desc"]
+    low = product_info["low"]
+    if category == "memory":
+        if re.search(r"\bsodimm\b|\bso-dimm\b|\blaptop\b|\bnotebook\b", low):
+            return False
+        if req["capacity"] is not None:
+            cap = newegg_quote._capacity_gb(desc)
+            if cap is None or abs(cap - req["capacity"]) > 0.01:
+                return False
+        if req["ddr"] and req["ddr"] not in product_info["compact"]:
+            return False
+        if req["speed_mhz"] is not None:
+            if product_info["speed_mhz"] != req["speed_mhz"]:
+                return False
+        if req["cas"] is not None and product_info["cl"] is not None:
+            if product_info["cl"] != req["cas"]:
+                return False
+        if req["modules"]:
+            modules = newegg_quote._modules(desc)
+            if modules and int(modules[0]) != int(req["modules"]):
+                return False
+    elif category == "storage":
+        if req["capacity"] is not None:
+            cap = newegg_quote._capacity_gb(desc)
+            if cap is None or abs(cap - req["capacity"]) > 0.01:
+                return False
+        if req["interface"] and newegg_quote._storage_interface(desc) != req["interface"]:
+            return False
+        if req["form_factor"]:
+            if newegg_quote._storage_form_factor(desc) != req["form_factor"]:
+                return False
+        if (not re.search(r"\b(?:ssd|nvme|solid\s+state)\b", low)
+                and "m.2" not in low and "m2" not in low):
+            return False
+        if (re.search(r"\bhard\s+drive\b|\bhdd\b", low)
+                and not re.search(r"\b(?:ssd|nvme|solid\s+state)\b", low)):
+            return False
+    elif category == "psu":
+        if req["wattage"] is not None:
+            wattage = newegg_quote._wattage(desc)
+            if wattage is None or int(wattage) != int(req["wattage"]):
+                return False
+        if req["efficiency"] and req["efficiency"] not in product_info["tokens"]:
+            return False
+    elif category == "motherboard":
+        if req["socket"] and req["socket"] not in product_info["compact"]:
+            return False
+    elif category == "case":
+        if req["form_factor"] and _form_factor_class(desc) != req["form_factor"]:
+            return False
+    return True
+
+
+def _catalog_sanity_reason(old_price, new_price):
+    if not isinstance(new_price, (int, float)) or not math.isfinite(new_price) or new_price <= 0:
+        return "invalid price"
+    if isinstance(old_price, (int, float)) and not isinstance(old_price, bool) and old_price > 0:
+        ratio = new_price / old_price
+        if ratio > MAX_RATIO_INCREASE:
+            return f"price jump too large ({old_price} -> {new_price}, {ratio:.2f}x)"
+        if ratio < MIN_RATIO_DECREASE:
+            return f"price drop too large ({old_price} -> {new_price}, {ratio:.2f}x)"
+    return None
+
+
+def _catalog_search_page(query, page):
+    last_error = None
+    for attempt in range(LOOKUP_ATTEMPTS):
+        try:
+            result = newegg_quote._rpc(
+                newegg_quote.PRODUCT_SEARCH_ENDPOINT,
+                newegg_quote.PRODUCT_SEARCH_TOOL,
+                {"query": query, "page": page},
+                newegg_quote.PRODUCT_HEADERS,
+            )
+            products = result.get("products") if isinstance(result, dict) else None
+            return products if isinstance(products, list) else []
+        except Exception as exc:
+            last_error = exc
+            if attempt + 1 < LOOKUP_ATTEMPTS:
+                time.sleep(0.8 * (attempt + 1))
+    raise last_error or RuntimeError("Newegg search failed")
+
+
+def _fetch_catalog_pool(category, queries, *, pages=DEFAULT_POOL_PAGES,
+                        workers=DEFAULT_WORKERS, page_search=None):
+    page_search = page_search or _catalog_search_page
+    pool = {}
+    errors = []
+    jobs = [(query, page) for query in queries for page in range(1, max(1, int(pages)) + 1)]
+    with ThreadPoolExecutor(max_workers=max(1, int(workers))) as executor:
+        futures = {
+            executor.submit(page_search, query, page): (query, page)
+            for query, page in jobs
+        }
+        for future in as_completed(futures):
+            query, page = futures[future]
+            try:
+                products = future.result() or []
+            except Exception as exc:
+                if len(errors) < 10:
+                    errors.append(f"{query} p{page}: {type(exc).__name__}: {exc}"[:180])
+                continue
+            for product in products:
+                info = _catalog_product_info(product)
+                if not info:
+                    continue
+                existing = pool.get(info["item"])
+                if existing is None or info["price"] < existing["price"]:
+                    pool[info["item"]] = info
+    return list(pool.values()), errors
+
+
+def _apply_catalog_row_update(row, category, update, stamp):
+    price = float(update["price"])
+    row["price"] = price
+    if category in ("memory", "storage"):
+        try:
+            capacity = float(row.get("capacity_gb") or 0)
+        except (TypeError, ValueError):
+            capacity = 0
+        if capacity > 0:
+            row["price_per_gb"] = round(price / capacity, 4)
+            row["value"] = round(capacity / price, 4)
+    elif category == "psu":
+        try:
+            wattage = float(row.get("wattage") or 0)
+        except (TypeError, ValueError):
+            wattage = 0
+        if wattage > 0:
+            row["price_per_watt"] = round(price / wattage, 4)
+            row["value"] = round(wattage / price, 4)
+    else:
+        row["value"] = round(1.0 / price, 4)
+    row["link"] = update["url"]
+    row["price_source"] = "Newegg"
+    row["price_link"] = update["url"]
+    row["price_updated"] = stamp
+
+
+def refresh_catalog_categories(modern_parts, *, categories=CATALOG_CATEGORIES,
+                               workers=DEFAULT_WORKERS, pages=DEFAULT_POOL_PAGES,
+                               page_search=None, dry_run=True):
+    updated_parts = copy.deepcopy(modern_parts)
+    stamp = datetime.now(timezone.utc).isoformat()
+    summary_categories = {}
+    updates = []
+    skipped_prices = []
+    for category in categories:
+        if category not in CATALOG_CATEGORIES:
+            continue
+        queries = CATALOG_QUERIES.get(category) or []
+        products, errors = _fetch_catalog_pool(
+            category, queries, pages=pages, workers=workers, page_search=page_search,
+        )
+        rows = updated_parts.get(category)
+        if not isinstance(rows, list):
+            rows = []
+            updated_parts[category] = rows
+        eligible = matched = changed = 0
+        skipped_no_model = skipped_no_match = skipped_price = 0
+        for row in rows:
+            if not isinstance(row, dict) or not row.get("price"):
+                continue
+            if not ranking.is_eligible(category, row):
+                continue
+            eligible += 1
+            req = _catalog_row_requirements(row, category)
+            if not req:
+                skipped_no_model += 1
+                continue
+            matches = [product for product in products if _catalog_matches(req, product)]
+            if not matches:
+                skipped_no_match += 1
+                continue
+            matches.sort(key=lambda product: product["price"])
+            best = matches[0]
+            reason = _catalog_sanity_reason(row.get("price"), best["price"])
+            if reason:
+                skipped_price += 1
+                if len(skipped_prices) < 100:
+                    skipped_prices.append({
+                        "category": category,
+                        "name": row.get("name"),
+                        "old_price": row.get("price"),
+                        "new_price": best["price"],
+                        "item_number": best["item"],
+                        "reason": reason,
+                    })
+                continue
+            old_price = row.get("price")
+            matched += 1
+            if abs(float(best["price"]) - float(old_price or 0)) > 0.005:
+                changed += 1
+            update = {
+                "category": category,
+                "name": row.get("name"),
+                "previous_price": old_price,
+                "price": best["price"],
+                "description": best["desc"],
+                "item_number": best["item"],
+                "url": best["url"],
+                "match_count": len(matches),
+            }
+            _apply_catalog_row_update(row, category, update, stamp)
+            updates.append(update)
+        summary_categories[category] = {
+            "eligible": eligible,
+            "pool": len(products),
+            "matched": matched,
+            "changed": changed,
+            "skipped_no_model": skipped_no_model,
+            "skipped_no_match": skipped_no_match,
+            "skipped_price": skipped_price,
+            "errors": errors,
+        }
+    return {
+        "generated_at": stamp,
+        "dry_run": bool(dry_run),
+        "categories": summary_categories,
+        "updates": updates,
+        "skipped_price": skipped_prices,
+    }, updated_parts
+
+
 def refresh(current_cache, modern_parts, *, workers=DEFAULT_WORKERS, search=None,
             dry_run=True, report_path=None):
     targets = _plan_targets(current_cache, modern_parts)
@@ -351,13 +780,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="write datasets/modern_parts.json")
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    parser.add_argument(
+        "--categories",
+        default=",".join(ALL_CATEGORIES),
+        help="comma-separated categories (default: all)",
+    )
+    parser.add_argument("--pages", type=int, default=DEFAULT_POOL_PAGES,
+                        help="search pages per broad query for non-CPU/GPU categories")
     parser.add_argument("--report", help="optional path for a JSON update/skip report")
     parser.add_argument("--dataset", default=DATASET_PATH, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
-    current_cache = cache.load_cache("us")
-    if not isinstance(current_cache, dict):
-        print("No US cache found; run scripts/refresh_data.py first.", file=sys.stderr)
+    selected = [item.strip().lower() for item in args.categories.split(",") if item.strip()]
+    unknown = [item for item in selected if item not in ALL_CATEGORIES]
+    if unknown or not selected:
+        print("Unknown categories:", ", ".join(unknown or ["<none>"]), file=sys.stderr)
         return 2
     with open(args.dataset, encoding="utf-8") as handle:
         modern_parts = json.load(handle)
@@ -365,30 +802,85 @@ def main(argv=None):
     # Allow tests/scripts to redirect the dataset path while keeping refresh()
     # pure with respect to file writes until the final step.
     DATASET_PATH = args.dataset
-    summary, _ = refresh(
-        current_cache,
-        modern_parts,
-        workers=args.workers,
-        dry_run=not args.apply,
-        report_path=args.report,
-    )
-    print(
-        f"targets={summary['targets']} matched={summary['matched']} "
-        f"skipped={summary['skipped']} mode={'apply' if args.apply else 'dry-run'}"
-    )
-    for item in summary["updates"]:
-        print(
-            f"  {item['category'].upper()} {item['key']}"
-            + (f" {item['vram_gb']}GB" if item["vram_gb"] is not None else "")
-            + f": {item['previous_price']} -> {item['price']} ({item['item_number']})"
+    updated_parts = copy.deepcopy(modern_parts)
+    override_summary = None
+    catalog_summary = None
+    if any(category in OVERRIDE_CATEGORIES for category in selected):
+        current_cache = cache.load_cache("us")
+        if not isinstance(current_cache, dict):
+            print("No US cache found; run scripts/refresh_data.py first.", file=sys.stderr)
+            return 2
+        override_summary, updated_parts = refresh(
+            current_cache,
+            updated_parts,
+            workers=args.workers,
+            dry_run=True,
         )
-    for item in summary["skipped_details"]:
-        print(
-            f"  SKIP {item['category'].upper()} {item['key']}"
-            + (f" {item['vram_gb']}GB" if item["vram_gb"] is not None else "")
-            + f": {item['reason']}"
+    row_categories = [category for category in selected if category in CATALOG_CATEGORIES]
+    if row_categories:
+        catalog_summary, updated_parts = refresh_catalog_categories(
+            updated_parts,
+            categories=row_categories,
+            workers=args.workers,
+            pages=args.pages,
+            dry_run=True,
         )
-    if args.apply and summary["matched"]:
+
+    changed = bool(
+        (override_summary and override_summary["updates"])
+        or (catalog_summary and catalog_summary["updates"])
+    )
+    if args.report:
+        report = {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "dry_run": not args.apply,
+            "overrides": override_summary,
+            "catalog": catalog_summary,
+        }
+        with open(args.report, "w", encoding="utf-8") as handle:
+            json.dump(report, handle, ensure_ascii=False, indent=2)
+    if args.apply and changed:
+        _write_dataset(args.dataset, updated_parts)
+
+    mode = "apply" if args.apply else "dry-run"
+    if override_summary:
+        print(
+            f"cpu/gpu targets={override_summary['targets']} matched={override_summary['matched']} "
+            f"skipped={override_summary['skipped']} mode={mode}"
+        )
+        for item in override_summary["updates"]:
+            print(
+                f"  {item['category'].upper()} {item['key']}"
+                + (f" {item['vram_gb']}GB" if item["vram_gb"] is not None else "")
+                + f": {item['previous_price']} -> {item['price']} ({item['item_number']})"
+            )
+        for item in override_summary["skipped_details"]:
+            print(
+                f"  SKIP {item['category'].upper()} {item['key']}"
+                + (f" {item['vram_gb']}GB" if item["vram_gb"] is not None else "")
+                + f": {item['reason']}"
+            )
+    if catalog_summary:
+        for category, stats in catalog_summary["categories"].items():
+            print(
+                f"{category}: eligible={stats['eligible']} pool={stats['pool']} "
+                f"matched={stats['matched']} changed={stats['changed']} "
+                f"skipped_no_model={stats['skipped_no_model']} "
+                f"skipped_no_match={stats['skipped_no_match']} "
+                f"skipped_price={stats['skipped_price']} errors={len(stats['errors'])}"
+            )
+            for error in stats["errors"][:3]:
+                print(f"  ! {error}")
+        sample_updates = catalog_summary["updates"]
+        shown = sample_updates[:20]
+        for item in shown:
+            print(
+                f"  {item['category'].upper()} {item['name'][:55]}: "
+                f"{item['previous_price']} -> {item['price']} ({item['item_number']})"
+            )
+        if len(sample_updates) > len(shown):
+            print(f"  ... and {len(sample_updates) - len(shown)} more (see --report)")
+    if args.apply and changed:
         print("updated", DATASET_PATH)
         print("next: run python scripts/refresh_data.py --publish")
     return 0
