@@ -12,7 +12,7 @@ dacite>=1.8
 py-moneyed>=0.8
 pillow>=10.0
 certifi>=2024.0
-urllib3>=2.0
+urllib3>=2.8.1
 
 # pcpartpicker is installed separately from requirements-pcpp.txt with
 # --no-deps because its metadata pins a vulnerable aiohttp version.
