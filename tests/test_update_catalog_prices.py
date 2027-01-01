@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import newegg_quote
 from scripts import update_catalog_prices as update
 
@@ -252,6 +254,155 @@ def test_catalog_matcher_rejects_wrong_products_and_specs():
         "WebDescription": "MONTECH, KING 95 PRO Dual-Chamber ATX Mid-Tower PC Gaming Case",
         "Price": {"FinalPrice": 119.99},
     }))
+
+
+def test_cpu_matcher_strips_clock_and_rejects_variants():
+    row = {
+        "category": "cpu", "brand": "Intel",
+        "name": "Intel Core i5-10400F @ 2.90GHz",
+        "price": 66.9, "mark": 12000,
+    }
+    req = update._cpu_requirements(row)
+    assert req["model_tokens"] == ["core", "i5", "10400f"]
+    good = update._catalog_product_info({
+        "ItemNumber": "1",
+        "WebDescription": "Intel Core i5-10400F - Core i5 10th Gen 6-Core 2.9 GHz LGA 1200 Desktop Processor",
+        "Price": {"FinalPrice": 72.99},
+    })
+    assert update._cpu_matches(req, good)
+    assert not update._cpu_matches(req, update._catalog_product_info({
+        "ItemNumber": "2",
+        "WebDescription": "Intel Core i5-14400F - Core i5 14th Gen 10-Core Processor",
+        "Price": {"FinalPrice": 149.99},
+    }))
+    assert not update._cpu_matches(req, update._catalog_product_info({
+        "ItemNumber": "3",
+        "WebDescription": "Intel Core i5-10400F Laptop Notebook Processor",
+        "Price": {"FinalPrice": 72.99},
+    }))
+    assert not update._cpu_matches(req, update._catalog_product_info({
+        "ItemNumber": "4",
+        "WebDescription": "Lenovo ThinkCentre M90s Desktop - Intel Core i5-10400F (2.9 GHz) 16GB RAM 512GB SSD Windows 11",
+        "Price": {"FinalPrice": 699.99},
+    }))
+    assert not update._cpu_matches(req, update._catalog_product_info({
+        "ItemNumber": "5",
+        "WebDescription": "iBUYPOWER Gaming PC Desktop Computer Intel Core i5-10400F CPU RTX 3060",
+        "Price": {"FinalPrice": 799.99},
+    }))
+
+    ryzen = update._cpu_requirements({
+        "brand": "AMD", "name": "AMD Ryzen 5 9600",
+    })
+    assert update._cpu_matches(ryzen, update._catalog_product_info({
+        "ItemNumber": "6",
+        "WebDescription": "AMD Ryzen 5 9000 9600 Hexa-core (6 Core) 3.80 GHz Processor",
+        "Price": {"FinalPrice": 249.99},
+    }))
+    assert not update._cpu_matches(ryzen, update._catalog_product_info({
+        "ItemNumber": "7",
+        "WebDescription": "AMD Ryzen 5 9600X - Ryzen 5 9000 Series Granite Ridge 6-Core 3.9 GHz Processor",
+        "Price": {"FinalPrice": 209.0},
+    }))
+
+
+def test_refresh_cpu_pool_updates_overrides_and_target_scope():
+    current_cache = {
+        "cpus": [
+            {"name": "Intel Core i5-10400F @ 2.90GHz", "brand": "Intel",
+             "price": 66.9, "mark": 12000, "price_source": "Newegg",
+             "price_updated": "2026-11-28T22:45:20+00:00"},
+            {"name": "AMD Ryzen 7 9800X3D", "brand": "AMD",
+             "price": 400.0, "mark": 36000, "source": "PassMark CPU Benchmarks"},
+            {"name": "Intel Xeon Gold 6132 @ 2.60GHz", "brand": "Intel",
+             "price": 65.0, "mark": 18000, "source": "PassMark CPU Benchmarks"},
+        ]
+    }
+    now = datetime.now(timezone.utc)
+    stale = (now - timedelta(days=5)).isoformat()
+    fresh = (now - timedelta(hours=1)).isoformat()
+    modern = {
+        "cpu_prices": [
+            {
+                "key": "i5-10400f", "name": "Old", "price": 66.9,
+                "source": "Newegg", "updated": stale,
+            },
+            {
+                "key": "oldcpu", "name": "Old CPU", "price": 99.0,
+                "source": "PCPartPicker", "updated": stale,
+            },
+            {
+                "key": "soldoutcpu", "name": "Recently checked CPU", "price": 199.0,
+                "source": "Newegg", "updated": fresh,
+            },
+        ],
+        "pcpp_cpu_prices": [{
+            "key": "ryzen79800x3d", "name": "Old", "price": 369.99,
+            "source": "PCPartPicker", "updated": stale,
+        }],
+    }
+    products = [
+        {
+            "ItemNumber": "1",
+            "WebDescription": "Intel Core i5-10400F - Core i5 10th Gen 6-Core Desktop Processor",
+            "Price": {"FinalPrice": 72.99},
+        },
+        {
+            "ItemNumber": "2",
+            "WebDescription": "AMD Ryzen 7 9800X3D - Ryzen 7 9000 Series 8-Core Desktop Processor",
+            "Price": {"FinalPrice": 444.0},
+        },
+        {
+            "ItemNumber": "3",
+            "WebDescription": "Intel Xeon Gold 6132 14-Core Server Processor",
+            "Price": {"FinalPrice": 65.0},
+        },
+    ]
+
+    def page_search(query, page):
+        return products
+
+    summary, updated = update.refresh_cpu_pool(
+        current_cache, modern, workers=1, pages=1,
+        page_search=page_search, dry_run=True,
+    )
+    assert summary["matched"] == 2
+    assert summary["targets"] == 2  # ineligible PassMark-only Xeon is not targeted
+    assert summary["pruned"] == 1
+    keys = {item["key"] for item in summary["updates"]}
+    assert keys == {"i5-10400f", "ryzen79800x3d"}
+    prices = {row["key"]: row["price"] for row in updated["cpu_prices"]}
+    assert prices["i5-10400f"] == 72.99
+    assert prices["ryzen79800x3d"] == 444.0
+    # Stale unmatched override is removed (PassMark fallback will be used),
+    # while a recently refreshed override is kept for a later retry.
+    assert "oldcpu" not in prices
+    assert prices["soldoutcpu"] == 199.0
+    assert updated["pcpp_cpu_prices"] == []
+    assert modern["cpu_prices"][0]["price"] == 66.9
+
+
+def test_refresh_cpu_pool_keeps_overrides_when_pool_is_empty():
+    current_cache = {
+        "cpus": [{
+            "name": "Intel Core i5-10400F @ 2.90GHz", "brand": "Intel",
+            "price": 66.9, "mark": 12000, "price_source": "Newegg",
+            "price_updated": "2026-11-28T22:45:20+00:00",
+        }]
+    }
+    modern = {
+        "cpu_prices": [{
+            "key": "i5-10400f", "name": "Old", "price": 66.9,
+            "source": "Newegg", "updated": "2026-11-28T22:45:20+00:00",
+        }],
+        "pcpp_cpu_prices": [],
+    }
+    summary, updated = update.refresh_cpu_pool(
+        current_cache, modern, workers=1, pages=1,
+        page_search=lambda query, page: [], dry_run=True,
+    )
+    assert summary["matched"] == 0 and summary["pruned"] == 0
+    assert updated["cpu_prices"][0]["price"] == 66.9
 
 
 def test_refresh_catalog_categories_updates_rows_and_derived_fields():

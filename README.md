@@ -256,7 +256,11 @@ rename before importing.
 Newegg product-search listings (the same public endpoint used by the build
 calculator):
 
-- **CPU/GPU:** updates current eligible desktop overrides, replacing stale
+- **CPU:** fetches a bounded pool of current Newegg CPU listings, matches by
+  canonical model key (rejecting prebuilts, laptops and wrong variants), updates
+  matching Newegg overrides, and prunes stale unmatched CPU overrides so the
+  freshly scraped PassMark price is shown instead of an old retail quote.
+- **GPU:** updates current eligible desktop overrides, replacing stale
   Newegg/PCPartPicker overrides for matched models and skipping ambiguous VRAM
   variants.
 - **Memory, storage, PSU, motherboard, case:** fetches a bounded pool of current
@@ -275,10 +279,11 @@ python scripts/refresh_data.py --publish
 ```
 
 Use `--categories memory,storage` to limit a run, `--pages` to widen the listing
-pool, and `--report` to write a JSON summary. Rows without a current Newegg
-listing remain on their curated/manual values; for comprehensive catalog-wide
-pricing across all SKUs, configure a retailer affiliate feed
-(`RETAILER_FEED_URLS`).
+pool, and `--report` to write a JSON summary. CPUs without a current Newegg
+listing fall back to the fresh PassMark scrape (with `price_updated` set per
+scrape); other rows without a current Newegg listing remain on their curated/
+manual values. For comprehensive catalog-wide pricing across all SKUs, configure
+a retailer affiliate feed (`RETAILER_FEED_URLS`).
 
 ### Newegg affiliate product feed
 

@@ -1,5 +1,6 @@
 import re
 import time
+from datetime import datetime, timezone
 import requests
 from bs4 import BeautifulSoup
 
@@ -132,6 +133,10 @@ def scrape_cpus():
         raise RuntimeError("CPU scrape incomplete: " + "; ".join(failures))
     if not items:
         raise RuntimeError("CPU scrape returned no rows")
+    stamp = datetime.now(timezone.utc).isoformat()
+    for item in items:
+        if item.get("price"):
+            item["price_updated"] = stamp
     return items
 
 
@@ -236,4 +241,8 @@ def scrape_gpus():
         raise RuntimeError("GPU scrape incomplete: " + "; ".join(failures))
     if not all_items:
         raise RuntimeError("GPU scrape returned no rows")
+    stamp = datetime.now(timezone.utc).isoformat()
+    for item in all_items:
+        if item.get("price"):
+            item["price_updated"] = stamp
     return all_items

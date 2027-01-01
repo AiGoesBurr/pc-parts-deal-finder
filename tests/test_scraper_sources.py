@@ -78,6 +78,20 @@ def test_passmark_legacy_line_parser_still_works():
     assert rows[0]["price"] == 549.99
 
 
+def test_passmark_cpu_rows_carry_scrape_timestamp(monkeypatch):
+    html = """<html><body><table>
+      <tr><th>CPU Name</th><th>CPU Mark</th><th>Rank</th><th>CPU Value</th><th>Price</th></tr>
+      <tr><td>AMD Ryzen 7 9800X3D</td><td>36,000</td><td>392</td><td>81.08</td><td>$444.00</td></tr>
+      <tr><td>AMD Ryzen 9 7950X3D</td><td>30,000</td><td>174</td><td>72.86</td><td>$411.72</td></tr>
+    </table></body></html>"""
+    monkeypatch.setattr(passmark, "_fetch_text", lambda url: html)
+    monkeypatch.setattr(passmark.time, "sleep", lambda *_: None)
+    rows = passmark.scrape_cpus()
+    assert len(rows) == 2
+    assert all(row.get("price_updated") for row in rows)
+    assert rows[0]["price"] == 444.0
+
+
 def test_passmark_fetch_retries_transient_failure(monkeypatch):
     calls = []
 

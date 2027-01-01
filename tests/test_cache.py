@@ -280,3 +280,39 @@ def test_cpu_price_override_updates_value():
     }]})
     assert payload["cpus"][0]["price"] == 300
     assert payload["cpus"][0]["value"] == round(1000 / 300, 2)
+
+
+def test_passmark_price_timestamp_survives_override_cleanup():
+    payload = {
+        "cpus": [
+            {
+                "name": "Intel Core i9-13900K",
+                "price": 449.0,
+                "mark": 50000,
+                "source": "PassMark CPU Benchmarks",
+                "price_updated": "2027-01-01T10:00:00+00:00",
+            },
+            {
+                "name": "AMD Ryzen 7 9800X3D",
+                "price": 418.0,
+                "mark": 36000,
+                "source": "PassMark CPU Benchmarks",
+                "price_updated": "2027-01-01T10:00:00+00:00",
+            },
+        ],
+        "gpus": [],
+    }
+    cache._apply_price_overrides(payload, {"cpu_prices": [{
+        "key": "ryzen79800x3d",
+        "price": 444.0,
+        "source": "Newegg",
+        "link": "https://example.com/cpu",
+        "updated": "2027-01-01T12:00:00+00:00",
+    }]})
+    fallback, overridden = payload["cpus"]
+    assert fallback["price"] == 449.0
+    assert fallback["price_updated"] == "2027-01-01T10:00:00+00:00"
+    assert "price_source" not in fallback
+    assert overridden["price"] == 444.0
+    assert overridden["price_source"] == "Newegg"
+    assert overridden["price_updated"] == "2027-01-01T12:00:00+00:00"

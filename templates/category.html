@@ -416,7 +416,8 @@ function render(){
     if (c==="price") {
       if (r[c]===null || r[c]===undefined) return `<td class="muted">no price</td>`;
       const seen = r.price_updated ? `<span class="muted tiny-block">${timeAgo(r.price_updated)}</span>` : "";
-      const source = r.price_source ? ` title="Source: ${esc(r.price_source)}${r.price_updated ? " - last seen " + esc(r.price_updated) : ""}"` : "";
+      const sourceName = r.price_source || (r.price_updated ? r.source : "");
+      const source = sourceName ? ` title="Source: ${esc(sourceName)}${r.price_updated ? " - last seen " + esc(r.price_updated) : ""}"` : "";
       return `<td${source}>${CURRENCY}${fmt(r[c],2)}${seen}</td>`;
     }
     if (c==="value") return `<td>${fmt(r[c],1)}</td>`;

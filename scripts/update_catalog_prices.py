@@ -5,9 +5,12 @@ public Newegg product-search endpoint as the optional build-page quote layer
 (``newegg_quote``) to update ``datasets/modern_parts.json``.
 
 Scope:
-  * CPUs and GPUs: refresh current eligible desktop overrides in
-    ``cpu_prices``/``gpu_prices`` (and remove stale lower-price overrides for
-    the same model in both Newegg and PCPartPicker override lists).
+  * CPUs: fetch a bounded pool of current Newegg CPU listings, update matching
+    overrides, and prune stale override rows that no longer have a live Newegg
+    listing so the fresh PassMark price is used instead.
+  * GPUs: refresh current eligible desktop overrides in ``gpu_prices`` (and
+    remove stale lower-price overrides for the same model in both Newegg and
+    PCPartPicker override lists).
   * Memory, storage, PSU, motherboard and case: fetch a bounded pool of current
     Newegg listings for category/brand queries, strictly match products to
     eligible curated rows by brand, model phrase, capacity/VRAM/wattage/socket/
@@ -33,7 +36,7 @@ import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -51,6 +54,24 @@ OVERRIDE_CATEGORIES = ("cpu", "gpu")
 CATALOG_CATEGORIES = ("memory", "storage", "psu", "motherboard", "case")
 ALL_CATEGORIES = OVERRIDE_CATEGORIES + CATALOG_CATEGORIES
 DEFAULT_POOL_PAGES = 5
+STALE_OVERRIDE_HOURS = 48
+CPU_OVERRIDE_LISTS = ("cpu_prices", "pcpp_cpu_prices")
+CPU_JUNK_RE = re.compile(
+    r"\b(?:prebuilt|pre-built|desktop\s+pc|gaming\s+pc|gaming\s+desktop|"
+    r"desktop\s+computer|gaming\s+computer|complete\s+pc|pc\s+build|mini\s+pc|"
+    r"mini-pc|all-in-one|all\s+in\s+one|laptop|notebook|mobile|motherboard|"
+    r"system|thinkcentre|thinkstation|optiplex|prodesk|elitedesk|ideacentre|"
+    r"legion|nuc|windows)\b"
+)
+CPU_TERMS_RE = re.compile(r"\b(?:processor|cpu|socket|lga|am4|am5)\b")
+CPU_QUERIES = [
+    "CPU processor", "AMD Ryzen processor", "Intel Core processor",
+    "Ryzen 5 CPU", "Ryzen 7 CPU", "Ryzen 9 CPU",
+    "Core i5 CPU", "Core i7 CPU", "Core i9 CPU",
+    "Intel Core Ultra CPU", "AMD Ryzen 5 processor",
+    "AMD Ryzen 7 processor", "AMD Ryzen 9 processor",
+    "Intel Core i5 processor", "Intel Core i7 processor", "Intel Core i9 processor",
+]
 CATALOG_QUERIES = {
     "memory": [
         "DDR5 desktop memory", "DDR4 desktop memory", "DDR5 32GB desktop",
@@ -109,12 +130,12 @@ def _existing_gpu_vrams(modern_parts, key):
     return vrams
 
 
-def _plan_targets(current_cache, modern_parts):
+def _plan_targets(current_cache, modern_parts, categories=("cpu", "gpu")):
     """Build one lookup target per eligible CPU model / GPU variant."""
     targets = []
 
     cpus = {}
-    for row in current_cache.get("cpus") or []:
+    for row in (current_cache.get("cpus") or []) if "cpu" in categories else []:
         if not isinstance(row, dict) or not ranking.is_eligible("cpu", row):
             continue
         key = ranking.cpu_model_key(row.get("name"))
@@ -137,7 +158,7 @@ def _plan_targets(current_cache, modern_parts):
         })
 
     gpus = {}
-    for row in current_cache.get("gpus") or []:
+    for row in (current_cache.get("gpus") or []) if "gpu" in categories else []:
         if not isinstance(row, dict) or not ranking.is_eligible("gpu", row):
             continue
         key = ranking.gpu_model_key(row.get("name"))
@@ -713,9 +734,199 @@ def refresh_catalog_categories(modern_parts, *, categories=CATALOG_CATEGORIES,
     }, updated_parts
 
 
+def _cpu_requirements(row):
+    if not isinstance(row, dict):
+        return None
+    name = str(row.get("name") or "").strip()
+    brand = str(row.get("brand") or "").strip()
+    brand_tokens = set(_tokens(brand))
+    if not brand_tokens:
+        first = name.split()[0] if name.split() else ""
+        brand_tokens = set(_tokens(first))
+    if not brand_tokens:
+        return None
+    clean = re.split(r"\s*@\s*", name)[0]
+    clean = re.split(r"[,;(]", clean)[0].strip()
+    if brand and clean.lower().startswith(brand.lower()):
+        model_text = clean[len(brand):].lstrip(" -:")
+    else:
+        pieces = clean.split()
+        brand_words = {word.lower() for word in brand.split()}
+        if pieces and pieces[0].lower() in brand_words:
+            model_text = " ".join(pieces[1:])
+        else:
+            model_text = clean
+    model_tokens = _tokens(model_text)
+    if not model_tokens:
+        return None
+    return {
+        "category": "cpu",
+        "brand_tokens": brand_tokens,
+        "model_tokens": model_tokens,
+        "key": ranking.cpu_model_key(name),
+        "row": row,
+    }
+
+
+def _cpu_product_key(description):
+    """Extract a canonical CPU key from a Newegg listing title."""
+    text = str(description or "")
+    # Some marketplace titles insert the series number before the model:
+    # "AMD Ryzen 5 9000 9600". ranking.cpu_model_key expects "Ryzen 5 9600".
+    text = re.sub(
+        r"\b(ryzen\s+(?:ai\s+)?(?:pro\s+)?[3579])\s+(?:5000|7000|8000|9000)\s+(?=\d{4}[a-z0-9]*)",
+        r"\1 ",
+        text,
+        flags=re.I,
+    )
+    return ranking.cpu_model_key(text)
+
+
+def _cpu_matches(req, product_info):
+    if not req["brand_tokens"] <= product_info["tokens"]:
+        return False
+    low = product_info["low"]
+    if CPU_JUNK_RE.search(low):
+        return False
+    if not CPU_TERMS_RE.search(low):
+        return False
+    product_key = _cpu_product_key(product_info["desc"])
+    if req.get("key") and product_key is not None:
+        return product_key == req["key"]
+    if not _contains_token_run(req["model_tokens"], product_info["token_list"]):
+        return False
+    return True
+
+
+def _parse_stamp(value):
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp
+
+
+def _stale_override(entry, now, max_age_hours=STALE_OVERRIDE_HOURS):
+    stamp = _parse_stamp(entry.get("updated"))
+    if stamp is None:
+        return True
+    return (now - stamp) > timedelta(hours=max_age_hours)
+
+
+def refresh_cpu_pool(current_cache, modern_parts, *, workers=DEFAULT_WORKERS,
+                     pages=DEFAULT_POOL_PAGES, page_search=None, dry_run=True):
+    """Refresh CPU override prices from a bounded Newegg CPU listing pool.
+
+    Matched models get a fresh Newegg override. Older overrides without a
+    current Newegg match are pruned so the freshly scraped PassMark price is
+    shown instead of a stale retail quote.
+    """
+    target_rows = {}
+    for row in current_cache.get("cpus") or []:
+        if not isinstance(row, dict):
+            continue
+        key = ranking.cpu_model_key(row.get("name"))
+        if not key:
+            continue
+        if not (ranking.is_eligible("cpu", row) or row.get("price_source")):
+            continue
+        req = _cpu_requirements(row)
+        if not req:
+            continue
+        previous = target_rows.get(key)
+        if previous is not None:
+            old_name = str(previous["row"].get("name") or "")
+            new_name = str(row.get("name") or "")
+            if "@" in new_name and "@" not in old_name:
+                continue
+            if previous["row"].get("price_source") and not row.get("price_source"):
+                continue
+        target_rows[key] = req
+
+    products, errors = _fetch_catalog_pool(
+        "cpu", CPU_QUERIES, pages=pages, workers=workers, page_search=page_search,
+    )
+    updates = []
+    skipped_price = 0
+    for key in sorted(target_rows):
+        req = target_rows[key]
+        matches = [product for product in products if _cpu_matches(req, product)]
+        if not matches:
+            continue
+        matches.sort(key=lambda product: product["price"])
+        best = matches[0]
+        old_price = req["row"].get("price")
+        reason = _catalog_sanity_reason(old_price, best["price"])
+        if reason:
+            skipped_price += 1
+            continue
+        updates.append({
+            "category": "cpu",
+            "key": key,
+            "vram_gb": None,
+            "query": req["row"].get("name") or "",
+            "previous_price": old_price,
+            "price": best["price"],
+            "description": best["desc"],
+            "item_number": best["item"],
+            "url": best["url"],
+            "status": "matched",
+        })
+    now = datetime.now(timezone.utc)
+    stamp = now.isoformat()
+    matched_keys = {item["key"] for item in updates}
+    pruned = []
+    base_parts = copy.deepcopy(modern_parts)
+    if products:
+        for list_key in CPU_OVERRIDE_LISTS:
+            kept = []
+            for entry in base_parts.get(list_key) or []:
+                if not isinstance(entry, dict):
+                    kept.append(entry)
+                    continue
+                key = entry.get("key")
+                if key and key not in matched_keys and _stale_override(entry, now):
+                    pruned.append({
+                        "list": list_key,
+                        "key": key,
+                        "price": entry.get("price"),
+                        "updated": entry.get("updated"),
+                    })
+                    continue
+                kept.append(entry)
+            base_parts[list_key] = kept
+    new_parts = _apply_updates(base_parts, updates, stamp) if updates else base_parts
+    summary = {
+        "generated_at": stamp,
+        "dry_run": bool(dry_run),
+        "targets": len(target_rows),
+        "pool": len(products),
+        "matched": len(updates),
+        "changed": sum(
+            1 for item in updates
+            if abs(float(item["price"]) - float(item["previous_price"] or 0)) > 0.005
+        ),
+        "pruned": len(pruned),
+        "pruned_overrides": pruned,
+        "skipped_price": skipped_price,
+        "errors": errors,
+        "updates": updates,
+    }
+    return summary, new_parts
+
+
 def refresh(current_cache, modern_parts, *, workers=DEFAULT_WORKERS, search=None,
-            dry_run=True, report_path=None):
-    targets = _plan_targets(current_cache, modern_parts)
+            dry_run=True, report_path=None, categories=("cpu", "gpu")):
+    targets = _plan_targets(current_cache, modern_parts, categories=categories)
     results = []
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
         futures = {pool.submit(_lookup, target, search): target for target in targets}
@@ -804,18 +1015,29 @@ def main(argv=None):
     DATASET_PATH = args.dataset
     updated_parts = copy.deepcopy(modern_parts)
     override_summary = None
+    cpu_summary = None
     catalog_summary = None
     if any(category in OVERRIDE_CATEGORIES for category in selected):
         current_cache = cache.load_cache("us")
         if not isinstance(current_cache, dict):
             print("No US cache found; run scripts/refresh_data.py first.", file=sys.stderr)
             return 2
-        override_summary, updated_parts = refresh(
-            current_cache,
-            updated_parts,
-            workers=args.workers,
-            dry_run=True,
-        )
+        if "gpu" in selected:
+            override_summary, updated_parts = refresh(
+                current_cache,
+                updated_parts,
+                workers=args.workers,
+                dry_run=True,
+                categories=("gpu",),
+            )
+        if "cpu" in selected:
+            cpu_summary, updated_parts = refresh_cpu_pool(
+                current_cache,
+                updated_parts,
+                workers=args.workers,
+                pages=args.pages,
+                dry_run=True,
+            )
     row_categories = [category for category in selected if category in CATALOG_CATEGORIES]
     if row_categories:
         catalog_summary, updated_parts = refresh_catalog_categories(
@@ -828,6 +1050,7 @@ def main(argv=None):
 
     changed = bool(
         (override_summary and override_summary["updates"])
+        or (cpu_summary and (cpu_summary["updates"] or cpu_summary.get("pruned")))
         or (catalog_summary and catalog_summary["updates"])
     )
     if args.report:
@@ -835,6 +1058,7 @@ def main(argv=None):
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "dry_run": not args.apply,
             "overrides": override_summary,
+            "cpu_pool": cpu_summary,
             "catalog": catalog_summary,
         }
         with open(args.report, "w", encoding="utf-8") as handle:
@@ -845,7 +1069,7 @@ def main(argv=None):
     mode = "apply" if args.apply else "dry-run"
     if override_summary:
         print(
-            f"cpu/gpu targets={override_summary['targets']} matched={override_summary['matched']} "
+            f"gpu targets={override_summary['targets']} matched={override_summary['matched']} "
             f"skipped={override_summary['skipped']} mode={mode}"
         )
         for item in override_summary["updates"]:
@@ -859,6 +1083,29 @@ def main(argv=None):
                 f"  SKIP {item['category'].upper()} {item['key']}"
                 + (f" {item['vram_gb']}GB" if item["vram_gb"] is not None else "")
                 + f": {item['reason']}"
+            )
+    if cpu_summary:
+        print(
+            f"cpu targets={cpu_summary['targets']} pool={cpu_summary['pool']} "
+            f"matched={cpu_summary['matched']} changed={cpu_summary['changed']} "
+            f"pruned={cpu_summary.get('pruned', 0)} "
+            f"skipped_price={cpu_summary['skipped_price']} "
+            f"errors={len(cpu_summary['errors'])} mode={mode}"
+        )
+        for item in cpu_summary["updates"][:40]:
+            print(
+                f"  CPU {item['key']}: {item['previous_price']} -> "
+                f"{item['price']} ({item['item_number']})"
+            )
+        if len(cpu_summary["updates"]) > 40:
+            print(f"  ... and {len(cpu_summary['updates']) - 40} more (see --report)")
+        if cpu_summary.get("pruned"):
+            print(
+                "  pruned stale CPU overrides (falling back to fresh PassMark prices): "
+                + ", ".join(
+                    sorted({entry["key"] for entry in cpu_summary["pruned_overrides"]})[:20]
+                )
+                + (" ..." if cpu_summary["pruned"] > 20 else "")
             )
     if catalog_summary:
         for category, stats in catalog_summary["categories"].items():

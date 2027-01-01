@@ -572,12 +572,19 @@ def _set_price_override(row, override, scorer):
         row["value"] = round(score / row["price"], 2)
 
 
+RETAIL_OVERRIDE_SOURCES = {"Newegg", "PCPartPicker"}
+
+
 def _apply_price_overrides(payload, mp):
     """Apply curated Newegg CPU/GPU prices to the matching benchmark rows."""
-    # Clear old override markers first so removed/changed matches don't linger.
+    # Clear old retail override markers first so removed/changed matches don't
+    # linger. PassMark's own scrape timestamp on rows without an override is
+    # preserved so every priced CPU/GPU row still shows when it was refreshed.
     for key_name in ("cpus", "gpus"):
         for row in payload.get(key_name, []):
-            if isinstance(row, dict):
+            if not isinstance(row, dict):
+                continue
+            if row.get("price_source") in RETAIL_OVERRIDE_SOURCES or row.get("price_link"):
                 row.pop("price_source", None)
                 row.pop("price_link", None)
                 row.pop("price_updated", None)
